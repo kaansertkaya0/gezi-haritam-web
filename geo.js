@@ -71,6 +71,8 @@ const Geo = (() => {
       const hit = G.world.filter(f => has(f, lon, lat)).sort((a, b) => a.area - b.area);
       const rest = G.world.filter(f => !hit.includes(f) && inB(G.by[f.id].b, lon, lat, .08)).sort((a, b) => a.area - b.area).slice(0, 8);
       let best = null;
+      // Dünya çizimi minik ülkelerde (Vatikan gibi) kabadır: önce onların ayrıntılı sınırına bak
+      for (const w of rest) if (w.area < .02 && inB(G.by[w.id].b, lon, lat) && (await G.load(w.id)).r.some(f => has(f, lon, lat))) { hit.unshift(w); rest.splice(rest.indexOf(w), 1); break; }
       for (const w of [...hit, ...rest]) {
         const m = await G.load(w.id), k = Object.values(m.kids).flat().filter(f => has(f, lon, lat)).sort((a, b) => a.area - b.area)[0];
         if (k) return { c: w.id, r: k.p, d: k.id };

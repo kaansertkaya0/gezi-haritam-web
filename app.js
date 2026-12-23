@@ -71,12 +71,20 @@ function paint() {
   if (at.c) fill([Geo.by[at.c].f], col.far, col.far, 1), fill(Geo.world.filter(f => f.id !== at.c), col.far, col.edge + '55', .7);
   if (at.c && !m) fill([Geo.by[at.c].f], hues[0][0], col.edge, .8);
   if (K === 'd') fill(m.r.filter(f => f.id !== at.r), col.far, col.edge + '88', .8), fill([m.by[at.r]], col.land, col.edge, 1);
-  fill(L, f => hues[f.hue || 0][n[f.id] ? 1 : 0], col.edge, .8);
+  // Küçük adalar denizde kaybolmasın: çevrelerine kalın bir kıyı çizilir, yakın adalar tek parça görünür
+  // Çevresi kara olan küçük ilçeler ada sayılmaz; canlı renk onlarda yalnız "gidildi" demektir
+  const sea = f => f.sea ??= (() => { const [a, b, c, d] = f.b, e = Math.max(c - a, d - b) * .2 + .001, x = (a + c) / 2, y = (b + d) / 2, near = [...[...L, ...at.r ? m.r : [], ...Geo.world.filter(o => o.id !== at.c)].filter(o => o !== f && o.b[0] < c + e && o.b[2] > a - e && o.b[1] < d + e && o.b[3] > b - e)];
+    return [[a - e, y], [c + e, y], [x, b - e], [x, d + e], [a - e, b - e], [c + e, d + e], [a - e, d + e], [c + e, b - e]].filter(([x, y]) => near.some(o => Geo.has(o, x, y))).length < 4; })();
+  const px = f => (f.big ??= Math.max(...f.polys.map(q => Math.max(q.b[2] - q.b[0], q.b[3] - q.b[1])))) * v.k, isle = f => f.b[2] - f.b[0] < 180 && seen(f) && px(f) < 34 && sea(f), isles = L.filter(isle);
+  if (at.c) for (const [w, c] of [[19, () => col.edge], [17, f => hues[f.hue || 0][0]]]) { g.setTransform(D * v.k, 0, 0, D * v.k, D * v.x, D * v.y); g.lineJoin = g.lineCap = 'round'; for (const f of isles) { g.lineWidth = w / v.k; g.strokeStyle = c(f); g.stroke(path(f)); } g.lineCap = 'butt'; }
+  const lit = at.c ? new Set(isles) : new Set();
+  fill(L, f => hues[f.hue || 0][n[f.id] || lit.has(f) ? 1 : 0], col.edge, .8);
   if (sel && m.by[sel]) { g.setTransform(D * v.k, 0, 0, D * v.k, D * v.x, D * v.y); g.lineWidth = 3.5 / v.k; g.strokeStyle = col.ink; g.stroke(path(m.by[sel])); }
   g.setTransform(D, 0, 0, D, 0, 0);
   // parmakla seçilemeyecek kadar küçük adalar için nokta
-  const tiny = at.c ? L.filter(f => f.b[2] - f.b[0] < 180 && Math.max(...f.polys.map(q => Math.max(q.b[2] - q.b[0], q.b[3] - q.b[1]))) * v.k < 9 && seen(f)) : [];
-  for (const f of tiny.slice(0, 200)) { const [x, y] = scr(...f.c); g.beginPath(); g.arc(x, y, 6, 0, 7); g.fillStyle = hues[f.hue || 0][1]; g.fill(); g.lineWidth = 2; g.strokeStyle = col.bg; g.stroke(); }
+  const lone = f => !L.some(o => o !== f && !(px(o) < 9) && o.b[0] - 1 < f.b[2] && o.b[2] + 1 > f.b[0] && o.b[1] - 1 < f.b[3] && o.b[3] + 1 > f.b[1]); // dünya haritasında kıtadaki küçük ülkeler kalabalık etmesin
+  const tiny = L.filter(f => f.b[2] - f.b[0] < 180 && px(f) < 9 && seen(f) && (at.c || (f.lone ??= lone(f))));
+  for (const f of tiny.slice(0, 200)) { const [x, y] = scr(...f.c); g.beginPath(); g.arc(x, y, at.c ? 6 : n[f.id] ? 5 : 3.2, 0, 7); g.fillStyle = hues[f.hue || 0][1]; g.fill(); g.lineWidth = at.c ? 2 : 1; g.strokeStyle = col.bg; g.stroke(); }
   const dots = new Set(tiny);
   if (trip) { // gezinin yolu, çekim sırasıyla
     g.beginPath(); let o; for (const p of trip.ps) { const q = pos(p); if (!q) continue; const [x, y] = scr(...q); if (!o) g.moveTo(x, y); else if (Math.hypot(x - o[0], y - o[1]) < 3) continue; else g.lineTo(x, y); o = [x, y]; }
@@ -94,7 +102,7 @@ function paint() {
   // adlar
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 13px Figtree,system-ui,sans-serif';
   for (const f of L.filter(seen).sort((a, b) => b.area - a.area).slice(0, 400)) {
-    const w = g.measureText(f.n).width, dot = dots.has(f), [x, y0] = scr(...f.c), y = dot ? y0 - 16 : y0, bw = (f.b[2] - f.b[0]) * v.k; if (bw < w * .9 && f.id !== sel && !dot) continue;
+    const w = g.measureText(f.n).width, dot = dots.has(f) || lit.has(f), [x, y0] = scr(...f.c), y = dot ? y0 - (dots.has(f) ? at.c ? 16 : 12 : px(f) / 2 + 17) : y0, bw = (f.b[2] - f.b[0]) * v.k; if (bw < w * .9 && f.id !== sel && !dot) continue;
     const b = [x - w / 2 - 2, y - 9, x + w / 2 + 2, y + 9]; if (b[0] < 0 || b[2] > W || boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue;
     boxes.push(b); g.fillStyle = col.ink; if (n[f.id] || bw < w * 1.15) { g.lineWidth = 3.5; g.lineJoin = 'round'; g.strokeStyle = col.halo; g.strokeText(f.n, x, y); } g.fillText(f.n, x, y);
   }
@@ -159,9 +167,11 @@ addEventListener('hashchange', () => route()); addEventListener('popstate', () =
 let term = '', shown = 0;
 const thumb = (p, set) => { const i = el('img', { loading: 'lazy', alt: where(p), src: Store.url(p, 'thumb') }); return el('button', { onclick: () => show(p, set) }, i); };
 const grid = (ps, max = 60) => { const b = el('div', { className: 'grid' }, ...ps.slice(0, max).map(p => thumb(p, ps))); if (ps.length > max) b.append(el('button', { textContent: '+' + (ps.length - max), onclick: () => b.replaceWith(grid(ps, max + 120)) })); return b; };
+// Aramada büyük/küçük harf, şapka ve aksan fark etmesin (Cancún = cancun, Şili = sili)
+const sade = s => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ø/g, 'o').replace(/ł/g, 'l').replace(/[đð]/g, 'd').replace(/ß/g, 'ss').replace(/æ/g, 'ae').replace(/ə/g, 'e').replace(/[’‘ʻʼ`]/g, "'").normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function rows(fs, n, K) {
-  const ul = el('ul', { className: 'list' }), f = term.toLocaleLowerCase('tr'), low = s => s.toLocaleLowerCase('tr');
-  const l = fs.filter(x => !f || low(x.n).includes(f) || (x.e || '').toLowerCase().includes(f)).sort((a, b) => !!n[b.id] - !!n[a.id] || a.n.localeCompare(b.n, 'tr'));
+  const ul = el('ul', { className: 'list' }), f = sade(term.trim());
+  const l = fs.filter(x => !f || [x.n, x.e || '', ...x.a || []].some(s => sade(s).includes(f))).sort((a, b) => !!n[b.id] - !!n[a.id] || a.n.localeCompare(b.n, 'tr'));
   for (const x of l) ul.append(el('li', {}, el('button', { className: n[x.id] ? 'on' : '', onclick: () => { term = ''; enter(K, x.id); } }, el('span', { textContent: x.n }), el('em', { textContent: n[x.id] ? n[x.id] + ' fotoğraf' : '' }))));
   if (!l.length) ul.append(el('p', { textContent: 'Bu adla bir yer bulunamadı.' })); return ul;
 }
@@ -187,7 +197,7 @@ function side() {
   const lost = photos.filter(p => !p.c);
   if (!C && lost.length) out.push(el('h2', { textContent: 'Yeri seçilmemiş' }), el('p', { textContent: 'Fotoğrafa dokunup ülkesini seç.' }), grid(lost));
   if (mine.length && (C || mine.length > lost.length)) out.push(el('h2', { textContent: C ? 'Fotoğraflar' : 'Son fotoğraflar' }), grid(C ? mine : mine.filter(p => p.c).slice(0, 12)));
-  const L = !C ? Geo.countries.map(x => ({ id: x.c, n: x.n, e: x.e })) : at.d || (at.r && !kids) ? [] : m && !(m.flat && !m.kids[m.r[0].id]) ? layer() : [];
+  const L = !C ? Geo.countries.map(x => ({ id: x.c, n: x.n, e: x.e, a: x.a })) : at.d || (at.r && !kids) ? [] : m && !(m.flat && !m.kids[m.r[0].id]) ? layer() : [];
   if (L.length) {
     out.push(el('h2', { textContent: !C ? 'Ülkeler ve bölgeler' : (K === 'd' ? n2 : n1)[0].toLocaleUpperCase('tr') + (K === 'd' ? n2 : n1).slice(1) + ' listesi' }));
     const h = el('div', {}, rows(L, n, K));
@@ -314,6 +324,22 @@ function galBox() {
   return b;
 }
 const galDraw = () => { const o = $('gal'); if (o) o.replaceWith(galBox()); };
+// Harita verisi yenilenince eski fotoğrafları bir kez yeni ilçelere bağla
+const HARITA = '2';
+async function yenile() {
+  let old; try { old = localStorage.harita; } catch { return; } if (old === HARITA || Store.demo) return;
+  const upd = [], by = {}; for (const p of every) if (p.lat != null && p.c && Geo.by[p.c]) (by[p.c] ||= []).push(p);
+  for (const c in by) {
+    const g = await Geo.load(c);
+    for (const p of by[c]) {
+      const d = g.by[p.d]; if (d && Geo.has(d, p.lon, p.lat)) continue;
+      const h = await Geo.locate(p.lon, p.lat); if (!h || h.c !== c || h.r !== p.r && g.by[p.r]) continue;
+      if (h.d && Geo.has(g.by[h.d], p.lon, p.lat) || p.d && !d) upd.push({ ...p, r: h.r, d: h.d });
+    }
+  }
+  if (Store.many) await Store.many(upd.filter(p => p.g)); for (const p of upd) if (!p.g || !Store.many) await Store.update(p, { r: p.r, d: p.d });
+  localStorage.harita = HARITA;
+}
 async function scan(all) {
   if (!gal || gal.run || gal.izin === 'yok' || !loaded) return;
   Object.assign(gal, { run: 1, n: 0, top: 0, yeni: 0, msg: '' }); galDraw();
@@ -364,5 +390,5 @@ const size = new ResizeObserver(() => { const b = $('map').getBoundingClientRect
 const tint = () => { colors(); draw(); };
 new MutationObserver(tint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', tint);
 colors(); size.observe($('map')); document.fonts?.load('600 13px Figtree').then(draw, () => {});
-Geo.init().then(() => { route(true); return Store.start(l => { if (l) { every = l; photos = l.filter(p => !p.hid); const first = !loaded; loaded = true; if (first) { setTimeout(scan); if (/^#gezi-/.test(location.hash)) route(true); } } if (!busy && !(gal?.run && Date.now() - (gal.at || 0) < 1500)) { if (gal) gal.at = Date.now(); if (!$('dlg').open && document.activeElement?.id !== 'q') side(); } draw(); }); }).catch(e => { console.error(e); $('wait').textContent = 'Harita indirilemedi. Sayfayı yenile.'; });
+Geo.init().then(() => { route(true); return Store.start(l => { if (l) { every = l; photos = l.filter(p => !p.hid); const first = !loaded; loaded = true; if (first) { setTimeout(() => yenile().catch(console.error).then(() => scan())); if (/^#gezi-/.test(location.hash)) route(true); } } if (!busy && !(gal?.run && Date.now() - (gal.at || 0) < 1500)) { if (gal) gal.at = Date.now(); if (!$('dlg').open && document.activeElement?.id !== 'q') side(); } draw(); }); }).catch(e => { console.error(e); $('wait').textContent = 'Harita indirilemedi. Sayfayı yenile.'; });
 }
