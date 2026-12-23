@@ -194,13 +194,15 @@ function side() {
     if (L.length > 12) out.push(el('input', { id: 'q', className: 'field', type: 'search', placeholder: !C ? 'Ülke ara' : 'Ara', value: term, ariaLabel: 'Yer ara', oninput: e => { term = e.target.value; h.replaceChildren(rows(L, n, K)); } })); else term = '';
     out.push(h);
   }
+  if (!C && Store.demo) out.push(el('button', { className: 'soft', textContent: 'Örnekten çık, kendi haritama dön', onclick: () => location.href = location.pathname }));
   if (!C) out.push(el('p', {}, 'Sınırlar: © OpenStreetMap katkıda bulunanları (ODbL), Overture Maps Foundation. Tartışmalı bölgeler veride geçtiği gibi ayrı gösterilir.'));
   b.replaceChildren(...out); if (focus) $('q')?.focus();
 }
 
 // ---- Geziler: tarihe göre zaman çizelgesi ----
 const DAY = 864e5, dayNo = p => Date.parse(p.t.slice(0, 10)) / DAY, evKey = p => p.c + '|' + (p.r || '');
-const ev = { get: () => { try { return localStorage.getItem('ev') || ''; } catch { return ''; } }, set: v => { try { localStorage.setItem('ev', v); } catch {} memo = null; } };
+let demoEv = '';
+const ev = { get: () => { if (Store.demo) return demoEv; try { return localStorage.getItem('ev') || ''; } catch { return ''; } }, set: v => { memo = null; if (Store.demo) { demoEv = v; return; } try { localStorage.setItem('ev', v); } catch {} } };
 const top = (l, n) => { const o = new Map(); for (const x of l) if (x) o.set(x, (o.get(x) || 0) + 1); const k = new Set([...o].sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0])); return [...o.keys()].filter(x => k.has(x)); }; // en sık n tanesi, ilk görülme sırasıyla
 let memo = null;
 /* Ev: iki aydan uzun bir süreye yayılmış, en çok farklı günde fotoğraf çekilen il. Evdeki fotoğraflar gezi sayılmaz.
@@ -301,7 +303,7 @@ $('file').onchange = async e => {
 
 // ---- Telefonun galerisi ----
 // Android uygulaması (ileride iOS da) window.Cihaz köprüsünü verir: izin(), izinIste(), tara(sonra), kimlikler(), ayarlar()
-const gal = window.Cihaz ? { izin: Cihaz.izin(), n: 0, top: 0, yeni: 0, run: 0, q: Promise.resolve(), asked: 0 } : null;
+const gal = window.Cihaz && !/[?&]ornek/.test(location.search) ? { izin: Cihaz.izin(), n: 0, top: 0, yeni: 0, run: 0, q: Promise.resolve(), asked: 0 } : null;
 const past = { get: () => localStorage.getItem('galeri-son') || '0', set: v => localStorage.setItem('galeri-son', v) };
 function galBox() {
   if (!gal) return null;

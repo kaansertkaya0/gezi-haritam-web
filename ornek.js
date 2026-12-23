@@ -1,0 +1,28 @@
+// Örnek harita (?ornek): çizilmiş 1000 fotoğraf. Yalnız bellekte durur, kişinin kendi haritasına dokunmaz.
+const Ornek = (() => {
+  const SKY = [['#8fd3ff', '#e8f7ff', '#fff6c9'], ['#ff9a76', '#ffd9a0', '#fff1c2'], ['#5b4b9a', '#ff8fa3', '#ffd27a'], ['#0f1c46', '#3a4f8f', '#f4f1da'], ['#6fb7e9', '#cfeaf7', '#ffffff']];
+  const rnd = s => () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  function svg(p, full) {
+    const r = rnd(p.no * 7919 + 13), R = (a, b) => Math.round(a + r() * (b - a)), sky = SKY[R(0, 4)], night = sky === SKY[3], hz = R(230, 290); let s = '';
+    const rect = (x, y, w, h, c) => s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`, poly = (d, c) => s += `<path d="${d}" fill="${c}"/>`;
+    const hill = (y, a, c) => { let d = `M0 400V${y}`; for (let x = 0; x < 400; x += 100) d += `q50 ${-R(a / 3, a)} 100 ${R(-12, 12)}`; poly(d + 'V400z', c); };
+    const peak = (x, y, w, c, snow) => { poly(`M${x - w} 400L${x} ${y}L${x + w} 400z`, c); if (snow) { const k = (400 - y) * .22, q = w * .22; poly(`M${x - q} ${y + k}L${x} ${y}L${x + q} ${y + k}l${-q * .6} -9l${-q * .4} 12l${-q * .5} -12z`, '#fff'); } };
+    const tree = (x, y, h) => poly(`M${x - h * .32} ${y}L${x} ${y - h}L${x + h * .32} ${y}z`, ['#1f7a55', '#2b9464', '#176548'][R(0, 2)]);
+    const palm = (x, y) => { s += `<path d="M${x} ${y}q8 -50 -4 -92" stroke="#7a5230" stroke-width="8" fill="none"/>`; for (const [a, b] of [[-46, -8], [-34, -30], [34, -30], [46, -4], [4, -40]]) s += `<path d="M${x - 4} ${y - 92}q${a / 2} ${b - 14} ${a} ${b + 18}" stroke="#23855a" stroke-width="9" fill="none" stroke-linecap="round"/>`; };
+    const city = c => { for (let x = -10; x < 400;) { const w = R(34, 62), h = R(60, 190); rect(x, 340 - h, w, h, c[R(0, c.length - 1)]); for (let y = 350 - h; y < 320; y += 20) for (let i = x + 8; i < x + w - 9; i += 14) if (r() < .6) rect(i, y, 6, 9, night ? '#ffd76a' : '#ffffff99'); x += w + R(0, 5); } };
+    const sun = [R(70, 330), R(60, 140), R(24, 38)];
+    if (p.k === 'deniz') { rect(0, hz, 400, 170, night ? '#17366b' : '#2fa8c9'); for (let i = 0; i < 9; i++) rect(R(0, 340), R(hz + 8, 340), R(24, 70), 3, '#ffffff66'); if (r() < .55) { const x = R(80, 280), y = R(hz + 14, 310); poly(`M${x} ${y}h64l-12 16h-42z`, '#fff'); poly(`M${x + 30} ${y - 4}v-62l34 54z`, '#ff7a59'); } poly(`M0 400V${R(335, 355)}q110 -26 220 0t180 -4V400z`, '#f6dfa8'); if (r() < .6) palm(R(40, 360), 366); }
+    else if (p.k === 'dag') { for (let i = 0; i < 3; i++) peak(R(40, 360), R(110, 190), R(130, 210), ['#7587a8', '#8f9fbd', '#647697'][i], true); hill(320, 40, '#4c9f6e'); for (let i = 0; i < 9; i++) tree(R(5, 395), R(350, 390), R(34, 62)); }
+    else if (p.k === 'kar') { for (let i = 0; i < 2; i++) peak(R(60, 340), R(130, 200), R(140, 220), ['#9fb4cf', '#b8c9de'][i], true); hill(300, 40, '#eef6ff'); for (let i = 0; i < 8; i++) tree(R(5, 395), R(330, 385), R(34, 66)); for (let i = 0; i < 40; i++) s += `<circle cx="${R(0, 400)}" cy="${R(0, 390)}" r="${R(2, 4)}" fill="#fff"/>`; }
+    else if (p.k === 'col') { hill(290, 70, '#e9a95f'); hill(320, 60, '#d98b45'); if (r() < .5) { const x = R(90, 300); poly(`M${x - 80} 330L${x} 215L${x + 80} 330z`, '#f0c37a'); poly(`M${x} 215L${x + 80} 330H${x + 16}z`, '#c98d4a'); } hill(355, 40, '#c4722f'); }
+    else if (p.k === 'tarihi') { hill(320, 30, '#7fae6b'); const x = R(60, 120), w = 220, c = ['#f1dcb8', '#e7c9a0', '#f4e9d2'][R(0, 2)]; if (!/TR|EG|MA|AE|OM|IN/.test(p.c)) { poly(`M${x - 10} 200L${x + w / 2} 145L${x + w + 10} 200z`, c); for (let i = 0; i < 6; i++) rect(x + i * 40, 206, 20, 120, c); rect(x - 14, 326, w + 28, 16, c); } else { rect(x + 20, 230, w - 40, 110, c); poly(`M${x + 50} 230a60 60 0 0 1 120 0z`, '#4e9bb0'); rect(x + 107, 150, 6, 26, '#e0b040'); for (const i of [x, x + w - 16]) { rect(i, 160, 16, 180, c); poly(`M${i - 2} 160l10 -36l10 36z`, '#4e9bb0'); } poly(`M${x + 92} 340v-46a18 18 0 0 1 36 0v46z`, '#6b4a35'); } rect(0, 340, 400, 60, '#b9a184'); }
+    else if (p.k === 'orman') { hill(270, 60, '#5cae76'); hill(310, 50, '#3f9463'); for (let i = 0; i < 18; i++) tree(R(0, 400), R(310, 395), R(50, 110)); if (r() < .4) poly('M170 400q30 -60 10 -110h26q20 60 34 110z', '#8fd8ee'); }
+    else { city(night ? ['#22315f', '#2d3f77', '#1b2750'] : ['#7fa3c7', '#e08e6d', '#f0c27b', '#8c8fc2', '#6fb0a6']); rect(0, 340, 400, 60, night ? '#111a3a' : '#5c6884'); for (let x = 10; x < 400; x += 60) rect(x, 368, 30, 4, '#fff'); }
+    const z = full ? 1200 : 240;
+    return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${z}" height="${z}" viewBox="0 0 400 400"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset=".75" stop-color="${sky[1]}"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/><circle cx="${sun[0]}" cy="${sun[1]}" r="${sun[2]}" fill="${sky[2]}"/>${s}${full ? `<text x="20" y="386" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#fff" stroke="#0007" stroke-width="3" paint-order="stroke">${esc(p.y)}</text>` : ''}</svg>`);
+  }
+  // Satır: [ülke, il, ilçe, il adı, ilçe adı, enlem, boylam, tarih, tür, yer]
+  const load = async () => (await (await fetch('ornek.json')).json()).map(([c, r, d, rn, dn, lat, lon, t, k, y], no) => ({ id: 'ornek' + no, no, c, r, d, rn, dn, lat, lon, t, at: t, k, y, cap: '', src: 'ornek' + no }));
+  return { load, url: (p, k) => svg(p, k === 'full') };
+})();

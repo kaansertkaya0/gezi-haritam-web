@@ -39,6 +39,15 @@ const Store = (() => {
     navigator.storage?.persist?.().catch(() => {});
     S.canAdd = true; S.msg = window.Cihaz ? '' : 'Fotoğraflar yalnız bu cihazda saklanır, kimseye gönderilmez.'; emit();
   };
-  S.start = on => (window.claude?.use ? cloud : local)(on).catch(e => { console.error(e); S.canAdd = false; S.msg = 'Albüm açılamadı. Sayfayı yenile.'; on(null); });
+  // ?ornek: yalnız bellekte duran örnek harita
+  const demo = async on => {
+    let l = await Ornek.load(); const emit = () => on(l.slice());
+    S.url = (p, k) => p.no != null ? Ornek.url(p, k) : p[k]; S.demo = true;
+    S.put = async (p, fb, tb) => { l.push({ ...p, full: URL.createObjectURL(fb), thumb: URL.createObjectURL(tb) }); emit(); return l[l.length - 1]; };
+    S.update = async (p, ch) => { l = l.map(q => q.id === p.id ? { ...q, ...ch } : q); emit(); };
+    S.del = async p => { l = l.filter(q => q.id !== p.id); emit(); };
+    S.canAdd = true; S.msg = 'Bu bir örnek harita, resimler çizimdir. Burada yaptıkların kaydedilmez.'; emit();
+  };
+  S.start = on => (new URLSearchParams(location.search).has('ornek') ? demo : window.claude?.use ? cloud : local)(on).catch(e => { console.error(e); S.canAdd = false; S.msg = 'Albüm açılamadı. Sayfayı yenile.'; on(null); });
   return S;
 })();
