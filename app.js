@@ -1,0 +1,281 @@
+{
+const $ = id => document.getElementById(id), cv = $('cv'), g = cv.getContext('2d');
+const el = (t, a = {}, ...k) => { const e = Object.assign(document.createElement(t), a); e.append(...k); return e; };
+let every = [], photos = [], loaded = false, at = { c: null, r: null, d: null }, m = null, busy = '', note = '', seq = 0;
+
+// ---- Yer adları ----
+const NOUN = { TR: ['il', 'ilçe'], US: ['eyalet', 'ilçe'], DE: ['eyalet', 'ilçe'], AT: ['eyalet', 'ilçe'], AU: ['eyalet', 'yerel yönetim'], BR: ['eyalet', 'belediye'], IN: ['eyalet', 'ilçe'], MX: ['eyalet', 'belediye'], NG: ['eyalet', 'ilçe'], MY: ['eyalet', 'ilçe'], CA: ['eyalet', 'bölge'], CH: ['kanton', 'ilçe'], JP: ['il', 'belediye'], FR: ['bölge', 'il'], IT: ['bölge', 'il'], ES: ['bölge', 'il'] };
+const noun = c => NOUN[c] || ['bölge', 'ilçe'];
+const where = p => [p.dn, p.rn, p.c && Geo.by[p.c]?.n].filter(Boolean).join(', ') || 'Yeri seçilmedi';
+const inAt = (p, a = at) => (!a.c || p.c === a.c) && (!a.r || p.r === a.r) && (!a.d || p.d === a.d);
+const byDate = (a, b) => (b.t || b.at || '').localeCompare(a.t || a.at || '');
+const tally = k => { const o = {}; for (const p of photos) if (p[k] && inAt(p)) o[p[k]] = (o[p[k]] || 0) + 1; return o; };
+
+// ---- Projeksiyon ve görünüm ----
+const R = 180 / Math.PI, merc = l => -R * Math.log(Math.tan(Math.PI / 4 + Math.max(-85, Math.min(85, l)) / R / 2)), imerc = y => 2 * R * Math.atan(Math.exp(-y / R)) - 90;
+const mill = l => -1.25 * R * Math.log(Math.tan(Math.PI / 4 + .4 * l / R)), imill = y => 2.5 * R * (Math.atan(Math.exp(-.8 * y / R)) - Math.PI / 4);
+let W = 0, H = 0, v = { k: 1, x: 0, y: 0 }, home = v, mid = 0, anim = 0;
+const flat = () => !at.c, fy = l => flat() ? mill(l) : merc(l), fx = l => l < mid - 180 ? l + 360 : l > mid + 180 ? l - 360 : l;
+const scr = (lon, lat) => [fx(lon) * v.k + v.x, fy(lat) * v.k + v.y];
+const inv = (x, y) => { let l = (x - v.x) / v.k; l = l > 180 ? l - 360 : l < -180 ? l + 360 : l; const b = (y - v.y) / v.k; return [l, flat() ? imill(b) : imerc(b)]; };
+const paths = new WeakMap();
+function path(f) {
+  const key = flat() ? 'w' : mid; let c = paths.get(f); if (c?.key === key) return c.p;
+  const p = new Path2D();
+  for (const q of f.polys) { const s = fx((q.b[0] + q.b[2]) / 2) - (q.b[0] + q.b[2]) / 2; for (const r of q) { r.forEach(([x, y], i) => i ? p.lineTo(x + s, fy(y)) : p.moveTo(x + s, fy(y))); p.closePath(); } }
+  paths.set(f, { key, p }); return p;
+}
+function center(fs) { let lo = 180, hi = -180; for (const f of fs) { lo = Math.min(lo, f.b[0]); hi = Math.max(hi, f.b[2]); } if (hi - lo < 180) return (lo + hi) / 2; // 180. meridyeni aşan ülkeler
+  let best = 0, a = -1; for (const f of fs) for (const q of f.polys) if (q.a > a) { a = q.a; best = (q.b[0] + q.b[2]) / 2; } return best; }
+function fit(fs) {
+  let q = fs.flatMap(f => f.polys).map(p => { const c = (p.b[0] + p.b[2]) / 2, s = fx(c) - c; return { a: p.a, b: [p.b[0] + s, p.b[1], p.b[2] + s, p.b[3]] }; }).sort((a, b) => b.a - a.a), b;
+  if (flat()) b = [-168, -56, 180, 78];
+  else { // ana kütle: çok uzaktaki küçük adalar ilk görünümü küçültmesin; alanın %85'i sığana kadar genişlet
+    const all = q.reduce((s, p) => s + p.a, 0);
+    for (let r = .5; ; r *= 2) {
+      b = q[0].b.slice(); let sum = q[0].a; const left = new Set(q.slice(1));
+      for (let go = 1; go;) { go = 0; const w = Math.max(b[2] - b[0], b[3] - b[1]) * r; for (const p of left) { if (p.b[0] > b[2] + w || p.b[2] < b[0] - w || p.b[1] > b[3] + w || p.b[3] < b[1] - w) continue; left.delete(p); go = 1; sum += p.a; b = [Math.min(b[0], p.b[0]), Math.min(b[1], p.b[1]), Math.max(b[2], p.b[2]), Math.max(b[3], p.b[3])]; } }
+      if (sum >= .85 * all || !left.size) break;
+    }
+  }
+  const y0 = fy(b[3]), y1 = fy(b[1]), t = 64, pd = 18, k = Math.min((W - pd * 2) / Math.max(.002, b[2] - b[0]), (H - t - pd) / Math.max(.002, y1 - y0));
+  return { k, x: W / 2 - k * (b[0] + b[2]) / 2, y: (H + t - pd) / 2 - k * (y0 + y1) / 2 };
+}
+function go(to, quick) {
+  cancelAnimationFrame(anim); if (quick || matchMedia('(prefers-reduced-motion:reduce)').matches) { v = to; return draw(); }
+  const a = v, t0 = performance.now(), cx = W / 2, cy = H / 2, u = [(cx - a.x) / a.k, (cy - a.y) / a.k], w = [(cx - to.x) / to.k, (cy - to.y) / to.k];
+  const f = n => { const t = Math.min(1, (n - t0) / 420), e = 1 - (1 - t) ** 3, k = a.k * (to.k / a.k) ** e, z = Math.abs(to.k - a.k) < 1e-9 ? e : (k - a.k) / (to.k - a.k) * to.k / k, px = u[0] + (w[0] - u[0]) * z, py = u[1] + (w[1] - u[1]) * z; v = { k, x: cx - px * k, y: cy - py * k }; draw(); if (t < 1) anim = requestAnimationFrame(f); };
+  anim = requestAnimationFrame(f);
+}
+function zoom(f, x = W / 2, y = H / 2) { const k = Math.max(home.k * .4, Math.min(home.k * 400, v.k * f)); f = k / v.k; return { k, x: x - (x - v.x) * f, y: y - (y - v.y) * f }; }
+
+// ---- Çizim ----
+// Yumuşak altı renk; gezilen yer aynı rengin canlısını alır
+const HUES = { light: [['#ffd9c0', '#ff7a45'], ['#cdeed3', '#22b573'], ['#e2d8fb', '#8a5cf0'], ['#fff0b3', '#f7b500'], ['#ffd3e2', '#ee4488'], ['#d3e6ff', '#2f86eb']], dark: [['#5b4038', '#ff8a57'], ['#2c5245', '#34c98a'], ['#443b6b', '#a07df8'], ['#5a4f2c', '#ffc62e'], ['#5b3449', '#ff5f9c'], ['#2f4a70', '#4e9dff']] };
+let hues = HUES.light, col = {}, marks = [], queued = 0; const imgs = {};
+const colors = () => { const s = getComputedStyle(document.documentElement); for (const k of ['sea', 'land', 'far', 'edge', 'hit', 'hitink', 'ink', 'bg', 'halo']) col[k] = s.getPropertyValue('--' + k).trim(); hues = HUES[s.colorScheme.trim() === 'dark' ? 'dark' : 'light']; };
+const draw = () => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; paint(); }); };
+const seen = f => { if (f.b[2] - f.b[0] > 180) return true; const [x0, y1] = scr(f.b[0], f.b[1]), [x1, y0] = scr(f.b[2], f.b[3]); return x1 < x0 || !(x1 < 0 || x0 > W || y1 < 0 || y0 > H); };
+const layer = () => !at.c ? Geo.world : !m ? [] : at.r && m.kids[at.r] ? m.kids[at.r] : m.r;
+const key = () => !at.c ? 'c' : at.r && m?.kids[at.r] ? 'd' : 'r';
+function paint() {
+  const D = devicePixelRatio || 1; g.setTransform(D, 0, 0, D, 0, 0); g.fillStyle = col.sea; g.fillRect(0, 0, W, H);
+  const fill = (fs, c, s, w) => { g.setTransform(D * v.k, 0, 0, D * v.k, D * v.x, D * v.y); g.lineWidth = w / v.k; g.lineJoin = 'round'; g.strokeStyle = s; for (const f of fs) if (seen(f)) { g.fillStyle = typeof c === 'function' ? c(f) : c; const p = path(f); g.fill(p, 'evenodd'); g.stroke(p); } };
+  const L = layer(), K = key(), n = tally(K), sel = at.d || (K === 'r' && at.r);
+  if (at.c) fill([Geo.by[at.c].f], col.far, col.far, 1), fill(Geo.world.filter(f => f.id !== at.c), col.far, col.edge + '55', .7);
+  if (at.c && !m) fill([Geo.by[at.c].f], hues[0][0], col.edge, .8);
+  if (K === 'd') fill(m.r.filter(f => f.id !== at.r), col.far, col.edge + '88', .8), fill([m.by[at.r]], col.land, col.edge, 1);
+  fill(L, f => hues[f.hue || 0][n[f.id] ? 1 : 0], col.edge, .8);
+  if (sel && m.by[sel]) { g.setTransform(D * v.k, 0, 0, D * v.k, D * v.x, D * v.y); g.lineWidth = 3.5 / v.k; g.strokeStyle = col.ink; g.stroke(path(m.by[sel])); }
+  g.setTransform(D, 0, 0, D, 0, 0);
+  // parmakla seçilemeyecek kadar küçük adalar için nokta
+  const tiny = at.c ? L.filter(f => f.b[2] - f.b[0] < 180 && Math.max(...f.polys.map(q => Math.max(q.b[2] - q.b[0], q.b[3] - q.b[1]))) * v.k < 9 && seen(f)) : [];
+  for (const f of tiny.slice(0, 200)) { const [x, y] = scr(...f.c); g.beginPath(); g.arc(x, y, 6, 0, 7); g.fillStyle = hues[f.hue || 0][1]; g.fill(); g.lineWidth = 2; g.strokeStyle = col.bg; g.stroke(); }
+  const dots = new Set(tiny);
+  // fotoğraflar: gerçek konumunda, yakın olanlar kümelenir
+  const cl = [];
+  for (const p of photos) {
+    if (!p.c || (at.c && !inAt(p, { c: at.c, r: at.r }))) continue;
+    let q = p.lat != null ? [p.lon, p.lat] : (m && p.c === at.c && (m.by[p.d] || m.by[p.r]) || Geo.by[p.c]?.f)?.c; if (!q) continue;
+    const [x, y] = scr(...q); if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue;
+    const o = cl.find(o => Math.hypot(o.x - x, o.y - y) < 50); o ? o.ps.push(p) : cl.push({ x, y, ps: [p] });
+  }
+  marks = cl; const boxes = cl.map(o => [o.x - 27, o.y - 27, o.x + 27, o.y + 27]);
+  // adlar
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 13px Figtree,system-ui,sans-serif';
+  for (const f of L.filter(seen).sort((a, b) => b.area - a.area).slice(0, 400)) {
+    const w = g.measureText(f.n).width, dot = dots.has(f), [x, y0] = scr(...f.c), y = dot ? y0 - 16 : y0, bw = (f.b[2] - f.b[0]) * v.k; if (bw < w * .9 && f.id !== sel && !dot) continue;
+    const b = [x - w / 2 - 2, y - 9, x + w / 2 + 2, y + 9]; if (b[0] < 0 || b[2] > W || boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue;
+    boxes.push(b); g.fillStyle = col.ink; if (n[f.id] || bw < w * 1.15) { g.lineWidth = 3.5; g.lineJoin = 'round'; g.strokeStyle = col.halo; g.strokeText(f.n, x, y); } g.fillText(f.n, x, y);
+  }
+  for (const o of cl) {
+    const p = o.ps[0]; let i = imgs[p.id]; if (!i) { i = imgs[p.id] = new Image(); i.onload = draw; i.src = Store.url(p, 'thumb'); }
+    g.beginPath(); g.arc(o.x, o.y, 23, 0, 7); g.fillStyle = col.bg; g.fill(); g.save(); g.beginPath(); g.arc(o.x, o.y, 20, 0, 7); g.clip();
+    if (i.complete && i.naturalWidth) { const s = Math.min(i.naturalWidth, i.naturalHeight); g.drawImage(i, (i.naturalWidth - s) / 2, (i.naturalHeight - s) / 2, s, s, o.x - 20, o.y - 20, 40, 40); } g.restore();
+    if (o.ps.length > 1) { const t = String(o.ps.length), w = Math.max(20, g.measureText(t).width + 10); g.fillStyle = col.ink; g.beginPath(); g.roundRect(o.x + 6, o.y - 28, w, 20, 10); g.fill(); g.fillStyle = col.bg; g.fillText(t, o.x + 6 + w / 2, o.y - 17.5); }
+  }
+}
+
+// ---- Dokunma ----
+const pts = new Map(); let moved = 0, t0 = 0;
+const xy = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+cv.onpointerdown = e => { cancelAnimationFrame(anim); try { cv.setPointerCapture(e.pointerId); } catch {} if (!pts.size) moved = 0; else moved = 99; pts.set(e.pointerId, xy(e)); };
+cv.onpointermove = e => {
+  if (!pts.has(e.pointerId)) return; const a = [...pts.values()], o = pts.get(e.pointerId), n = xy(e); pts.set(e.pointerId, n); const b = [...pts.values()];
+  if (a.length === 1) { moved += Math.hypot(n[0] - o[0], n[1] - o[1]); if (moved > 6) v = { ...v, x: v.x + n[0] - o[0], y: v.y + n[1] - o[1] }; }
+  else { const d = q => Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]), c = q => [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2], [cx, cy] = c(a), [nx, ny] = c(b); v = zoom(d(b) / (d(a) || 1), cx, cy); v = { ...v, x: v.x + nx - cx, y: v.y + ny - cy }; }
+  draw();
+};
+cv.onpointerup = cv.onpointercancel = e => { const had = pts.delete(e.pointerId); if (had && !pts.size && moved <= 6 && e.type === 'pointerup') tap(...xy(e)); };
+cv.onwheel = e => { e.preventDefault(); cancelAnimationFrame(anim); v = zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), ...xy(e)); draw(); };
+$('zi').onclick = () => go(zoom(2)); $('zo').onclick = () => go(zoom(.5));
+function tap(x, y) {
+  const o = marks.find(o => Math.hypot(o.x - x, o.y - y) < 26), K = key();
+  if (o) {
+    const ids = new Set(o.ps.map(p => p[K]));
+    if (o.ps.length > 1 && ids.size > 1) return go(zoom(3, x, y));
+    const id = [...ids][0]; if (id && id !== at[K] && !(o.ps.length === 1 && K !== 'c')) return enter(K, id);
+    return show(o.ps[0], o.ps);
+  }
+  const [lon, lat] = inv(x, y), hit = fs => fs.filter(f => Geo.has(f, lon, lat)).sort((a, b) => a.area - b.area)[0];
+  let f = hit(layer()); if (f) return enter(K, f.id);
+  if (K === 'd' && (f = hit(m.r))) return nav(at.c, f.id);
+  if (!at.c || m) { // küçük ülkeler ve adalar için en yakın etiket noktası
+    f = layer().map(f => [f, Math.hypot(scr(...f.c)[0] - x, scr(...f.c)[1] - y)]).filter(q => q[1] < 22).sort((a, b) => a[1] - b[1])[0]?.[0]; if (f) return enter(K, f.id);
+  }
+  if (at.c && (f = hit(Geo.world)) && f.id !== at.c) nav(f.id);
+}
+const enter = (K, id) => K === 'c' ? nav(id) : K === 'r' ? (m.flat && !m.kids[id] ? 0 : nav(at.c, id)) : nav(at.c, at.r, id);
+
+// ---- Gezinti (#TR-il-ilçe) ----
+const nav = (...a) => { const h = a.filter(Boolean).join('-'); if (location.hash.slice(1) === h) return route(); if (h) location.hash = h; else { history.pushState(null, '', location.pathname + location.search); route(); } };
+async function route(quick) {
+  const s = ++seq, [c, r, d] = location.hash.slice(1).split('-'), prev = at.c; note = '';
+  at = { c: Geo.by[c] ? c : null, r: null, d: null };
+  if (at.c !== prev) m = null;
+  if (at.c) {
+    if (!m) { $('wait').textContent = Geo.by[c].n + ' haritası yükleniyor…'; $('wait').hidden = false; mid = center([Geo.by[c].f]); if (!prev) { v = home = fit([Geo.by[c].f]); } side(); draw(); }
+    try { const x = await Geo.load(c); if (s !== seq) return; m = x; } catch { if (s === seq) $('wait').textContent = 'Harita indirilemedi. Bağlantını kontrol edip tekrar dokun.'; return; }
+    at.r = m.by[r] && !m.by[r].p ? r : m.flat && m.r[0] && m.kids[m.r[0].id] ? m.r[0].id : null; at.d = at.r && m.by[d]?.p === at.r ? d : null; mid = center(m.r);
+  } else mid = 0;
+  $('wait').hidden = true; home = fit(at.d ? [m.by[at.d]] : at.r ? [m.by[at.r]] : at.c ? m.r : Geo.world);
+  go(home, quick || !prev || prev !== at.c); side(); $('panel').scrollTop = 0;
+}
+addEventListener('hashchange', () => route()); addEventListener('popstate', () => { if (!location.hash) route(); });
+
+// ---- Yan panel ----
+let term = '', shown = 0;
+const thumb = (p, set) => { const i = el('img', { loading: 'lazy', alt: where(p), src: Store.url(p, 'thumb') }); return el('button', { onclick: () => show(p, set) }, i); };
+const grid = (ps, max = 60) => { const b = el('div', { className: 'grid' }, ...ps.slice(0, max).map(p => thumb(p, ps))); if (ps.length > max) b.append(el('button', { textContent: '+' + (ps.length - max), onclick: () => b.replaceWith(grid(ps, max + 120)) })); return b; };
+function rows(fs, n, K) {
+  const ul = el('ul', { className: 'list' }), f = term.toLocaleLowerCase('tr'), low = s => s.toLocaleLowerCase('tr');
+  const l = fs.filter(x => !f || low(x.n).includes(f) || (x.e || '').toLowerCase().includes(f)).sort((a, b) => !!n[b.id] - !!n[a.id] || a.n.localeCompare(b.n, 'tr'));
+  for (const x of l) ul.append(el('li', {}, el('button', { className: n[x.id] ? 'on' : '', onclick: () => { term = ''; enter(K, x.id); } }, el('span', { textContent: x.n }), el('em', { textContent: n[x.id] ? n[x.id] + ' fotoğraf' : '' }))));
+  if (!l.length) ul.append(el('p', { textContent: 'Bu adla bir yer bulunamadı.' })); return ul;
+}
+function side() {
+  const K = key(), n = tally(K), mine = photos.filter(p => inAt(p)).sort(byDate), C = at.c && Geo.by[at.c], b = $('body'), [n1, n2] = noun(at.c), focus = document.activeElement?.id === 'q';
+  const name = at.d ? m.by[at.d].n : at.r && !m.flat ? m.by[at.r].n : C ? C.n : 'Gezi haritam';
+  $('title').textContent = name;
+  $('crumbs').replaceChildren(...[['Dünya', []], C && [C.n, [at.c]], at.r && !m.flat && [m.by[at.r].n, [at.c, at.r]], at.d && [m.by[at.d].n, [at.c, at.r, at.d]]].filter(Boolean).map(([t, a]) => el('button', { textContent: t, onclick: () => nav(...a) })));
+  const kids = at.d ? 0 : at.r && m?.kids[at.r]?.length, out = [];
+  if (!C) {
+    const u = k => new Set(photos.map(p => p[k]).filter(Boolean)).size;
+    out.push(el('div', { className: 'stats' }, ...[[u('c'), 'ülke'], [u('r'), 'il / bölge'], [photos.length, 'fotoğraf']].map(([x, t]) => el('span', {}, el('b', { textContent: x }), t))));
+  } else if (m) out.push(el('p', { textContent: at.d || (at.r && !kids) ? [at.d && !m.flat && m.by[at.r].n, C.n].filter(Boolean).join(', ') + ' · ' + mine.length + ' fotoğraf' : [at.r ? kids + ' ' + n2 : C.r ? C.r + ' ' + n1 : 'Tek parça', !at.r && C.r && C.d ? C.d + ' ' + n2 : '', mine.length + ' fotoğraf'].filter(Boolean).join(' · ') }));
+  const gb = galBox(); if (gb && !C) out.push(gb);
+  const add = el('button', { className: gb && !C ? 'soft' : 'main', id: 'add', textContent: busy || (C ? 'Buraya fotoğraf ekle' : 'Fotoğraf ekle'), disabled: !!busy || !Store.canAdd, onclick: () => $('file').click() });
+  out.push(add, el('div', { id: 'note', textContent: note || Store.msg || (!loaded ? 'Albümün açılıyor…' : photos.length ? '' : 'Konum etiketi olan fotoğraflar çekildikleri yere kendiliğinden yerleşir. Birden çok fotoğrafı aynı anda seçebilirsin.') }));
+  const lost = photos.filter(p => !p.c);
+  if (!C && lost.length) out.push(el('h2', { textContent: 'Yeri seçilmemiş' }), el('p', { textContent: 'Fotoğrafa dokunup ülkesini seç.' }), grid(lost));
+  if (mine.length && (C || mine.length > lost.length)) out.push(el('h2', { textContent: C ? 'Fotoğraflar' : 'Son fotoğraflar' }), grid(C ? mine : mine.filter(p => p.c).slice(0, 12)));
+  const L = !C ? Geo.countries.map(x => ({ id: x.c, n: x.n, e: x.e })) : at.d || (at.r && !kids) ? [] : m && !(m.flat && !m.kids[m.r[0].id]) ? layer() : [];
+  if (L.length) {
+    out.push(el('h2', { textContent: !C ? 'Ülkeler ve bölgeler' : (K === 'd' ? n2 : n1)[0].toLocaleUpperCase('tr') + (K === 'd' ? n2 : n1).slice(1) + ' listesi' }));
+    const h = el('div', {}, rows(L, n, K));
+    if (L.length > 12) out.push(el('input', { id: 'q', className: 'field', type: 'search', placeholder: !C ? 'Ülke ara' : 'Ara', value: term, ariaLabel: 'Yer ara', oninput: e => { term = e.target.value; h.replaceChildren(rows(L, n, K)); } })); else term = '';
+    out.push(h);
+  }
+  if (!C) out.push(el('p', {}, 'Sınırlar: © OpenStreetMap katkıda bulunanları (ODbL), Overture Maps Foundation. Tartışmalı bölgeler veride geçtiği gibi ayrı gösterilir.'));
+  b.replaceChildren(...out); if (focus) $('q')?.focus();
+}
+const say = t => { note = t; const n = $('note'); if (n) n.textContent = t; };
+
+// ---- Fotoğraf ekleme ----
+async function shrink(src, size, q) {
+  const s = Math.min(1, size / Math.max(src.width, src.height)), c = el('canvas', { width: Math.round(src.width * s), height: Math.round(src.height * s) }), x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height);
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(Error('blob')), 'image/jpeg', q));
+}
+const pad = n => String(n).padStart(2, '0'), stamp = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+async function names(c, r, d) { const o = c ? await Geo.load(c) : null; return { c: c || null, r: r || null, d: d || null, rn: o?.flat ? '' : o?.by[r]?.n || '', dn: o?.by[d]?.n || '' }; }
+$('file').onchange = async e => {
+  const fs = [...e.target.files], into = { ...at }; e.target.value = ''; if (!fs.length) return;
+  let ok = 0, tagged = 0, dup = 0; const bad = [], places = new Set();
+  for (const [i, f] of fs.entries()) {
+    busy = `Ekleniyor ${i + 1} / ${fs.length}`; if ($('add')) { $('add').textContent = busy; $('add').disabled = true; }
+    try {
+      const src = f.name + '|' + f.size; if (photos.some(p => p.src === src)) { dup++; continue; }
+      const x = await exifr.parse(f, { tiff: true, exif: true, gps: true }).catch(() => null) || {};
+      let bmp; try { bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch { bad.push(f.name + (/\.hei[cf]$/i.test(f.name) ? ' (tarayıcın HEIC açamıyor, JPEG olarak kaydet)' : ' (fotoğraf olarak açılamadı)')); continue; }
+      const gps = Number.isFinite(x.latitude) && Number.isFinite(x.longitude) && (x.latitude || x.longitude) && Math.abs(x.latitude) <= 90 && Math.abs(x.longitude) <= 180;
+      const hit = gps ? await Geo.locate(x.longitude, x.latitude) : null, pl = await names(...(hit ? [hit.c, hit.r, hit.d] : [into.c, into.r, into.d]));
+      const t = x.DateTimeOriginal instanceof Date && !isNaN(x.DateTimeOriginal) ? stamp(x.DateTimeOriginal) : '';
+      const p = { id: crypto.randomUUID(), ...pl, lat: gps ? +x.latitude.toFixed(6) : null, lon: gps ? +x.longitude.toFixed(6) : null, t, at: new Date().toISOString(), cap: '', src };
+      const full = await shrink(bmp, 2048, .86), th = await shrink(bmp, 360, .8); bmp.close();
+      const doc = await Store.put(p, full, th); if (!photos.some(q => q.id === p.id)) photos = [...photos, doc];
+      ok++; if (hit) { tagged++; places.add(pl.dn || pl.rn || Geo.by[pl.c].n); } draw();
+    } catch (err) { console.error(err); bad.push(f.name + (/quota/.test(err?.code) ? ' (depolama alanı doldu)' : ' (kaydedilemedi)')); }
+  }
+  busy = ''; const s = [];
+  if (tagged) s.push(`${tagged} fotoğraf konum etiketine göre yerleşti: ${[...places].slice(0, 6).join(', ')}${places.size > 6 ? ' ve diğerleri' : ''}.`);
+  if (ok - tagged) s.push(`${ok - tagged} fotoğrafta konum etiketi bulunamadı, ${into.c ? 'açık olan yere eklendi' : 'aşağıda yerini seçebilirsin'}.`);
+  if (dup) s.push(`${dup} fotoğraf zaten albümdeydi.`); if (bad.length) s.push('Eklenemeyen: ' + bad.join(', ') + '.');
+  note = s.join(' '); side(); draw();
+};
+
+// ---- Telefonun galerisi ----
+// Android uygulaması (ileride iOS da) window.Cihaz köprüsünü verir: izin(), izinIste(), tara(sonra), kimlikler(), ayarlar()
+const gal = window.Cihaz ? { izin: Cihaz.izin(), n: 0, top: 0, yeni: 0, run: 0, q: Promise.resolve(), asked: 0 } : null;
+const past = { get: () => localStorage.getItem('galeri-son') || '0', set: v => localStorage.setItem('galeri-son', v) };
+function galBox() {
+  if (!gal) return null;
+  const b = el('div', { id: 'gal' });
+  if (gal.run) b.append(el('b', { textContent: `Galerin taranıyor: ${gal.n} / ${gal.top || '…'}` }), el('progress', { max: gal.top || 1, value: gal.n }), el('p', { textContent: `${gal.yeni} fotoğraf haritaya yerleşti.` }));
+  else if (gal.izin === 'yok') b.append(el('b', { textContent: 'Fotoğraflarını haritaya kendim yerleştireyim' }), el('p', { textContent: 'İzin verirsen galerindeki konumlu fotoğrafların hepsi çekildikleri yere gider. Fotoğrafların telefonundan çıkmaz.' }), el('button', { className: 'main', textContent: 'Galerime eriş', onclick: () => { if (gal.asked++) Cihaz.ayarlar(); else Cihaz.izinIste(); } }));
+  else b.append(el('p', { textContent: (gal.msg || 'Yeni fotoğraflar uygulamayı açtığında kendiliğinden eklenir.') + (gal.izin === 'kismi' ? ' Şu an yalnız seçtiğin fotoğrafları görüyorum.' : '') }), el('button', { className: 'soft', textContent: gal.izin === 'kismi' ? 'Hepsine izin ver' : 'Yeniden tara', onclick: () => gal.izin === 'kismi' ? Cihaz.ayarlar() : scan(true) }));
+  return b;
+}
+const galDraw = () => { const o = $('gal'); if (o) o.replaceWith(galBox()); };
+async function scan(all) {
+  if (!gal || gal.run || gal.izin === 'yok' || !loaded) return;
+  Object.assign(gal, { run: 1, n: 0, top: 0, yeni: 0, msg: '' }); galDraw();
+  const ids = Cihaz.kimlikler(); // galeriden silinenler haritadan da kalksın; kısmi izinde dokunma
+  if (gal.izin === 'tam' && ids !== 'hata') { const s = new Set(ids.split(',')); await Store.drop(every.filter(p => p.g && !s.has(p.g)).map(p => p.id)); }
+  Cihaz.tara(all || gal.izin === 'kismi' ? '0' : past.get());
+}
+window.galeriParti = (ps, n, top, son) => { gal.q = gal.q.then(async () => {
+  const have = new Set(every.map(p => p.g).filter(Boolean)), out = [];
+  for (const x of ps) if (!have.has(x.g)) {
+    const h = await Geo.locate(x.lon, x.lat), pl = await names(...(h ? [h.c, h.r, h.d] : [])), e = /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d)/.exec(x.t || '');
+    out.push({ id: 'g' + x.g, g: x.g, ...pl, lat: +x.lat.toFixed(6), lon: +x.lon.toFixed(6), t: e ? `${e[1]}-${e[2]}-${e[3]}T${e[4]}:${e[5]}` : x.ms > 0 ? stamp(new Date(x.ms)) : '', at: new Date().toISOString(), cap: '', src: x.ad + '|' + x.boy });
+  }
+  await Store.many(out); gal.n = n; gal.top = top; gal.yeni += out.length; if (gal.izin === 'tam') past.set(son); galDraw();
+}).catch(e => { console.error(e); gal.err = 1; }); };
+window.galeriBitti = err => { gal.q = gal.q.then(() => { gal.run = 0; gal.msg = err || gal.err ? 'Tarama yarıda kaldı, yeniden dene.' : gal.yeni ? `${gal.yeni} fotoğraf haritaya yerleşti.` : gal.top && !photos.some(p => p.g) ? 'Galerindeki fotoğraflarda konum bulunamadı. Kamera ayarlarından konum etiketini aç.' : ''; gal.err = 0; side(); draw(); }); };
+window.izinGeldi = i => { gal.izin = i; side(); scan(); };
+window.cihazDondu = () => { if (!gal) return; const i = Cihaz.izin(), old = gal.izin; gal.izin = i; if (i !== old) side(); scan(i !== old); };
+window.geri = () => { if ($('dlg').open) { $('dlg').close(); return true; } if (!at.c) return false; at.d ? nav(at.c, at.r) : at.r && !m?.flat ? nav(at.c) : nav(); return true; };
+
+// ---- Fotoğraf görüntüleyici ----
+let cur = null, set = [], capT = 0;
+const sel = (s, l, val, none) => s.replaceChildren(...(none ? [el('option', { value: '', textContent: none })] : []), ...l.map(x => el('option', { value: x.id, textContent: x.n, selected: x.id === val })));
+async function show(p, ps) {
+  flush(); cur = p; set = ps; const i = ps.findIndex(q => q.id === p.id); $('pv').hidden = i <= 0; $('nx').hidden = i >= ps.length - 1;
+  $('big').src = Store.url(p, 'full'); $('big').alt = where(p); $('cap').value = p.cap || ''; $('del').className = ''; $('del').textContent = p.g ? 'Haritadan kaldır' : 'Fotoğrafı sil';
+  const w = el('b', { textContent: where(p) }), t = p.t ? new Date(p.t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  $('meta').replaceChildren(w, [t && ' · ' + t, p.lat != null ? ' · konum etiketli' : ''].join(''));
+  if (!$('dlg').open) $('dlg').showModal();
+  sel($('sc'), Geo.countries.map(c => ({ id: c.c, n: c.n })), p.c, 'Seç'); const o = p.c && await Geo.load(p.c).catch(() => null); if (cur !== p) return;
+  sel($('sr'), o && !o.flat ? o.r : [], p.r, '—'); sel($('sd'), o?.kids[p.r || (o.flat && o.r[0]?.id)] || [], p.d, '—'); $('sr').disabled = !o || o.flat; $('sd').disabled = $('sd').options.length < 2;
+}
+async function change(ch) { const p = cur, q = { ...p, ...ch }; try { await Store.update(p, ch); } catch (e) { console.error(e); $('meta').textContent = 'Kaydedilemedi, tekrar dene.'; return; } photos = photos.map(x => x.id === p.id ? q : x); set = set.map(x => x.id === p.id ? q : x); if (cur === p) cur = q; return q; }
+async function place(c, r, d) { const o = c && await Geo.load(c); if (o?.flat && !r) r = o.r[0].id; const q = await change(await names(c, r, d)); if (q && cur === q) show(q, set); side(); draw(); }
+$('sc').onchange = e => place(e.target.value); $('sr').onchange = e => place(cur.c, e.target.value); $('sd').onchange = e => place(cur.c, cur.r, e.target.value);
+function flush() { clearTimeout(capT); capT = 0; if (cur && $('cap').value !== (cur.cap || '')) change({ cap: $('cap').value }); }
+$('cap').oninput = () => { clearTimeout(capT); capT = setTimeout(flush, 900); };
+const step = n => { const q = set[set.findIndex(p => p.id === cur.id) + n]; if (q) show(q, set); };
+$('pv').onclick = () => step(-1); $('nx').onclick = () => step(1); $('x').onclick = () => $('dlg').close(); $('dlg').onclose = () => { flush(); cur = null; $('big').removeAttribute('src'); side(); };
+$('dlg').onkeydown = e => { if (/TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); };
+$('del').onclick = async () => {
+  if (!$('del').className) { $('del').className = 'sure'; $('del').textContent = cur.g ? 'Haritadan kalksın, galeride kalsın' : 'Kalıcı olarak silinsin mi? Evet, sil'; return; }
+  const p = cur; try { p.g ? await Store.update(p, { hid: 1 }) : await Store.del(p); } catch (e) { console.error(e); $('del').textContent = 'Silinemedi, tekrar dene'; return; } photos = photos.filter(q => q.id !== p.id); delete imgs[p.id]; $('cap').value = p.cap || ''; $('dlg').close(); draw();
+};
+
+// ---- Başlangıç ----
+const size = new ResizeObserver(() => { const b = $('map').getBoundingClientRect(), D = devicePixelRatio || 1; if (b.width === W && b.height === H) return; W = b.width; H = b.height; cv.width = W * D; cv.height = H * D; if (Geo.world.length) { cancelAnimationFrame(anim); v = home = fit(at.d ? [m.by[at.d]] : at.r ? [m.by[at.r]] : m ? m.r : at.c ? [Geo.by[at.c].f] : Geo.world); draw(); } });
+const tint = () => { colors(); draw(); };
+new MutationObserver(tint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', tint);
+colors(); size.observe($('map')); document.fonts?.load('600 13px Figtree').then(draw, () => {});
+Geo.init().then(() => { route(true); return Store.start(l => { if (l) { every = l; photos = l.filter(p => !p.hid); const first = !loaded; loaded = true; if (first) setTimeout(scan); } if (!busy && !(gal?.run && Date.now() - (gal.at || 0) < 1500)) { if (gal) gal.at = Date.now(); if (!$('dlg').open && document.activeElement?.id !== 'q') side(); } draw(); }); }).catch(e => { console.error(e); $('wait').textContent = 'Harita indirilemedi. Sayfayı yenile.'; });
+}

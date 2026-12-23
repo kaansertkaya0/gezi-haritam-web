@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Gezi haritam</title>
+<meta name="claude:search" content="Dünya haritası üzerinde gezi fotoğrafı albümü. Kişi bir ülkeye, sonra il ya da bölgeye, sonra ilçeye dokunarak iner ve fotoğraflarını oraya ekler; konum etiketi olan fotoğraflar haritada çekildikleri yere kendiliğinden yerleşir. Mavi deniz, renkli kara, pastel ülkeler, gezilen yerler canlı renkte. Travel map, photo map, scratch map, visited countries tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gezi Haritam"><meta name="theme-color" content="#7ed3e6">
+<style>
+@font-face{font-family:Figtree;font-weight:300 900;font-display:swap;src:url(figtree-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+1E00-1EFF,U+20A0-20C0,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Figtree;font-weight:300 900;font-display:swap;src:url(figtree-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212}
+
+:root{color-scheme:light;--sea:#7ed3e6;--land:#fffaf0;--far:#f4f1e6;--edge:#5b7f95;--hit:#d9266c;--hitink:#fff;--ink:#1d2450;--soft:#565e85;--bg:#fff;--line:#e3e4f2;--fill:#f3f2fd;--halo:#ffffffe6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--sea:#12304a;--land:#35506b;--far:#22405a;--edge:#0b2033;--hit:#ff6b9d;--hitink:#2a0514;--ink:#f2f6ff;--soft:#b3c3da;--bg:#12203a;--line:#2c4164;--fill:#1b2f50;--halo:#12203ae6}}
+:root[data-theme=dark]{color-scheme:dark;--sea:#12304a;--land:#35506b;--far:#22405a;--edge:#0b2033;--hit:#ff6b9d;--hitink:#2a0514;--ink:#f2f6ff;--soft:#b3c3da;--bg:#12203a;--line:#2c4164;--fill:#1b2f50;--halo:#12203ae6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;display:grid;grid-template:minmax(0,54fr) minmax(0,46fr)/minmax(0,1fr);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+#map{position:relative;background:var(--sea);overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#crumbs{position:absolute;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+#crumbs button{pointer-events:auto;min-height:44px;padding:0 14px;border-radius:22px;background:var(--bg);font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#crumbs button:last-child{background:var(--ink);color:var(--bg)}
+#zoom{position:absolute;right:12px;bottom:32px;display:grid;gap:6px}
+#zoom button{width:44px;height:44px;border-radius:22px;background:var(--bg);font-size:22px;font-weight:600;line-height:1}
+#wait{position:absolute;left:12px;bottom:32px;background:var(--bg);padding:8px 14px;border-radius:18px;font-size:14px}
+#panel{overflow-y:auto;border-radius:22px 22px 0 0;margin-top:-20px;position:relative;background:var(--bg);padding:20px 16px 32px;overscroll-behavior:contain}
+h1{font-size:clamp(28px,6vw,36px);line-height:1.05;font-weight:800;margin:0;overflow-wrap:anywhere}
+h2{font-size:17px;margin:22px 0 6px}
+p{margin:6px 0;color:var(--soft)}
+.stats{display:flex;flex-wrap:wrap;gap:4px 20px;margin:12px 0}
+.stats b{font-size:26px;font-weight:800;margin-right:5px}
+.main{display:block;width:100%;min-height:50px;margin:14px 0 6px;border-radius:14px;background:var(--hit);color:var(--hitink);font-weight:800;font-size:17px}
+.main:disabled{opacity:.5;cursor:default}
+.soft{min-height:46px;padding:0 16px;margin:8px 0;border-radius:12px;background:var(--fill);color:var(--ink);font-weight:600}.soft#add{width:100%}
+#gal{background:var(--fill);border-radius:16px;padding:16px;margin:12px 0}#gal b{font-size:18px;line-height:1.25;display:block}#gal .soft{background:var(--bg)}progress{width:100%;height:10px;margin-top:10px;accent-color:var(--hit)}
+.field{width:100%;min-height:46px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.list{list-style:none;margin:6px 0 0;padding:0}
+.list button{display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;min-height:46px;text-align:left;border-bottom:1px solid var(--line)}
+.list button:hover{background:var(--fill)}
+.list em{font-style:normal;color:var(--soft);font-size:14px;flex:none}
+.list .on{font-weight:600}.list .on em{background:var(--hit);color:var(--hitink);border-radius:12px;padding:1px 9px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-top:8px}
+.grid button{aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--fill)}
+.grid img{width:100%;height:100%;object-fit:cover;display:block}
+#note{background:var(--fill);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:15px}
+#note:empty{display:none}
+dialog{width:min(980px,100vw);max-width:100vw;max-height:100dvh;height:100dvh;margin:auto;border:0;padding:0;background:var(--bg);color:var(--ink)}
+dialog[open]{display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
+dialog::backdrop{background:#04141ccc}
+#shot{position:relative;background:#04141c;display:grid;place-items:center;overflow:hidden}
+#shot img{max-width:100%;max-height:100%;object-fit:contain}
+#shot button{position:absolute;min-width:48px;height:48px;border-radius:24px;background:#04141cb8;color:#fff;font-size:22px;padding:0 14px}
+#x{right:12px;top:12px;font-size:16px!important}#pv{left:12px;top:50%}#nx{right:12px;top:50%}
+#info{padding:14px 16px 20px;overflow-y:auto;max-height:46dvh;display:grid;gap:10px}
+#info p{margin:0}#info b{color:var(--ink)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.row label{font-size:14px;color:var(--soft)}
+#del{justify-self:start;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);font-weight:600}
+#del.sure{background:var(--hit);color:var(--hitink);border-color:var(--hit)}
+@media(min-width:860px){body{grid-template:minmax(0,1fr)/minmax(0,1fr) 380px}#panel{padding:26px 24px 40px;border-radius:0;margin:0}#shot{border-radius:0}dialog{height:92dvh;border-radius:14px}}
+</style></head><body>
+<main id="map"><canvas id="cv" aria-label="Harita. Aynı yerler yandaki listede de var."></canvas>
+<nav id="crumbs" aria-label="Konum"></nav>
+<div id="zoom"><button id="zi" aria-label="Yakınlaştır">+</button><button id="zo" aria-label="Uzaklaştır">−</button></div>
+<div id="wait" role="status">Harita yükleniyor…</div></main>
+<aside id="panel"><h1 id="title">Gezi haritam</h1><div id="body"></div></aside>
+<dialog id="dlg"><div id="shot"><img id="big" alt=""><button id="pv" aria-label="Önceki">‹</button><button id="nx" aria-label="Sonraki">›</button><button id="x">Kapat</button></div>
+<div id="info"><p id="meta"></p><textarea id="cap" class="field" rows="2" maxlength="500" placeholder="Not ekle" aria-label="Fotoğraf notu"></textarea>
+<div class="row"><label>Ülke<select id="sc" class="field"></select></label><label>İl / bölge<select id="sr" class="field"></select></label><label>İlçe<select id="sd" class="field"></select></label></div>
+<button id="del">Fotoğrafı sil</button></div></dialog>
+<!-- accept verilmiyor: Android'in fotoğraf seçicisi konum etiketini siliyor, dosya seçicisi silmiyor -->
+<input type="file" id="file" multiple hidden>
+<script src="exifr.js"></script><script src="geo.js"></script><script src="store.js"></script><script src="app.js"></script>
+<script>if(!window.Cihaz&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body></html>
