@@ -60,6 +60,15 @@ dialog::backdrop{background:#04141ccc}
 .row label{font-size:14px;color:var(--soft)}
 #del{justify-self:start;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);font-weight:600}
 #del.sure{background:var(--hit);color:var(--hitink);border-color:var(--hit)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--fill);border-radius:14px;padding:4px;margin:12px 0}
+.tabs button{min-height:44px;border-radius:11px;font-weight:600}.tabs .on{background:var(--ink);color:var(--bg)}
+.gezi{list-style:none;margin:0;padding:0 0 0 16px;border-left:3px solid var(--line)}
+.gezi li{position:relative}.gezi li::before{content:"";position:absolute;left:-24px;top:34px;width:13px;height:13px;border-radius:50%;background:var(--hit);border:2px solid var(--bg);box-sizing:border-box}
+.gezi button{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;width:100%;padding:8px 0;text-align:left}
+.gezi img{width:72px;height:72px;object-fit:cover;border-radius:12px;background:var(--fill)}
+.gezi b{display:block;font-size:17px;line-height:1.25}.gezi i{display:block;font-style:normal;font-size:14px;color:var(--soft)}
+.yil{font-size:22px;font-weight:800}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}.two .soft{padding:10px 14px;text-align:left}.two small{display:block;font-weight:400;color:var(--soft)}
 @media(min-width:860px){body{grid-template:minmax(0,1fr)/minmax(0,1fr) 380px}#panel{padding:26px 24px 40px;border-radius:0;margin:0}#shot{border-radius:0}dialog{height:92dvh;border-radius:14px}}
 </style></head><body>
 <main id="map"><canvas id="cv" aria-label="Harita. Aynı yerler yandaki listede de var."></canvas>
