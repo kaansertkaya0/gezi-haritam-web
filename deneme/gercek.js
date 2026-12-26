@@ -22,14 +22,15 @@ const Gercek = (() => {
   }
 
   // ---- Fotoğraf baloncukları ----
+  const boy = (b, d, n) => { const c = A.cap(d, n); b.style.setProperty('--b', c + 'px'); b.classList.toggle('ufak', c < A.SAYI); };
   function ciz() {
-    if (!M || !tur) return; const g = [], W = kutu.clientWidth, H = kutu.clientHeight;
-    for (const p of A.fotolar()) { const q = A.konum(p); if (!q) continue; const { x, y } = M.project(q); if (x < -60 || y < -60 || x > W + 60 || y > H + 60) continue; const o = g.find(o => Math.hypot(o.x - x, o.y - y) < 58); o ? o.ps.push(p) : g.push({ x, y, q, ps: [p] }); }
+    if (!M || !tur) return; const g = [], W = kutu.clientWidth, H = kutu.clientHeight, d = 512 * 2 ** M.getZoom() / 360, ara = A.cap(d) + 5;
+    for (const p of A.fotolar()) { const q = A.konum(p); if (!q) continue; const { x, y } = M.project(q); if (x < -60 || y < -60 || x > W + 60 || y > H + 60) continue; const o = g.find(o => Math.hypot(o.x - x, o.y - y) < ara); o ? o.ps.push(p) : g.push({ x, y, q, ps: [p] }); }
     const yeni = new Map(); for (const o of g) yeni.set(o.ps[0].id + '|' + o.ps.length, o);
     for (const [k, m] of isaret) if (!yeni.has(k)) { m.remove(); isaret.delete(k); }
     for (const [k, o] of yeni) {
-      if (isaret.has(k)) continue; const p = o.ps[0], b = el('button', { className: 'balon', ariaLabel: `${A.nerede(p)}, ${o.ps.length} fotoğraf` }, el('img', { src: Store.url(p, 'thumb'), alt: '' })); if (o.ps.length > 1) b.append(el('span', { textContent: o.ps.length }));
-      b.onclick = e => { e.stopPropagation(); ac2(o.ps); }; isaret.set(k, new maplibregl.Marker({ element: b }).setLngLat(o.q).addTo(M));
+      if (isaret.has(k)) { boy(isaret.get(k).getElement(), d, o.ps.length); continue; } const p = o.ps[0], b = el('button', { className: 'balon', ariaLabel: `${A.nerede(p)}, ${o.ps.length} fotoğraf` }, el('img', { src: Store.url(p, 'thumb'), alt: '' })); if (o.ps.length > 1) b.append(el('span', { textContent: o.ps.length }));
+      boy(b, d, o.ps.length); b.onclick = e => { e.stopPropagation(); ac2(o.ps); }; isaret.set(k, new maplibregl.Marker({ element: b }).setLngLat(o.q).addTo(M));
     }
   }
   // Uyduda çizilmiş binalar ve alanlar görüntüyü örtmesin; yalnız yollar ve yazılar kalsın
