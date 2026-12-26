@@ -14,7 +14,7 @@ const Gercek = (() => {
       const L = M.getStyle().layers, ilk = L.find(l => l.type === 'symbol')?.id;
       for (const l of L) if (l.type === 'symbol' && /name/.test(JSON.stringify(l.layout?.['text-field'] || ''))) M.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:tr'], ['get', 'name:latin'], ['get', 'name']]);
       M.addSource('uydu', { type: 'raster', tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg'], tileSize: 256, maxzoom: 14, attribution: '<a href="https://cloudless.eox.at" target="_blank">EOxCloudless</a> by <a href="https://eox.at" target="_blank">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2024)' });
-      M.addLayer({ id: 'uydu', type: 'raster', source: 'uydu', layout: { visibility: tur === 'uydu' ? 'visible' : 'none' } }, ilk);
+      M.addLayer({ id: 'uydu', type: 'raster', source: 'uydu', layout: { visibility: 'none' } }, ilk); katman();
     });
     M.once('idle', () => duyur(''));
     let hata = 0; M.on('error', e => { console.warn('harita', e.error?.message); if (!hata++ && !M.isStyleLoaded()) duyur('Harita indirilemedi, internet gerekiyor.'); }); M.on('data', e => { if (e.dataType === 'style' && hata) { hata = 0; duyur(''); } });
@@ -32,6 +32,8 @@ const Gercek = (() => {
       b.onclick = e => { e.stopPropagation(); ac2(o.ps); }; isaret.set(k, new maplibregl.Marker({ element: b }).setLngLat(o.q).addTo(M));
     }
   }
+  // Uyduda çizilmiş binalar ve alanlar görüntüyü örtmesin; yalnız yollar ve yazılar kalsın
+  function katman() { if (!M.getLayer('uydu')) return; const u = tur === 'uydu', L = M.getStyle().layers, i = L.findIndex(l => l.id === 'uydu'); L.forEach((l, j) => { if (l.id === 'uydu') M.setLayoutProperty(l.id, 'visibility', u ? 'visible' : 'none'); else if (j > i && /^fill/.test(l.type)) M.setLayoutProperty(l.id, 'visibility', u ? 'none' : 'visible'); }); }
   const sinir = q => q.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(q[0], q[0]));
   function ac2(ps) { // yayılmış küme yakınlaşır, aynı noktadakiler açılır
     const b = sinir(ps.map(A.konum)), a = M.project(b.getNorthEast()), c = M.project(b.getSouthWest());
@@ -57,7 +59,7 @@ const Gercek = (() => {
       if (!t) { kart(); G.tam(false); if (kutu) kutu.hidden = true; duyur(''); return; }
       if (!M) { duyur('Harita yükleniyor…'); try { await yukle(); } catch { duyur('Harita açılamadı, internetini kontrol et.'); return; } if (!tur) return; if (!M) { try { kur(); } catch (e) { console.warn(e); kutu?.remove(); M = null; await G.sec(''); duyur('Bu telefon gerçek haritayı açamıyor.'); return; } git(b || bekleyen || A.sinir(), true); igneler(); } }
       else { kutu.hidden = false; M.resize(); if (b) git(b, true); }
-      if (M.getLayer('uydu')) M.setLayoutProperty('uydu', 'visibility', tur === 'uydu' ? 'visible' : 'none'); ciz();
+      katman(); ciz();
     },
     tam(e) { if (!e) kart(); document.body.classList.toggle('tam', e); $('tam').textContent = e ? 'Listeyi göster' : 'Tam ekran'; },
     yakinlas(n) { n > 0 ? M?.zoomIn() : M?.zoomOut(); },

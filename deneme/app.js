@@ -349,7 +349,7 @@ async function yenile() {
 }
 async function scan(all) {
   if (!gal || gal.run || gal.izin === 'yok' || !loaded) return;
-  Object.assign(gal, { run: 1, n: 0, top: 0, yeni: 0, msg: '' }); galDraw();
+  Object.assign(gal, { run: 1, n: 0, top: 0, yeni: 0, eski: !all && /yerleşti/.test(gal.msg) ? gal.msg : '', msg: '' }); galDraw();
   const ids = Cihaz.kimlikler(); // galeriden silinenler haritadan da kalksın; kısmi izinde dokunma
   if (gal.izin === 'tam' && ids !== 'hata') { const s = new Set(ids.split(',')); await Store.drop(every.filter(p => p.g && !s.has(p.g)).map(p => p.id)); }
   Cihaz.tara(all || gal.izin === 'kismi' ? '0' : past.get());
@@ -362,7 +362,7 @@ window.galeriParti = (ps, n, top, son) => { gal.q = gal.q.then(async () => {
   }
   await Store.many(Seyahat.bekleyen(out)); gal.n = n; gal.top = top; gal.yeni += out.length; if (gal.izin === 'tam') past.set(son); galDraw();
 }).catch(e => { console.error(e); gal.err = 1; }); };
-window.galeriBitti = err => { gal.q = gal.q.then(() => { gal.run = 0; gal.msg = err || gal.err ? 'Tarama yarıda kaldı, yeniden dene.' : gal.yeni ? `${gal.yeni} fotoğraf haritaya yerleşti.` : gal.top && !photos.some(p => p.g) ? 'Galerindeki fotoğraflarda konum bulunamadı. Kamera ayarlarından konum etiketini aç.' : ''; gal.err = 0; tazele(); draw(); }); };
+window.galeriBitti = err => { gal.q = gal.q.then(() => { gal.run = 0; gal.msg = err || gal.err ? 'Tarama yarıda kaldı, yeniden dene.' : gal.yeni ? `${gal.yeni} fotoğraf haritaya yerleşti.` : gal.top && !photos.some(p => p.g) ? 'Galerindeki fotoğraflarda konum bulunamadı. Kamera ayarlarından konum etiketini aç.' : gal.eski || ''; gal.err = 0; tazele(); draw(); }); };
 const tazele = () => { if (!at.tool) side(); }; // Seyahat'te yazılanı silmesin
 window.izinGeldi = i => { gal.izin = i; tazele(); scan(); };
 window.cihazDondu = () => { if (!gal) return; const i = Cihaz.izin(), old = gal.izin; gal.izin = i; if (i !== old) tazele(); scan(i !== old); };
