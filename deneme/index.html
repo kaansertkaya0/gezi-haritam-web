@@ -39,14 +39,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 #arac>div{border-radius:23px;display:grid}
 #arac button{width:46px;height:46px;border-radius:23px;display:grid;place-items:center;font-size:17px}
 #zoom button+button{border-radius:0 0 23px 23px}#zoom button:first-child{border-radius:23px 23px 0 0}
-#turler{position:absolute;right:58px;top:0;border-radius:22px;padding:10px;width:max-content;display:grid!important;transform-origin:calc(100% + 34px) 23px;transition:opacity 180ms var(--cik),transform 180ms var(--cik),visibility 0s}
-#turler:not(.acik){opacity:0;transform:scale(.94);visibility:hidden;transition:opacity 120ms ease,transform 120ms var(--cik),visibility 0s 120ms}
-#tur{display:flex;gap:6px}#arac #tur button{width:78px;height:auto;padding:4px 4px 6px;border-radius:14px;font-size:13px;font-weight:600;gap:5px;color:var(--soft)}
-#tur button::before{content:"";width:70px;height:52px;border-radius:11px;box-shadow:inset 0 0 0 1px #151a3a14}
-#tur [data-t=""]::before{background:radial-gradient(circle at 22% 30%,#ff7a45 0 24%,#0000 25%),radial-gradient(circle at 72% 24%,#cdeed3 0 26%,#0000 27%),radial-gradient(circle at 60% 88%,#8a5cf0 0 30%,#0000 31%),#a5dbec}
-#tur [data-t=sokak]::before{background:linear-gradient(64deg,#0000 44%,#fff 45% 55%,#0000 56%),linear-gradient(-32deg,#0000 30%,#ffd37a 31% 39%,#0000 40%),linear-gradient(-32deg,#0000 68%,#fff 69% 74%,#0000 75%),#e6eae3}
-#tur [data-t=uydu]::before{background:radial-gradient(circle at 80% 88%,#12385c 0 38%,#0000 39%),radial-gradient(circle at 24% 28%,#5c6b3a 0 26%,#0000 38%),radial-gradient(circle at 62% 34%,#8a7a52 0 16%,#0000 30%),#33482e}
-#arac #tur [aria-pressed=true]{color:var(--ink)}#tur [aria-pressed=true]::before{box-shadow:0 0 0 2px var(--bg),0 0 0 4.5px var(--hit)}
+#tur{position:absolute;left:calc(12px + var(--sol,0px));bottom:14px;z-index:2;display:flex;border-radius:24px;padding:4px;transform:translateY(calc(var(--alt,0px)*-1));transition:transform 420ms var(--cekme)}
+body.gercek #tur{bottom:52px}
+#tur button{min-height:44px;padding:0 17px;border-radius:20px;font-size:15px;font-weight:600;color:var(--soft);transition:background-color 180ms ease,color 180ms ease,transform 160ms var(--cik)}#tur button:active{transform:scale(.96)}
+#tur [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #wait{position:absolute;left:50%;top:calc(70px + var(--ust));transform:translateX(-50%);z-index:3;padding:9px 16px;border-radius:20px;font-size:14px;font-weight:600;width:max-content;max-width:calc(100% - 24px)}
 #gercek{position:absolute;inset:0;font:inherit}#gercek[hidden]{display:none}body.gercek #cv{visibility:hidden}
 .balon{width:58px;height:58px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 3px #0a0f2a33,0 6px 16px #0a0f2a4d;background:#ddd}.balon img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}.balon span{position:absolute;right:-7px;top:-7px;min-width:24px;height:24px;border-radius:12px;padding:0 7px;background:var(--hit);color:var(--hitink);font-size:13px;font-weight:800;line-height:24px;font-variant-numeric:tabular-nums}
@@ -158,14 +154,13 @@ dialog::backdrop{background:#070917}
 
 @media(hover:hover) and (pointer:fine){.list button:hover,.kalip button:hover{background:var(--fill)}.soft:hover,.mini:hover,.tel:hover{background:color-mix(in srgb,var(--ink) 8%,var(--fill))}.main:hover{background:color-mix(in srgb,#000 8%,var(--hit))}#arac button:hover,#crumbs button:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}.grid button:hover img{opacity:.9}}
 @media(min-width:860px){:root{--sol:416px}#panel{left:12px;right:auto;top:12px;bottom:12px;width:404px;height:auto;border-radius:26px;transform:none;box-shadow:var(--golge);padding-bottom:104px}#tut{height:18px;cursor:default;pointer-events:none}#tut::before{display:none}#menu{left:214px;bottom:24px;width:340px}#info{max-height:40dvh;width:min(640px,100%);justify-self:center}#wait{left:calc(50% + 208px)}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-property:opacity,color,background-color!important}dialog,#turler{transform:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-property:opacity,color,background-color!important}dialog{transform:none!important}}
 </style></head><body>
 <main id="map"><canvas id="cv" aria-label="Harita. Aynı yerler listede de var."></canvas>
 <nav id="crumbs" class="cam" aria-label="Konum"></nav>
-<div id="arac"><div class="cam"><button id="kat" aria-label="Harita türü" aria-expanded="false" aria-controls="turler"></button></div>
-<div class="cam"><button id="ben" aria-label="Konumumu göster"></button></div>
-<div id="zoom" class="cam"><button id="zi" aria-label="Yakınlaştır"></button><button id="zo" aria-label="Uzaklaştır"></button></div>
-<div id="turler" class="cam"><div id="tur" role="group" aria-label="Harita türü"><button data-t="" aria-pressed="true">Renkli</button><button data-t="sokak" aria-pressed="false">Sokak</button><button data-t="uydu" aria-pressed="false">Uydu</button></div></div></div>
+<div id="arac"><div class="cam"><button id="ben" aria-label="Konumumu göster"></button></div>
+<div id="zoom" class="cam"><button id="zi" aria-label="Yakınlaştır"></button><button id="zo" aria-label="Uzaklaştır"></button></div></div>
+<div id="tur" class="cam" role="group" aria-label="Harita türü"><button data-t="" aria-pressed="true">Renkli</button><button data-t="sokak" aria-pressed="false">Sokak</button><button data-t="uydu" aria-pressed="false">Uydu</button></div>
 <div id="wait" class="cam" role="status">Harita yükleniyor…</div></main>
 <aside id="panel"><button id="tut" aria-label="Listeyi büyüt ya da küçült" aria-expanded="false"></button><h1 id="title">Gezi haritam</h1><div id="body"></div></aside>
 <nav id="menu" class="cam tabs" aria-label="Bölümler"></nav>

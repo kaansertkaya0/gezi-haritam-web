@@ -34,7 +34,7 @@ const Gercek = (() => {
   }
   // Uyduda çizilmiş binalar ve alanlar görüntüyü örtmesin; yalnız yollar ve yazılar kalsın
   function katman() { if (!M.getLayer('uydu')) return; const u = tur === 'uydu', L = M.getStyle().layers, i = L.findIndex(l => l.id === 'uydu'); L.forEach((l, j) => { if (l.id === 'uydu') M.setLayoutProperty(l.id, 'visibility', u ? 'visible' : 'none'); else if (j > i && /^fill/.test(l.type)) M.setLayoutProperty(l.id, 'visibility', u ? 'none' : 'visible'); }); }
-  const pay = n => ({ top: 70 + n, bottom: Sayfa.alt + 36 + n, left: (Sayfa.genis ? 416 : 0) + 24 + n, right: (Sayfa.genis ? 60 : 0) + 24 + n });
+  const pay = n => ({ top: 70 + n, bottom: Sayfa.alt + 104 + n, left: (Sayfa.genis ? 416 : 0) + 24 + n, right: (Sayfa.genis ? 60 : 0) + 24 + n });
   const sinir = q => q.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(q[0], q[0]));
   function ac2(ps) { // yayılmış küme yakınlaşır, aynı noktadakiler açılır
     const b = sinir(ps.map(A.konum)), a = M.project(b.getNorthEast()), c = M.project(b.getSouthWest());
@@ -53,7 +53,9 @@ const Gercek = (() => {
   function git(b, hemen, ek) { if (!b) return; if (!M) { bekleyen = b; return; } clearTimeout(gitT); gitT = setTimeout(() => { M.resize(); M.fitBounds(b, { padding: ek ? { ...pay(24), top: 116, bottom: pay(0).bottom + 130 } : pay(0), maxZoom: 16, animate: !hemen, duration: 800 }); }, 150); }
 
   const G = {
-    kur(a) { A = a; for (const b of $('tur').children) b.onclick = () => G.sec(b.dataset.t); $('ben').onclick = G.bul; },
+    kur(a) { A = a; for (const b of $('tur').children) b.onclick = () => { try { localStorage.setItem('harita-tur', b.dataset.t); } catch {} G.sec(b.dataset.t); }; $('ben').onclick = G.bul; },
+    // Son seçilen harita açılışta geri gelir; internet yoksa renkli harita açılır
+    hatirla() { let t; try { t = localStorage.getItem('harita-tur'); } catch {} if (/^(sokak|uydu)$/.test(t) && navigator.onLine) G.sec(t); },
     get acik() { return !!tur; },
     async sec(t, b) {
       tur = t; for (const x of $('tur').children) x.setAttribute('aria-pressed', x.dataset.t === t); document.body.classList.toggle('gercek', !!t); $('cv').setAttribute('aria-hidden', !!t);
