@@ -21,12 +21,24 @@ button{cursor:pointer;border:0;background:none;padding:0}
 :focus-visible{outline:3px solid var(--hit);outline-offset:2px}
 #map{position:relative;background:var(--sea);overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#gercek{position:absolute;inset:0;font:inherit}#gercek[hidden]{display:none}body.gercek #cv{visibility:hidden}
+#turler{position:absolute;left:12px;bottom:32px;display:flex;flex-wrap:wrap;gap:6px;right:64px;pointer-events:none;z-index:2}#turler>*{pointer-events:auto}
+#tur{display:flex;background:var(--bg);border-radius:22px;padding:3px}#tur button{min-height:38px;padding:0 12px;border-radius:19px;font-size:14px;font-weight:600}#tur [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#tam{display:none;min-height:44px;padding:0 14px;border-radius:22px;background:var(--bg);font-size:14px;font-weight:600}body.gercek #tam{display:block}
+body.gercek #turler,body.gercek #zoom{bottom:66px}body.tam{grid-template-rows:minmax(0,1fr) 0!important}body.tam #panel{display:none}body.tam #turler,body.tam #zoom{bottom:44px}
+#wait{z-index:3;bottom:auto!important;top:64px}
+.balon{width:56px;height:56px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px #0006;background:#ddd}.balon img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}.balon span{position:absolute;right:-7px;top:-7px;min-width:24px;height:24px;border-radius:12px;padding:0 6px;background:var(--hit);color:var(--hitink);font-size:13px;font-weight:800;line-height:24px}
+.igne{min-width:32px;height:32px;padding:0 6px;border-radius:16px 16px 16px 3px;background:#1d2450;color:#fff;border:2px solid #fff;font-weight:800;font-size:14px;box-shadow:0 2px 6px #0006}
+.ben{width:20px;height:20px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 8px #1a73e833}
+#kart{position:absolute;left:12px;right:12px;top:70px;z-index:4;background:var(--bg);border-radius:16px;padding:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 2px 12px #0003}#kart div{flex:1 1 100%}#kart b,#kart i{display:block;font-style:normal}#kart i{color:var(--soft);font-size:14px}
+#gercek .maplibregl-ctrl-bottom-left{bottom:20px;z-index:1}body.tam #gercek .maplibregl-ctrl-bottom-left{bottom:0}@media(min-width:860px){#gercek .maplibregl-ctrl-bottom-left{bottom:0}}#gercek .maplibregl-ctrl-attrib{font-size:11px;line-height:1.3;color:#333}#gercek .maplibregl-ctrl-attrib a{color:#333}
+#crumbs,#zoom{z-index:2}
 #crumbs{position:absolute;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
 #crumbs button{pointer-events:auto;min-height:44px;padding:0 14px;border-radius:22px;background:var(--bg);font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #crumbs button:last-child{background:var(--ink);color:var(--bg)}
 #zoom{position:absolute;right:12px;bottom:32px;display:grid;gap:6px}
 #zoom button{width:44px;height:44px;border-radius:22px;background:var(--bg);font-size:22px;font-weight:600;line-height:1}
-#wait{position:absolute;left:12px;bottom:32px;background:var(--bg);padding:8px 14px;border-radius:18px;font-size:14px}
+#wait{position:absolute;left:12px;background:var(--bg);padding:8px 14px;border-radius:18px;font-size:14px}
 #panel{overflow-y:auto;border-radius:22px 22px 0 0;margin-top:-20px;position:relative;background:var(--bg);padding:20px 16px 32px;overscroll-behavior:contain}
 h1{font-size:clamp(28px,6vw,36px);line-height:1.05;font-weight:800;margin:0;overflow-wrap:anywhere}
 h2{font-size:17px;margin:22px 0 6px}
@@ -70,7 +82,7 @@ dialog::backdrop{background:#04141ccc}
 .gezi b{display:block;font-size:17px;line-height:1.25}.gezi i{display:block;font-style:normal;font-size:14px;color:var(--soft)}
 .yil{font-size:22px;font-weight:800}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}.two .soft{padding:10px 14px;text-align:left}.two small{display:block;font-weight:400;color:var(--soft)}
-@media(max-width:859px){body.dar{grid-template-rows:minmax(0,27fr) minmax(0,73fr)}body.dar #zoom{display:none}}
+@media(max-width:859px){body.dar{grid-template-rows:minmax(0,27fr) minmax(0,73fr)}body.dar #zoom{display:none}body.dar:not(.gercek) #turler{display:none}body.dar.tam #zoom{display:grid}}
 a.dis{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
 .two.ust{margin-top:8px}.two .dis,.two.ust .soft{margin:0;text-align:center}
 .kare{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin:12px 0}
@@ -101,7 +113,8 @@ label{font-size:14px;color:var(--soft)}
 </style></head><body>
 <main id="map"><canvas id="cv" aria-label="Harita. Aynı yerler yandaki listede de var."></canvas>
 <nav id="crumbs" aria-label="Konum"></nav>
-<div id="zoom"><button id="zi" aria-label="Yakınlaştır">+</button><button id="zo" aria-label="Uzaklaştır">−</button></div>
+<div id="turler"><div id="tur" role="group" aria-label="Harita türü"><button data-t="" aria-pressed="true">Renkli</button><button data-t="sokak" aria-pressed="false">Sokak</button><button data-t="uydu" aria-pressed="false">Uydu</button></div><button id="tam">Tam ekran</button></div>
+<div id="zoom"><button id="ben" aria-label="Konumumu göster">◎</button><button id="zi" aria-label="Yakınlaştır">+</button><button id="zo" aria-label="Uzaklaştır">−</button></div>
 <div id="wait" role="status">Harita yükleniyor…</div></main>
 <aside id="panel"><h1 id="title">Gezi haritam</h1><div id="body"></div></aside>
 <dialog id="dlg"><div id="shot"><img id="big" alt=""><button id="pv" aria-label="Önceki">‹</button><button id="nx" aria-label="Sonraki">›</button><button id="x">Kapat</button></div>
@@ -110,6 +123,6 @@ label{font-size:14px;color:var(--soft)}
 <button id="del">Fotoğrafı sil</button></div></dialog>
 <!-- accept verilmiyor: Android'in fotoğraf seçicisi konum etiketini siliyor, dosya seçicisi silmiyor -->
 <input type="file" id="file" multiple hidden>
-<script src="exifr.js"></script><script src="geo.js"></script><script src="ornek.js"></script><script src="store.js"></script><script src="kalip.js"></script><script src="rehber.js"></script><script src="app.js"></script>
+<script src="exifr.js"></script><script src="geo.js"></script><script src="ornek.js"></script><script src="store.js"></script><script src="gercek.js"></script><script src="kalip.js"></script><script src="rehber.js"></script><script src="app.js"></script>
 <script>if(!window.Cihaz&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body></html>

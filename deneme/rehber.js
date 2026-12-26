@@ -87,7 +87,7 @@ const Seyahat = (() => {
       } catch (e) { console.warn(e); return kutu.isConnected && kutu.replaceChildren(p('Arama sunucusu şu an yanıt vermiyor ya da internet yok. Google Haritalar\'da arayabilirsin.'), git(yer), btn('Yeniden dene', () => ara(T, kutu))); }
     }
     const l = yakin[T[0]]; if (!kutu.isConnected) return;
-    kutu.replaceChildren(...(l.length ? [el('ul', { className: 'yerler' }, ...l.map(e => el('li', {}, el('div', {}, el('b', { textContent: isim(e.t) || T[2] }), el('i', { textContent: [metre(e.m), e.t.adres, e.t.cuisine?.replace(/[;_]/g, ' '), e.t['diet:halal'] && 'helal', e.t.opening_hours && 'saatler: ' + e.t.opening_hours].filter(Boolean).join(' · ') })), dis('Yol tarifi', yol(e, e.m < 2500 ? 'walking' : ''), 'mini'))))] : [p('6 km içinde kayıtlı bir yer bulunamadı.')]), git(yer), btn('Konumumu yenile', () => ara(T, kutu, 1)), p('Yerler: © OpenStreetMap katkıda bulunanları. Kapanmış ya da eksik yerler olabilir.', 'dip'));
+    kutu.replaceChildren(...(l.length ? [el('ul', { className: 'yerler' }, ...l.map(e => el('li', {}, el('div', {}, el('b', { textContent: isim(e.t) || T[2] }), el('i', { textContent: [metre(e.m), e.t.adres, e.t.cuisine?.replace(/[;_]/g, ' '), e.t['diet:halal'] && 'helal', e.t.opening_hours && 'saatler: ' + e.t.opening_hours].filter(Boolean).join(' · ') })), dis('Yol tarifi', yol(e, e.m < 2500 ? 'walking' : ''), 'mini'))))] : [p('6 km içinde kayıtlı bir yer bulunamadı.')]), l.length ? btn('🗺️ Hepsini haritada gör', () => A.haritada(l.map(e => ({ n: isim(e.t) || T[2], a: metre(e.m), lat: e.lat, lon: e.lon })))) : '', git(yer), btn('Konumumu yenile', () => ara(T, kutu, 1)), p('Yerler: © OpenStreetMap katkıda bulunanları. Kapanmış ya da eksik yerler olabilir.', 'dip'));
   }
 
   // ---- Gezilecek yerler: Vikipedi'de konumu bu bölgede olan maddeler, en çok bağlantı alan üstte ----
@@ -120,7 +120,7 @@ const Seyahat = (() => {
         const say = {}; for (const x of v) say[x.t] = (say[x.t] || 0) + 1;
         const ciz = () => {
           const l = v.filter(x => !tur || x.t === tur), sec = v.length > 8 ? el('select', { className: 'field', ariaLabel: 'Tür', onchange: e => { tur = e.target.value; son = 20; ciz(); } }, el('option', { value: '', textContent: `Hepsi (${v.length})` }), ...Object.entries(say).sort((a, b) => b[1] - a[1]).map(([k, n]) => el('option', { value: k, textContent: `${k} (${n})` }))) : ''; if (sec) sec.value = tur;
-          kutu.replaceChildren(...[...v.length ? [p('En çok bilinenler üstte.' + (eski ? ` İnternet yok, ${tarih(z)} tarihli liste.` : '')), sec, el('ul', { className: 'gezi yerler' }, ...l.slice(0, son).map(x => el('li', {}, x.r ? el('img', { src: x.r, alt: '', loading: 'lazy' }) : el('span', { className: 'bos', textContent: '📍' }), el('div', {}, el('b', { textContent: x.n }), el('i', { textContent: x.t }), x.m ? el('i', { textContent: x.m }) : '', el('div', { className: 'mini2' }, dis('Yol tarifi', yol(x), 'mini'), plusBtn(c, x.n, x), dis('Bilgi', `https://${x.d}.wikipedia.org/wiki/${enc(x.w)}`, 'mini')))))), l.length > son ? btn(`Daha fazla göster (${l.length - son})`, () => { son += 40; ciz(); }) : ''] : [p('Bu yer için Vikipedi\'de kayıt bulunamadı. Haritada arayabilirsin.')], git, p('Açtığın liste telefonda saklanır, sonra internetsiz de açılır. Kaynak: Vikipedi (CC BY-SA). Açılış saatlerini gitmeden kontrol et.', 'dip')].filter(Boolean));
+          kutu.replaceChildren(...[...v.length ? [p('En çok bilinenler üstte.' + (eski ? ` İnternet yok, ${tarih(z)} tarihli liste.` : '')), btn('🗺️ Hepsini haritada gör', () => A.haritada(l.slice(0, 60).map(x => ({ n: x.n, a: x.t, lat: x.lat, lon: x.lon })))), sec, el('ul', { className: 'gezi yerler' }, ...l.slice(0, son).map(x => el('li', {}, x.r ? el('img', { src: x.r, alt: '', loading: 'lazy' }) : el('span', { className: 'bos', textContent: '📍' }), el('div', {}, el('b', { textContent: x.n }), el('i', { textContent: x.t }), x.m ? el('i', { textContent: x.m }) : '', el('div', { className: 'mini2' }, dis('Yol tarifi', yol(x), 'mini'), plusBtn(c, x.n, x), dis('Bilgi', `https://${x.d}.wikipedia.org/wiki/${enc(x.w)}`, 'mini')))))), l.length > son ? btn(`Daha fazla göster (${l.length - son})`, () => { son += 40; ciz(); }) : ''] : [p('Bu yer için Vikipedi\'de kayıt bulunamadı. Haritada arayabilirsin.')], git, p('Açtığın liste telefonda saklanır, sonra internetsiz de açılır. Kaynak: Vikipedi (CC BY-SA). Açılış saatlerini gitmeden kontrol et.', 'dip')].filter(Boolean));
         }; ciz();
       } catch (e) { console.warn('gez', e.message); if (kutu.isConnected) kutu.replaceChildren(p('Liste alınamadı. İnternetini kontrol et.'), btn('Yeniden dene', yap), git); }
     }; yap();
@@ -220,6 +220,7 @@ const Seyahat = (() => {
     for (const { i, n } of sira) { if ((i.g || 0) !== son) { son = i.g || 0; out.push(el('h3', { textContent: gunAd(son) })); }
       const s = el('select', { className: 'field', ariaLabel: 'Gün', onchange: e => yen(y => y.is[n].g = +e.target.value) }, ...Array.from({ length: Math.max(N, 1) + 1 }, (_, g) => el('option', { value: g, textContent: g ? g + '. gün' : 'Gün seç' }))); s.value = i.g || 0;
       out.push(el('div', { className: 'is' + (i.ok ? ' ok' : '') }, el('label', {}, el('input', { type: 'checkbox', checked: !!i.ok, onchange: () => yen(y => y.is[n].ok = i.ok ? 0 : 1) }), el('span', { textContent: i.t })), s, el('input', { type: 'time', className: 'field', value: i.s || '', ariaLabel: 'Saat', onchange: e => yen(y => y.is[n].s = e.target.value) }), dis('Yol', i.lat != null ? yol(i) : harita(i.t + ' ' + ad(x.c)), 'mini'), sil(() => yen(y => y.is.splice(n, 1))))); }
+    const yr = sira.filter(x => x.i.lat != null).map(({ i }) => ({ n: i.t, a: i.g ? gunAd(i.g) : '', lat: i.lat, lon: i.lon })); if (yr.length) out.push(btn('🗺️ Planı haritada gör', () => A.haritada(yr)));
     out.push(ekle('Yapılacak ekle', t => yen(y => y.is.push({ t, g: 0, ok: 0 }))));
     out.push(h2('Bütçe'), butce(x, yen), h2('Yanına al'));
     x.li.forEach((i, n) => out.push(el('div', { className: 'is kisa' + (i.ok ? ' ok' : '') }, el('label', {}, el('input', { type: 'checkbox', checked: !!i.ok, onchange: () => yen(y => y.li[n].ok = i.ok ? 0 : 1) }), el('span', { textContent: i.t })), sil(() => yen(y => y.li.splice(n, 1))))));
@@ -290,6 +291,7 @@ const Seyahat = (() => {
   }
   const EKRAN = { seyahat: ana, yakin: yakinimda, gez, konus, rehber, plan, yedek, para: () => ['Para çevir', [cevirici()]] };
   return {
+    konum,
     varMi: k => Object.hasOwn(EKRAN, k),
     ulke: (k, a) => ({ rehber: a, gez: a, konus: a, plan: planlar().find(x => x.id === a)?.c })[k],
     async kur(a) { A = a; B = await fetch('bilgi.json').then(r => r.json()); },

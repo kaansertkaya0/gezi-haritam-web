@@ -60,7 +60,7 @@ const pos = p => p.lat != null ? [p.lon, p.lat] : (m && p.c === at.c && (m.by[p.
 const HUES = { light: [['#ffd9c0', '#ff7a45'], ['#cdeed3', '#22b573'], ['#e2d8fb', '#8a5cf0'], ['#fff0b3', '#f7b500'], ['#ffd3e2', '#ee4488'], ['#d3e6ff', '#2f86eb']], dark: [['#5b4038', '#ff8a57'], ['#2c5245', '#34c98a'], ['#443b6b', '#a07df8'], ['#5a4f2c', '#ffc62e'], ['#5b3449', '#ff5f9c'], ['#2f4a70', '#4e9dff']] };
 let hues = HUES.light, col = {}, marks = [], queued = 0; const imgs = {};
 const colors = () => { const s = getComputedStyle(document.documentElement); for (const k of ['sea', 'land', 'far', 'edge', 'hit', 'hitink', 'ink', 'bg', 'halo']) col[k] = s.getPropertyValue('--' + k).trim(); hues = HUES[s.colorScheme.trim() === 'dark' ? 'dark' : 'light']; };
-const draw = () => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; paint(); }); };
+const draw = () => { if (Gercek.acik) return Gercek.ciz(); if (!queued) queued = requestAnimationFrame(() => { queued = 0; paint(); }); };
 const seen = f => { if (f.b[2] - f.b[0] > 180) return true; const [x0, y1] = scr(f.b[0], f.b[1]), [x1, y0] = scr(f.b[2], f.b[3]); return x1 < x0 || !(x1 < 0 || x0 > W || y1 < 0 || y0 > H); };
 const layer = () => !at.c ? Geo.world : !m ? [] : at.r && m.kids[at.r] ? m.kids[at.r] : m.r;
 const key = () => !at.c ? 'c' : at.r && m?.kids[at.r] ? 'd' : 'r';
@@ -126,7 +126,9 @@ cv.onpointermove = e => {
 };
 cv.onpointerup = cv.onpointercancel = e => { const had = pts.delete(e.pointerId); if (had && !pts.size && moved <= 6 && e.type === 'pointerup') tap(...xy(e)); };
 cv.onwheel = e => { e.preventDefault(); cancelAnimationFrame(anim); v = zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), ...xy(e)); draw(); };
-$('zi').onclick = () => go(zoom(2)); $('zo').onclick = () => go(zoom(.5));
+$('zi').onclick = () => Gercek.acik ? Gercek.yakinlas(1) : go(zoom(2)); $('zo').onclick = () => Gercek.acik ? Gercek.yakinlas(-1) : go(zoom(.5));
+// Görünümün enlem ve boylam sınırı; gerçek harita aynı yere bakar
+const sinir = () => { if (!at.c && !trip) return [[-150, -50], [170, 72]]; const t = 64, a = home, x0 = (18 - a.x) / a.k, x1 = (W - 18 - a.x) / a.k, y0 = (t - a.y) / a.k, y1 = (H - 18 - a.y) / a.k, lat = flat() ? imill : imerc; return [[x0, Math.max(-80, lat(y1))], [x1, Math.min(84, lat(y0))]]; };
 function tap(x, y) {
   const o = marks.find(o => Math.hypot(o.x - x, o.y - y) < 26), K = key();
   if (o) {
@@ -161,7 +163,7 @@ async function route(quick) {
     at.r = trip ? null : m.by[r] && !m.by[r].p ? r : m.flat && m.r[0] && m.kids[m.r[0].id] ? m.r[0].id : null; at.d = at.r && m.by[d]?.p === at.r ? d : null; mid = center(m.r);
   } else mid = 0;
   $('wait').hidden = true; home = view();
-  go(home, quick || (prev !== at.c && !(was && trip)) || (!prev && !trip && !was)); side(); $('panel').scrollTop = 0;
+  go(home, quick || (prev !== at.c && !(was && trip)) || (!prev && !trip && !was)); side(); $('panel').scrollTop = 0; if (!tool) Gercek.yerler([]); if (Gercek.acik && (!tool || at.c)) { Gercek.git(sinir()); Gercek.yenile(); }
 }
 const view = () => trip ? tripFit() : fit(at.d ? [m.by[at.d]] : at.r ? [m.by[at.r]] : m ? m.r : at.c ? [Geo.by[at.c].f] : Geo.world);
 addEventListener('hashchange', () => route()); addEventListener('popstate', () => { if (!location.hash) route(); });
@@ -364,7 +366,7 @@ window.galeriBitti = err => { gal.q = gal.q.then(() => { gal.run = 0; gal.msg = 
 const tazele = () => { if (!at.tool) side(); }; // Seyahat'te yazılanı silmesin
 window.izinGeldi = i => { gal.izin = i; tazele(); scan(); };
 window.cihazDondu = () => { if (!gal) return; const i = Cihaz.izin(), old = gal.izin; gal.izin = i; if (i !== old) tazele(); scan(i !== old); };
-window.geri = () => { if ($('dlg').open) { $('dlg').close(); return true; } if (trip) { nav('geziler'); return true; } if (at.list) { nav(); return true; } if (at.tool) { nav(...Seyahat.geri(at.tool[0], at.tool.slice(1))); return true; } if (!at.c) return false; at.d ? nav(at.c, at.r) : at.r && !m?.flat ? nav(at.c) : nav(); return true; };
+window.geri = () => { if ($('dlg').open) { $('dlg').close(); return true; } if (document.body.classList.contains('tam')) { Gercek.tam(false); return true; } if (trip) { nav('geziler'); return true; } if (at.list) { nav(); return true; } if (at.tool) { nav(...Seyahat.geri(at.tool[0], at.tool.slice(1))); return true; } if (!at.c) return false; at.d ? nav(at.c, at.r) : at.r && !m?.flat ? nav(at.c) : nav(); return true; };
 
 // ---- Fotoğraf görüntüleyici ----
 let cur = null, set = [], capT = 0;
@@ -396,5 +398,7 @@ const size = new ResizeObserver(() => { const b = $('map').getBoundingClientRect
 const tint = () => { colors(); draw(); };
 new MutationObserver(tint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', tint);
 colors(); size.observe($('map')); document.fonts?.load('600 13px Figtree').then(draw, () => {});
-Seyahat.kur({ el, nav, side: () => side(), sade, tabs, say, harita: () => m, fotolar: () => photos, hepsi: () => every, ev: v => ev.set(v) }).then(() => Geo.init()).then(() => { route(true); return Store.start(l => { if (l) { every = l; photos = l.filter(p => !p.hid); const first = !loaded; loaded = true; if (first) { setTimeout(() => yenile().catch(console.error).then(() => scan())); if (/^#gezi-/.test(location.hash)) route(true); } } if (!busy && !(gal?.run && Date.now() - (gal.at || 0) < 1500)) { if (gal) gal.at = Date.now(); if (!$('dlg').open && document.activeElement?.id !== 'q') tazele(); } draw(); }); }).catch(e => { console.error(e); $('wait').textContent = 'Harita indirilemedi. Sayfayı yenile.'; });
+Gercek.kur({ el, sinir, fotolar: () => pool().filter(p => p.c), konum: p => p.lat != null ? [p.lon, p.lat] : (p.c === at.c && m && (m.by[p.d] || m.by[p.r]) || Geo.by[p.c]?.f)?.c, nerede: where, goster: (p, ps) => show(p, ps), konumum: () => Seyahat.konum() });
+for (const b of $('tur').children) b.addEventListener('click', () => { if (!b.dataset.t) draw(); });
+Seyahat.kur({ el, haritada: l => Gercek.yerler(l), nav, side: () => side(), sade, tabs, say, harita: () => m, fotolar: () => photos, hepsi: () => every, ev: v => ev.set(v) }).then(() => Geo.init()).then(() => { route(true); return Store.start(l => { if (l) { every = l; photos = l.filter(p => !p.hid); const first = !loaded; loaded = true; if (first) { setTimeout(() => yenile().catch(console.error).then(() => scan())); if (/^#gezi-/.test(location.hash)) route(true); } } if (!busy && !(gal?.run && Date.now() - (gal.at || 0) < 1500)) { if (gal) gal.at = Date.now(); if (!$('dlg').open && document.activeElement?.id !== 'q') tazele(); } draw(); }); }).catch(e => { console.error(e); $('wait').textContent = 'Harita indirilemedi. Sayfayı yenile.'; });
 }
