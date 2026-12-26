@@ -34,10 +34,11 @@ const Gercek = (() => {
   }
   // Uyduda çizilmiş binalar ve alanlar görüntüyü örtmesin; yalnız yollar ve yazılar kalsın
   function katman() { if (!M.getLayer('uydu')) return; const u = tur === 'uydu', L = M.getStyle().layers, i = L.findIndex(l => l.id === 'uydu'); L.forEach((l, j) => { if (l.id === 'uydu') M.setLayoutProperty(l.id, 'visibility', u ? 'visible' : 'none'); else if (j > i && /^fill/.test(l.type)) M.setLayoutProperty(l.id, 'visibility', u ? 'none' : 'visible'); }); }
+  const pay = n => ({ top: 70 + n, bottom: Sayfa.alt + 36 + n, left: (Sayfa.genis ? 416 : 0) + 24 + n, right: (Sayfa.genis ? 60 : 0) + 24 + n });
   const sinir = q => q.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(q[0], q[0]));
   function ac2(ps) { // yayılmış küme yakınlaşır, aynı noktadakiler açılır
     const b = sinir(ps.map(A.konum)), a = M.project(b.getNorthEast()), c = M.project(b.getSouthWest());
-    if (ps.length > 1 && M.getZoom() < 17 && Math.hypot(a.x - c.x, a.y - c.y) > 3) return M.fitBounds(b, { padding: { top: 100, bottom: 100, left: 60, right: 60 }, maxZoom: 17.5, duration: 600 }); A.goster(ps[0], ps);
+    if (ps.length > 1 && M.getZoom() < 17 && Math.hypot(a.x - c.x, a.y - c.y) > 3) return M.fitBounds(b, { padding: pay(40), maxZoom: 17.5, duration: 600 }); A.goster(ps[0], ps);
   }
 
   // ---- Yerler ----
@@ -46,29 +47,29 @@ const Gercek = (() => {
     $('map').append(el('div', { id: 'kart' }, el('div', {}, el('b', { textContent: o.n }), el('i', { textContent: o.a || '' })), el('a', { className: 'mini', textContent: 'Yol tarifi', target: '_blank', rel: 'noopener', href: `https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lon}` }), el('a', { className: 'mini', textContent: 'Google uydu', target: '_blank', rel: 'noopener', href: `https://www.google.com/maps/@?api=1&map_action=map&center=${o.lat},${o.lon}&zoom=18&basemap=satellite` })));
   }
   function igneler() {
-    for (const i of igne) i.remove(); igne = yerler.map((o, i) => { const b = el('button', { className: 'igne', textContent: i + 1, ariaLabel: o.n }); b.onclick = e => { e.stopPropagation(); kart(o); }; return new maplibregl.Marker({ element: b, anchor: 'bottom' }).setLngLat([o.lon, o.lat]).addTo(M); });
+    for (const i of igne) i.remove(); igne = yerler.map((o, i) => { const b = el('button', { className: 'igne', textContent: i + 1, ariaLabel: o.n }); b.onclick = e => { e.stopPropagation(); kart(o); M.easeTo({ center: [o.lon, o.lat], offset: [0, -Sayfa.alt / 2 - 30], duration: 400 }); }; return new maplibregl.Marker({ element: b, anchor: 'bottom' }).setLngLat([o.lon, o.lat]).addTo(M); });
   }
   let gitT = 0; // ekran boyu değişirken başlayan hareketi harita motoru yarıda keser; boy oturunca git
-  function git(b, hemen) { if (!b) return; if (!M) { bekleyen = b; return; } clearTimeout(gitT); gitT = setTimeout(() => { M.resize(); M.fitBounds(b, { padding: { top: 70, bottom: 60, left: 24, right: 24 }, maxZoom: 16, animate: !hemen, duration: 800 }); }, 150); }
+  function git(b, hemen, ek) { if (!b) return; if (!M) { bekleyen = b; return; } clearTimeout(gitT); gitT = setTimeout(() => { M.resize(); M.fitBounds(b, { padding: ek ? { ...pay(24), top: 116, bottom: pay(0).bottom + 130 } : pay(0), maxZoom: 16, animate: !hemen, duration: 800 }); }, 150); }
 
   const G = {
-    kur(a) { A = a; for (const b of $('tur').children) b.onclick = () => G.sec(b.dataset.t); $('ben').onclick = G.bul; $('tam').onclick = () => G.tam(!document.body.classList.contains('tam')); },
+    kur(a) { A = a; for (const b of $('tur').children) b.onclick = () => G.sec(b.dataset.t); $('ben').onclick = G.bul; },
     get acik() { return !!tur; },
     async sec(t, b) {
       tur = t; for (const x of $('tur').children) x.setAttribute('aria-pressed', x.dataset.t === t); document.body.classList.toggle('gercek', !!t); $('cv').setAttribute('aria-hidden', !!t);
-      if (!t) { kart(); G.tam(false); if (kutu) kutu.hidden = true; duyur(''); return; }
+      if (!t) { kart(); if (kutu) kutu.hidden = true; duyur(''); return; }
       if (!M) { duyur('Harita yükleniyor…'); try { await yukle(); } catch { duyur('Harita açılamadı, internetini kontrol et.'); return; } if (!tur) return; if (!M) { try { kur(); } catch (e) { console.warn(e); kutu?.remove(); M = null; await G.sec(''); duyur('Bu telefon gerçek haritayı açamıyor.'); return; } git(b || bekleyen || A.sinir(), true); igneler(); } }
       else { kutu.hidden = false; M.resize(); if (b) git(b, true); }
       katman(); ciz();
     },
-    tam(e) { if (!e) kart(); document.body.classList.toggle('tam', e); $('tam').textContent = e ? 'Listeyi göster' : 'Tam ekran'; },
+    kart,
     yakinlas(n) { n > 0 ? M?.zoomIn() : M?.zoomOut(); },
     git, ciz,
     yenile() { for (const m of isaret.values()) m.remove(); isaret.clear(); ciz(); },
     // Seyahat listelerini haritada göster
-    async yerler(l) { yerler = l; kart(); if (!l.length) { if (M) igneler(); return; } const lo = l.map(o => o.lon), la = l.map(o => o.lat), b = [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]]; if (M) igneler(); await G.sec(tur || 'sokak', b); G.tam(true); },
+    async yerler(l) { yerler = l; kart(); if (!l.length) { if (M) igneler(); return; } const lo = l.map(o => o.lon), la = l.map(o => o.lat), b = [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]]; if (M) igneler(); Sayfa.git('alt', { sessiz: true }); await G.sec(tur || 'sokak', b); git(b, false, true); },
     async bul() {
-      const b = $('ben'); b.disabled = true; try { const k = await A.konumum(); if (!tur) await G.sec('sokak'); if (!M) return; ben?.remove(); ben = new maplibregl.Marker({ element: el('div', { className: 'ben' }) }).setLngLat([k.lon, k.lat]).addTo(M); M.flyTo({ center: [k.lon, k.lat], zoom: 15, duration: 1200 }); } catch { duyur('Konumuna ulaşamadım. Konum iznini ayarlardan aç.'); setTimeout(() => duyur(''), 4000); } b.disabled = false;
+      const b = $('ben'); b.disabled = true; try { const k = await A.konumum(); if (!tur) await G.sec('sokak'); if (!M) return; ben?.remove(); ben = new maplibregl.Marker({ element: el('div', { className: 'ben' }) }).setLngLat([k.lon, k.lat]).addTo(M); if (Sayfa.yer === 'tam') Sayfa.git('yari', { sessiz: true }); M.flyTo({ center: [k.lon, k.lat], zoom: 15, duration: 1200, padding: pay(0) }); M.once('moveend', () => M.setPadding({ top: 0, bottom: 0, left: 0, right: 0 })); } catch { duyur('Konumuna ulaşamadım. Konum iznini ayarlardan aç.'); setTimeout(() => duyur(''), 4000); } b.disabled = false;
     }
   };
   return G;

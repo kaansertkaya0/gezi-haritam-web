@@ -4,8 +4,8 @@ const Seyahat = (() => {
   let A, B = null; // A: app.js'ten gelenler, B: bilgi.json
   const el = (...a) => A.el(...a), nav = (...a) => A.nav(...a), ad = c => Geo.by[c]?.n || c;
   const p = (t, c) => el('p', { textContent: t, className: c || '' }), h2 = t => el('h2', { textContent: t });
-  const btn = (t, f, c = 'soft') => el('button', { textContent: t, className: c, onclick: f });
-  const dis = (t, url, c = 'soft dis') => el('a', { textContent: t, href: url, target: '_blank', rel: 'noopener noreferrer', className: c });
+  const btn = (t, f, c = 'soft') => el('button', { className: c, onclick: f }, ...Ikon.metin(t));
+  const dis = (t, url, c = 'soft dis') => el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', className: c }, ...Ikon.metin(t));
   const enc = encodeURIComponent;
 
   // ---- Küçük depo: örnek haritada yalnız bellekte ----
@@ -69,7 +69,7 @@ const Seyahat = (() => {
     const T = TUR.find(x => x[0] === tur), kutu = el('div', { id: 'sonuc' }), out = [];
     if (T) out.push(kutu, h2('Başka ne arıyorsun?'));
     out.push(p('Bulunduğun yerin çevresini arar. Bunun için yaklaşık konumun OpenStreetMap verisinde arama yapan sunuculara (Photon ve Overpass) gönderilir. Uygulama konumunu kaydetmez.'));
-    out.push(el('div', { className: 'kare' }, ...TUR.map(x => { const b = el('button', { className: x === T ? 'on' : '', onclick: () => nav('yakin', x[0]) }, el('span', { textContent: x[1] }), x[2]); b.setAttribute('aria-pressed', x === T); return b; })));
+    out.push(el('div', { className: 'kare' }, ...TUR.map(x => { const b = el('button', { className: x === T ? 'on' : '', onclick: () => nav('yakin', x[0]) }, Ikon(x[1]), x[2]); b.setAttribute('aria-pressed', x === T); return b; })));
     if (T) ara(T, kutu);
     return [T ? 'Yakındaki: ' + T[2].toLocaleLowerCase('tr').replace('atm', 'ATM') : 'Yakınımda', out];
   }
@@ -120,7 +120,7 @@ const Seyahat = (() => {
         const say = {}; for (const x of v) say[x.t] = (say[x.t] || 0) + 1;
         const ciz = () => {
           const l = v.filter(x => !tur || x.t === tur), sec = v.length > 8 ? el('select', { className: 'field', ariaLabel: 'Tür', onchange: e => { tur = e.target.value; son = 20; ciz(); } }, el('option', { value: '', textContent: `Hepsi (${v.length})` }), ...Object.entries(say).sort((a, b) => b[1] - a[1]).map(([k, n]) => el('option', { value: k, textContent: `${k} (${n})` }))) : ''; if (sec) sec.value = tur;
-          kutu.replaceChildren(...[...v.length ? [p('En çok bilinenler üstte.' + (eski ? ` İnternet yok, ${tarih(z)} tarihli liste.` : '')), btn('🗺️ Hepsini haritada gör', () => A.haritada(l.slice(0, 60).map(x => ({ n: x.n, a: x.t, lat: x.lat, lon: x.lon })))), sec, el('ul', { className: 'gezi yerler' }, ...l.slice(0, son).map(x => el('li', {}, x.r ? el('img', { src: x.r, alt: '', loading: 'lazy' }) : el('span', { className: 'bos', textContent: '📍' }), el('div', {}, el('b', { textContent: x.n }), el('i', { textContent: x.t }), x.m ? el('i', { textContent: x.m }) : '', el('div', { className: 'mini2' }, dis('Yol tarifi', yol(x), 'mini'), plusBtn(c, x.n, x), dis('Bilgi', `https://${x.d}.wikipedia.org/wiki/${enc(x.w)}`, 'mini')))))), l.length > son ? btn(`Daha fazla göster (${l.length - son})`, () => { son += 40; ciz(); }) : ''] : [p('Bu yer için Vikipedi\'de kayıt bulunamadı. Haritada arayabilirsin.')], git, p('Açtığın liste telefonda saklanır, sonra internetsiz de açılır. Kaynak: Vikipedi (CC BY-SA). Açılış saatlerini gitmeden kontrol et.', 'dip')].filter(Boolean));
+          kutu.replaceChildren(...[...v.length ? [p('En çok bilinenler üstte.' + (eski ? ` İnternet yok, ${tarih(z)} tarihli liste.` : '')), btn('🗺️ Hepsini haritada gör', () => A.haritada(l.slice(0, 60).map(x => ({ n: x.n, a: x.t, lat: x.lat, lon: x.lon })))), sec, el('ul', { className: 'gezi yerler' }, ...l.slice(0, son).map(x => el('li', {}, x.r ? el('img', { src: x.r, alt: '', loading: 'lazy' }) : el('span', { className: 'bos' }, Ikon('map-pin')), el('div', {}, el('b', { textContent: x.n }), el('i', { textContent: x.t }), x.m ? el('i', { textContent: x.m }) : '', el('div', { className: 'mini2' }, dis('Yol tarifi', yol(x), 'mini'), plusBtn(c, x.n, x), dis('Bilgi', `https://${x.d}.wikipedia.org/wiki/${enc(x.w)}`, 'mini')))))), l.length > son ? btn(`Daha fazla göster (${l.length - son})`, () => { son += 40; ciz(); }) : ''] : [p('Bu yer için Vikipedi\'de kayıt bulunamadı. Haritada arayabilirsin.')], git, p('Açtığın liste telefonda saklanır, sonra internetsiz de açılır. Kaynak: Vikipedi (CC BY-SA). Açılış saatlerini gitmeden kontrol et.', 'dip')].filter(Boolean));
         }; ciz();
       } catch (e) { console.warn('gez', e.message); if (kutu.isConnected) kutu.replaceChildren(p('Liste alınamadı. İnternetini kontrol et.'), btn('Yeniden dene', yap), git); }
     }; yap();
@@ -132,14 +132,14 @@ const Seyahat = (() => {
     listele(kutu, c, f, dis('Google Haritalar\'da ara', harita('gezilecek yerler ' + f.n + ' ' + ad(c))));
     return [`${f.n}: gezilecek yerler`, out];
   }
-  function secici(L, f) { const ul = el('ul', { className: 'list' }), doldur = q => ul.replaceChildren(...L.filter(x => !q || A.sade([x.n, x.e || '', ...x.a || []].join(' ')).includes(A.sade(q))).sort((a, b) => a.n.localeCompare(b.n, 'tr')).slice(0, 300).map(x => el('li', {}, el('button', { onclick: () => f(x) }, el('span', { textContent: x.n }))))); doldur(''); return el('div', {}, L.length > 12 ? el('input', { className: 'field', type: 'search', id: 'q', placeholder: 'Ara', ariaLabel: 'Yer ara', oninput: e => doldur(e.target.value.trim()) }) : '', ul); }
+  function secici(L, f) { const ul = el('ul', { className: 'list' }), doldur = q => ul.replaceChildren(...L.filter(x => !q || A.sade([x.n, x.e || '', ...x.a || []].join(' ')).includes(A.sade(q))).sort((a, b) => a.n.localeCompare(b.n, 'tr')).slice(0, 300).map(x => el('li', {}, el('button', { onclick: () => f(x) }, A.bayrak(x), el('span', { textContent: x.n }))))); doldur(''); return el('div', {}, L.length > 12 ? el('input', { className: 'field', type: 'search', id: 'q', placeholder: 'Ara', ariaLabel: 'Yer ara', oninput: e => doldur(e.target.value.trim()) }) : '', ul); }
 
   // ---- Hava ----
   const HAVA = [[0, '☀️', 'Açık'], [2, '⛅', 'Parçalı bulutlu'], [3, '☁️', 'Kapalı'], [48, '🌫️', 'Sisli'], [57, '🌦️', 'Çisenti'], [67, '🌧️', 'Yağmurlu'], [77, '🌨️', 'Karlı'], [82, '🌧️', 'Sağanak'], [86, '🌨️', 'Kar sağanağı'], [99, '⛈️', 'Fırtınalı']], hava = k => HAVA.find(x => k <= x[0]) || HAVA[2];
   function havaKutu(o, ad) {
     const k = el('div', { className: 'hava' }, p('Hava durumu yükleniyor…'));
     al(`hava-${o.lat.toFixed(1)},${o.lon.toFixed(1)}`, 3, async () => { const r = await getir(`https://api.open-meteo.com/v1/forecast?latitude=${o.lat.toFixed(2)}&longitude=${o.lon.toFixed(2)}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`); return { s: r.current.temperature_2m, k: r.current.weather_code, g: r.daily.time.map((t, i) => [t, r.daily.weather_code[i], r.daily.temperature_2m_max[i], r.daily.temperature_2m_min[i], r.daily.precipitation_probability_max[i]]) }; })
-      .then(({ v, z, eski }) => k.replaceChildren(el('b', { textContent: `${ad}: ${hava(v.k)[1]} ${Math.round(v.s)}°, ${hava(v.k)[2].toLocaleLowerCase('tr')}` }), el('div', { className: 'gunler' }, ...v.g.map(g => { const e = el('div', { title: hava(g[1])[2] }, el('small', { textContent: new Date(g[0] + 'T12:00').toLocaleDateString('tr-TR', { weekday: 'short' }) }), el('span', { textContent: hava(g[1])[1] }), el('b', { textContent: Math.round(g[2]) + '°' }), el('small', { textContent: Math.round(g[3]) + '°' }), el('small', { textContent: g[4] == null ? '' : '%' + g[4] })); return e; })), el('p', { className: 'dip' }, eski ? `İnternet yok, ${tarih(z)} tarihli tahmin. ` : 'Alttaki yüzde yağış olasılığı. ', el('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener', textContent: 'Hava: Open-Meteo.com' }))), () => k.replaceChildren(p('Hava durumu alınamadı, internet gerekiyor.')));
+      .then(({ v, z, eski }) => k.replaceChildren(el('b', {}, Ikon(hava(v.k)[1]), `${ad}: ${Math.round(v.s)}°, ${hava(v.k)[2].toLocaleLowerCase('tr')}`), el('div', { className: 'gunler' }, ...v.g.map(g => { const e = el('div', { title: hava(g[1])[2] }, el('small', { textContent: new Date(g[0] + 'T12:00').toLocaleDateString('tr-TR', { weekday: 'short' }) }), Ikon(hava(g[1])[1]), el('b', { textContent: Math.round(g[2]) + '°' }), el('small', { textContent: Math.round(g[3]) + '°' }), el('small', { textContent: g[4] == null ? '' : '%' + g[4] })); return e; })), el('p', { className: 'dip' }, eski ? `İnternet yok, ${tarih(z)} tarihli tahmin. ` : 'Alttaki yüzde yağış olasılığı. ', el('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener', textContent: 'Hava: Open-Meteo.com' }))), () => k.replaceChildren(p('Hava durumu alınamadı, internet gerekiyor.')));
     return k;
   }
 
@@ -181,7 +181,7 @@ const Seyahat = (() => {
   function rehber(c) {
     const q = B[c], out = [], M = A.harita(); if (!q) return [ad(c), [p('Bu bölge için hazır bilgi yok.'), btn('Haritada aç', () => nav(c))]];
     const mine = A.fotolar().filter(x => x.c === c).length, tr = c === 'TR';
-    out.push(el('div', { className: 'kare' }, ...[['🏛️', 'Gezilecek yerler', () => nav('gez', c)], ['📍', 'Yakınımda', () => nav('yakin')], ['💬', 'Konuşma', () => nav('konus', c)], ['🗓️', 'Gezi planla', () => yeniPlan(c)], ['📷', mine ? mine + ' fotoğrafım' : 'Fotoğraflarım', () => nav(c)]].map(([e, t, f]) => el('button', { onclick: f }, el('span', { textContent: e }), t))));
+    out.push(el('div', { className: 'kare' }, ...[['🏛️', 'Gezilecek yerler', () => nav('gez', c)], ['📍', 'Yakınımda', () => nav('yakin')], ['💬', 'Konuşma', () => nav('konus', c)], ['🗓️', 'Gezi planla', () => yeniPlan(c)], ['📷', mine ? mine + ' fotoğrafım' : 'Fotoğraflarım', () => nav(c)]].map(([e, t, f]) => el('button', { onclick: f }, Ikon(e), t))));
     if (q.a) {
       const [a, b, i] = q.a, ay = a && a === b && b === i, l = ay ? a.split('/').map(n => [n, 'Polis, ambulans, itfaiye']) : [[a, 'Polis'], [b, 'Ambulans'], [i, 'İtfaiye']].filter(x => x[0]).flatMap(([n, t]) => n.split('/').map(x => [x, t]));
       out.push(h2('Acil durum'), el('div', { className: 'teller' }, ...l.map(([n, t]) => tel(n, t)))); if (q.f) out.push(p('Kaynaklar bu ülkede birbirini tutmuyor. Varınca otelinden doğru numaraları sor.', 'uyar'));
@@ -283,8 +283,8 @@ const Seyahat = (() => {
 
   // ---- Ana sayfa ----
   function ana() {
-    const out = [A.tabs()], l = planlar().sort((a, b) => (a.z && a.z < bugun()) - (b.z && b.z < bugun()) || (a.a || '9').localeCompare(b.a || '9'));
-    out.push(el('div', { className: 'kare' }, ...[['📍', 'Yakınımda', 'yakin'], ['💱', 'Para çevir', 'para'], ['💬', 'Konuşma', 'konus'], ['💾', 'Yedekle', 'yedek']].map(([e, t, k]) => el('button', { onclick: () => nav(k) }, el('span', { textContent: e }), t))));
+    const out = [], l = planlar().sort((a, b) => (a.z && a.z < bugun()) - (b.z && b.z < bugun()) || (a.a || '9').localeCompare(b.a || '9'));
+    out.push(el('div', { className: 'kare' }, ...[['📍', 'Yakınımda', 'yakin'], ['💱', 'Para çevir', 'para'], ['💬', 'Konuşma', 'konus'], ['💾', 'Yedekle', 'yedek']].map(([e, t, k]) => el('button', { onclick: () => nav(k) }, Ikon(e), t))));
     if (l.length) out.push(h2('Planlarım'), el('ul', { className: 'list' }, ...l.map(x => el('li', {}, el('button', { onclick: () => nav('plan', x.id) }, el('span', { textContent: x.ad }), el('em', { textContent: x.a ? tarih(x.a + 'T12:00') : 'tarihsiz' }))))));
     out.push(h2('Nereye gidiyorsun?'), p('Ülkeyi seç: acil numaralar, para, priz, hava, gezilecek yerler ve plan burada.'), secici(Geo.countries.filter(x => B[x.c]).map(x => ({ id: x.c, n: x.n, e: x.e, a: x.a })), x => nav('rehber', x.id)));
     return ['Seyahat', out];

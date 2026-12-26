@@ -15,7 +15,7 @@ const tally = k => { const o = {}; for (const p of pool()) if (p[k] && inAt(p)) 
 // ---- Projeksiyon ve görünüm ----
 const R = 180 / Math.PI, merc = l => -R * Math.log(Math.tan(Math.PI / 4 + Math.max(-85, Math.min(85, l)) / R / 2)), imerc = y => 2 * R * Math.atan(Math.exp(-y / R)) - 90;
 const mill = l => -1.25 * R * Math.log(Math.tan(Math.PI / 4 + .4 * l / R)), imill = y => 2.5 * R * (Math.atan(Math.exp(-.8 * y / R)) - Math.PI / 4);
-let W = 0, H = 0, v = { k: 1, x: 0, y: 0 }, home = v, mid = 0, anim = 0;
+let W = 0, H = 0, v = { k: 1, x: 0, y: 0 }, home = v, mid = 0, anim = 0, evde = true; // evde: harita henüz elle oynatılmadı
 const flat = () => !at.c, fy = l => flat() ? mill(l) : merc(l), fx = l => l < mid - 180 ? l + 360 : l > mid + 180 ? l - 360 : l;
 const scr = (lon, lat) => [fx(lon) * v.k + v.x, fy(lat) * v.k + v.y];
 const inv = (x, y) => { let l = (x - v.x) / v.k; l = l > 180 ? l - 360 : l < -180 ? l + 360 : l; const b = (y - v.y) / v.k; return [l, flat() ? imill(b) : imerc(b)]; };
@@ -41,17 +41,25 @@ function fit(fs) {
   }
   return fitBox(b);
 }
-function fitBox(b) {
-  const y0 = fy(b[3]), y1 = fy(b[1]), t = 64, pd = 18, k = Math.min((W - pd * 2) / Math.max(.002, b[2] - b[0]), (H - t - pd) / Math.max(.002, y1 - y0));
-  return { k, x: W / 2 - k * (b[0] + b[2]) / 2, y: (H + t - pd) / 2 - k * (y0 + y1) / 2 };
+// Haritanın görünen parçası: altta sayfa, geniş ekranda solda kart var
+const ic = () => { const l = (Sayfa.genis ? 416 : 0) + 18, r = W - (Sayfa.genis ? 76 : 18), t = 66, b = H - Sayfa.alt - 18; return { l, t, w: Math.max(60, r - l), h: Math.max(60, b - t) }; };
+const orta = () => { const q = ic(); return [q.l + q.w / 2, q.t + q.h / 2]; };
+function fitBox(b, enaz = 0, encok = 1e9) {
+  const q = ic(), [cx, cy] = orta(), y0 = fy(b[3]), y1 = fy(b[1]), k = Math.max(enaz, Math.min(encok, q.w / Math.max(.002, b[2] - b[0]), q.h / Math.max(.002, y1 - y0)));
+  return { k, x: cx - k * (b[0] + b[2]) / 2, y: cy - k * (y0 + y1) / 2 };
+}
+// Açılış: dünya telefona küçücük sığmasın; fotoğraf olan yerlere, yoksa Türkiye'nin çevresine yaklaş
+function dunya() {
+  const a = fit(Geo.world), q = photos.map(p => pos(p)).filter(Boolean); if (Sayfa.genis) return a; if (!q.length) return fitBox([-20, 0, 80, 62], a.k, a.k * 2.4);
+  const x = q.map(p => p[0]), y = q.map(p => p[1]), lo = l => l.reduce((a, b) => Math.min(a, b)), hi = l => l.reduce((a, b) => Math.max(a, b)); return fitBox([lo(x) - 9, Math.max(-60, lo(y) - 9), hi(x) + 9, Math.min(80, hi(y) + 9)], a.k, a.k * 2.4);
 }
 function go(to, quick) {
-  cancelAnimationFrame(anim); if (quick || matchMedia('(prefers-reduced-motion:reduce)').matches) { v = to; return draw(); }
-  const a = v, t0 = performance.now(), cx = W / 2, cy = H / 2, u = [(cx - a.x) / a.k, (cy - a.y) / a.k], w = [(cx - to.x) / to.k, (cy - to.y) / to.k];
+  cancelAnimationFrame(anim); evde = to === home; if (quick || matchMedia('(prefers-reduced-motion:reduce)').matches) { v = to; return draw(); }
+  const a = v, t0 = performance.now(), [cx, cy] = orta(), u = [(cx - a.x) / a.k, (cy - a.y) / a.k], w = [(cx - to.x) / to.k, (cy - to.y) / to.k];
   const f = n => { const t = Math.min(1, (n - t0) / 420), e = 1 - (1 - t) ** 3, k = a.k * (to.k / a.k) ** e, z = Math.abs(to.k - a.k) < 1e-9 ? e : (k - a.k) / (to.k - a.k) * to.k / k, px = u[0] + (w[0] - u[0]) * z, py = u[1] + (w[1] - u[1]) * z; v = { k, x: cx - px * k, y: cy - py * k }; draw(); if (t < 1) anim = requestAnimationFrame(f); };
   anim = requestAnimationFrame(f);
 }
-function zoom(f, x = W / 2, y = H / 2) { const k = Math.max(home.k * .4, Math.min(home.k * 400, v.k * f)); f = k / v.k; return { k, x: x - (x - v.x) * f, y: y - (y - v.y) * f }; }
+function zoom(f, x = orta()[0], y = orta()[1]) { const k = Math.max(home.k * .4, Math.min(home.k * 400, v.k * f)); f = k / v.k; return { k, x: x - (x - v.x) * f, y: y - (y - v.y) * f }; }
 
 const pos = p => p.lat != null ? [p.lon, p.lat] : (m && p.c === at.c && (m.by[p.d] || m.by[p.r]) || Geo.by[p.c]?.f)?.c;
 
@@ -96,9 +104,9 @@ function paint() {
     if (!p.c || (at.c && !inAt(p, { c: at.c, r: at.r }))) continue;
     const q = pos(p); if (!q) continue;
     const [x, y] = scr(...q); if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue;
-    const o = cl.find(o => Math.hypot(o.x - x, o.y - y) < 50); o ? o.ps.push(p) : cl.push({ x, y, ps: [p] });
+    const o = cl.find(o => Math.hypot(o.x - x, o.y - y) < 58); o ? o.ps.push(p) : cl.push({ x, y, ps: [p] });
   }
-  marks = cl; const boxes = cl.map(o => [o.x - 27, o.y - 27, o.x + 27, o.y + 27]);
+  marks = cl; const boxes = cl.map(o => [o.x - 31, o.y - 31, o.x + 31, o.y + 31]);
   // adlar
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 13px Figtree,system-ui,sans-serif';
   for (const f of L.filter(seen).sort((a, b) => b.area - a.area).slice(0, 400)) {
@@ -108,29 +116,29 @@ function paint() {
   }
   for (const o of cl) {
     const p = o.ps[0]; let i = imgs[p.id]; if (!i) { i = imgs[p.id] = new Image(); i.onload = draw; i.src = Store.url(p, 'thumb'); }
-    g.beginPath(); g.arc(o.x, o.y, 23, 0, 7); g.fillStyle = col.bg; g.fill(); g.save(); g.beginPath(); g.arc(o.x, o.y, 20, 0, 7); g.clip();
-    if (i.complete && i.naturalWidth) { const s = Math.min(i.naturalWidth, i.naturalHeight); g.drawImage(i, (i.naturalWidth - s) / 2, (i.naturalHeight - s) / 2, s, s, o.x - 20, o.y - 20, 40, 40); } g.restore();
-    if (o.ps.length > 1) { const t = String(o.ps.length), w = Math.max(20, g.measureText(t).width + 10); g.fillStyle = col.ink; g.beginPath(); g.roundRect(o.x + 6, o.y - 28, w, 20, 10); g.fill(); g.fillStyle = col.bg; g.fillText(t, o.x + 6 + w / 2, o.y - 17.5); }
+    g.save(); g.shadowColor = '#0a0f2a59'; g.shadowBlur = 14 * D; g.shadowOffsetY = 4 * D; g.beginPath(); g.arc(o.x, o.y, 28, 0, 7); g.fillStyle = '#fff'; g.fill(); g.restore(); g.save(); g.beginPath(); g.arc(o.x, o.y, 25, 0, 7); g.clip();
+    if (i.complete && i.naturalWidth) { const s = Math.min(i.naturalWidth, i.naturalHeight); g.drawImage(i, (i.naturalWidth - s) / 2, (i.naturalHeight - s) / 2, s, s, o.x - 25, o.y - 25, 50, 50); } g.restore();
+    if (o.ps.length > 1) { g.font = '800 13px Figtree,system-ui,sans-serif'; const t = String(o.ps.length), w = Math.max(24, g.measureText(t).width + 14); g.fillStyle = col.hit; g.beginPath(); g.roundRect(o.x + 10, o.y - 34, w, 24, 12); g.fill(); g.fillStyle = col.hitink; g.fillText(t, o.x + 10 + w / 2, o.y - 21.5); }
   }
 }
 
 // ---- Dokunma ----
 const pts = new Map(); let moved = 0, t0 = 0;
 const xy = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-cv.onpointerdown = e => { cancelAnimationFrame(anim); try { cv.setPointerCapture(e.pointerId); } catch {} if (!pts.size) moved = 0; else moved = 99; pts.set(e.pointerId, xy(e)); };
+cv.onpointerdown = e => { cancelAnimationFrame(anim); katman(false); try { cv.setPointerCapture(e.pointerId); } catch {} if (!pts.size) moved = 0; else moved = 99; pts.set(e.pointerId, xy(e)); };
 cv.onpointermove = e => {
   if (!pts.has(e.pointerId)) return; const a = [...pts.values()], o = pts.get(e.pointerId), n = xy(e); pts.set(e.pointerId, n); const b = [...pts.values()];
-  if (a.length === 1) { moved += Math.hypot(n[0] - o[0], n[1] - o[1]); if (moved > 6) v = { ...v, x: v.x + n[0] - o[0], y: v.y + n[1] - o[1] }; }
-  else { const d = q => Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]), c = q => [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2], [cx, cy] = c(a), [nx, ny] = c(b); v = zoom(d(b) / (d(a) || 1), cx, cy); v = { ...v, x: v.x + nx - cx, y: v.y + ny - cy }; }
+  if (a.length === 1) { moved += Math.hypot(n[0] - o[0], n[1] - o[1]); if (moved > 6) evde = false, v = { ...v, x: v.x + n[0] - o[0], y: v.y + n[1] - o[1] }; }
+  else { const d = q => Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]), c = q => [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2], [cx, cy] = c(a), [nx, ny] = c(b); evde = false; v = zoom(d(b) / (d(a) || 1), cx, cy); v = { ...v, x: v.x + nx - cx, y: v.y + ny - cy }; }
   draw();
 };
 cv.onpointerup = cv.onpointercancel = e => { const had = pts.delete(e.pointerId); if (had && !pts.size && moved <= 6 && e.type === 'pointerup') tap(...xy(e)); };
-cv.onwheel = e => { e.preventDefault(); cancelAnimationFrame(anim); v = zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), ...xy(e)); draw(); };
+cv.onwheel = e => { e.preventDefault(); cancelAnimationFrame(anim); evde = false; v = zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), ...xy(e)); draw(); };
 $('zi').onclick = () => Gercek.acik ? Gercek.yakinlas(1) : go(zoom(2)); $('zo').onclick = () => Gercek.acik ? Gercek.yakinlas(-1) : go(zoom(.5));
 // Görünümün enlem ve boylam sınırı; gerçek harita aynı yere bakar
-const sinir = () => { if (!at.c && !trip) return [[-150, -50], [170, 72]]; const t = 64, a = home, x0 = (18 - a.x) / a.k, x1 = (W - 18 - a.x) / a.k, y0 = (t - a.y) / a.k, y1 = (H - 18 - a.y) / a.k, lat = flat() ? imill : imerc; return [[x0, Math.max(-80, lat(y1))], [x1, Math.min(84, lat(y0))]]; };
+const sinir = () => { const q = ic(), a = home, x0 = (q.l - a.x) / a.k, x1 = (q.l + q.w - a.x) / a.k, y0 = (q.t - a.y) / a.k, y1 = (q.t + q.h - a.y) / a.k, lat = flat() ? imill : imerc; return [[Math.max(at.c ? -999 : -170, x0), Math.max(-80, lat(y1))], [Math.min(at.c ? 999 : 180, x1), Math.min(84, lat(y0))]]; };
 function tap(x, y) {
-  const o = marks.find(o => Math.hypot(o.x - x, o.y - y) < 26), K = key();
+  const o = marks.find(o => Math.hypot(o.x - x, o.y - y) < 30), K = key();
   if (o) {
     const ids = new Set(o.ps.map(p => p[K]));
     if (o.ps.length > 1 && ids.size > 1) return go(zoom(3, x, y));
@@ -155,7 +163,7 @@ async function route(quick) {
   const s = ++seq, h = location.hash.slice(1).split('-'), tool = Seyahat.varMi(h[0]) ? h : null, [c, r, d] = tool ? [Seyahat.ulke(...h), ...h[0] === 'gez' ? h.slice(2) : []] : h, prev = at.c, was = trip; note = '';
   trip = c === 'gezi' && trips().find(t => t.id === r) || null; const list = !trip && /^gezi/.test(c);
   at = { c: trip ? trip.cs.length === 1 ? trip.cs[0] : null : Geo.by[c] ? c : null, r: null, d: null, list, tool };
-  document.body.classList.toggle('dar', !!tool && h[0] !== 'gez'); // yazı ağırlıklı ekranlarda harita küçülür
+  bolum(); Sayfa.git(tool && h[0] !== 'gez' ? 'tam' : Sayfa.yer === 'tam' ? 'yari' : Sayfa.yer, { sessiz: true }); // yazı ağırlıklı ekranlarda sayfa tam açılır
   if (at.c !== prev) m = null;
   if (at.c) {
     if (!m) { $('wait').textContent = Geo.by[at.c].n + ' haritası yükleniyor…'; $('wait').hidden = false; mid = center([Geo.by[at.c].f]); if (!prev) { v = home = fit([Geo.by[at.c].f]); } side(); draw(); }
@@ -163,10 +171,23 @@ async function route(quick) {
     at.r = trip ? null : m.by[r] && !m.by[r].p ? r : m.flat && m.r[0] && m.kids[m.r[0].id] ? m.r[0].id : null; at.d = at.r && m.by[d]?.p === at.r ? d : null; mid = center(m.r);
   } else mid = 0;
   $('wait').hidden = true; home = view();
-  go(home, quick || (prev !== at.c && !(was && trip)) || (!prev && !trip && !was)); side(); $('panel').scrollTop = 0; if (!tool) Gercek.yerler([]); if (Gercek.acik && (!tool || at.c)) { Gercek.git(sinir()); Gercek.yenile(); }
+  go(home, quick || (prev !== at.c && !(was && trip)) || (!prev && !trip && !was)); side(); $('panel').scrollTop = 0; belir(); if (!tool) Gercek.yerler([]); if (Gercek.acik && (!tool || at.c)) { Gercek.git(sinir()); Gercek.yenile(); }
 }
-const view = () => trip ? tripFit() : fit(at.d ? [m.by[at.d]] : at.r ? [m.by[at.r]] : m ? m.r : at.c ? [Geo.by[at.c].f] : Geo.world);
+const view = () => trip ? tripFit() : !at.c ? dunya() : fit(at.d ? [m.by[at.d]] : at.r ? [m.by[at.r]] : m ? m.r : at.c ? [Geo.by[at.c].f] : Geo.world);
 addEventListener('hashchange', () => route()); addEventListener('popstate', () => { if (!location.hash) route(); });
+
+// ---- Alt menü, harita türü, geçiş ----
+const BOLUM = [['Yerler', 'compass', ''], ['Geziler', 'images', 'geziler'], ['Seyahat', 'plane', 'seyahat']];
+$('menu').append(...BOLUM.map(([t, i, h]) => { const b = el('button', { onclick: () => nav(h) }, Ikon(i), el('span', { textContent: t })); b.setAttribute('aria-label', t); return b; }));
+const bolum = () => { const n = at.tool ? 2 : at.list || trip ? 1 : 0; $('menu').style.setProperty('--sira', n); [...$('menu').children].forEach((b, i) => b.setAttribute('aria-pressed', i === n)); };
+for (const [k, i] of [['kat', 'layers'], ['ben', 'locate-fixed'], ['zi', 'plus'], ['zo', 'minus'], ['pv', 'chevron-left'], ['nx', 'chevron-right'], ['x', 'x']]) $(k).append(Ikon(i));
+function katman(a) { $('turler').classList.toggle('acik', a); $('kat').setAttribute('aria-expanded', a); }
+$('kat').onclick = () => katman(!$('turler').classList.contains('acik'));
+addEventListener('pointerdown', e => { if (!$('arac').contains(e.target)) katman(false); }); addEventListener('keydown', e => { if (e.key === 'Escape') katman(false); });
+// Yeni ekranın içeriği yumuşakça gelir; aynı ekran tazelenince kıpırdamaz
+const belir = () => { const h = location.hash; if (belir.h !== undefined && belir.h !== h) for (const e of [$('title'), $('body')]) e.animate(matchMedia('(prefers-reduced-motion:reduce)').matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.23,1,.32,1)' }); belir.h = h; };
+Sayfa.dinle(() => { if (!Geo.world.length) return; const e = evde; home = view(); if (e) go(home); if (Gercek.acik && e) Gercek.git(sinir()); });
+const bayrak = x => /^[A-Z]{2}$/.test(x.id) && Geo.by[x.id] ? el('i', { className: 'bayrak', textContent: String.fromCodePoint(...[...x.id].map(c => 127397 + c.charCodeAt())) }) : '';
 
 // ---- Yan panel ----
 let term = '', shown = 0;
@@ -177,7 +198,7 @@ const sade = s => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ø/g, '
 function rows(fs, n, K) {
   const ul = el('ul', { className: 'list' }), f = sade(term.trim());
   const l = fs.filter(x => !f || [x.n, x.e || '', ...x.a || []].some(s => sade(s).includes(f))).sort((a, b) => !!n[b.id] - !!n[a.id] || a.n.localeCompare(b.n, 'tr'));
-  for (const x of l) ul.append(el('li', {}, el('button', { className: n[x.id] ? 'on' : '', onclick: () => { term = ''; enter(K, x.id); } }, el('span', { textContent: x.n }), el('em', { textContent: n[x.id] ? n[x.id] + ' fotoğraf' : '' }))));
+  for (const x of l) ul.append(el('li', {}, el('button', { className: n[x.id] ? 'on' : '', onclick: () => { term = ''; enter(K, x.id); } }, K === 'c' ? bayrak(x) : '', el('span', { textContent: x.n }), el('em', { textContent: n[x.id] || '', title: n[x.id] ? n[x.id] + ' fotoğraf' : '' }))));
   if (!l.length) ul.append(el('p', { textContent: 'Bu adla bir yer bulunamadı.' })); return ul;
 }
 function side() {
@@ -193,13 +214,12 @@ function side() {
   $('crumbs').replaceChildren(...[['Dünya', []], C && [C.n, [at.c]], at.r && !m.flat && [m.by[at.r].n, [at.c, at.r]], at.d && [m.by[at.d].n, [at.c, at.r, at.d]]].filter(Boolean).map(([t, a]) => el('button', { textContent: t, onclick: () => nav(...a) })));
   const kids = at.d ? 0 : at.r && m?.kids[at.r]?.length, out = [];
   if (!C) {
-    out.push(tabs());
     const u = k => new Set(photos.map(p => p[k]).filter(Boolean)).size;
     out.push(el('div', { className: 'stats' }, ...[[u('c'), 'ülke'], [u('r'), 'il / bölge'], [photos.length, 'fotoğraf']].map(([x, t]) => el('span', {}, el('b', { textContent: x }), t))));
   } else if (m) out.push(el('p', { textContent: at.d || (at.r && !kids) ? [at.d && !m.flat && m.by[at.r].n, C.n].filter(Boolean).join(', ') + ' · ' + mine.length + ' fotoğraf' : [at.r ? kids + ' ' + n2 : C.r ? C.r + ' ' + n1 : 'Tek parça', !at.r && C.r && C.d ? C.d + ' ' + n2 : '', mine.length + ' fotoğraf'].filter(Boolean).join(' · ') }));
-  if (C && m) out.push(el('div', { className: 'two ust' }, el('button', { className: 'soft', textContent: 'Ülke rehberi', onclick: () => nav('rehber', at.c) }), el('button', { className: 'soft', textContent: 'Gezilecek yerler', onclick: () => nav('gez', at.c, !m.flat || at.d ? at.r : null, at.d) })));
+  if (C && m) out.push(el('div', { className: 'two ust' }, el('button', { className: 'soft', onclick: () => nav('rehber', at.c) }, Ikon('book-open'), 'Rehber'), el('button', { className: 'soft', onclick: () => nav('gez', at.c, !m.flat || at.d ? at.r : null, at.d) }, Ikon('landmark'), 'Gezilecek')));
   const gb = galBox(); if (gb && !C) out.push(gb);
-  const add = el('button', { className: gb && !C ? 'soft' : 'main', id: 'add', textContent: busy || (C ? 'Buraya fotoğraf ekle' : 'Fotoğraf ekle'), disabled: !!busy || !Store.canAdd, onclick: () => $('file').click() });
+  const add = el('button', { className: gb && !C ? 'soft' : 'main', id: 'add', disabled: !!busy || !Store.canAdd, onclick: () => $('file').click() }, ...busy ? [busy] : [Ikon('image-plus'), C ? 'Buraya fotoğraf ekle' : 'Fotoğraf ekle']);
   out.push(add, el('div', { id: 'note', textContent: note || Store.msg || (!loaded ? 'Albümün açılıyor…' : photos.length ? '' : 'Konum etiketi olan fotoğraflar çekildikleri yere kendiliğinden yerleşir. Birden çok fotoğrafı aynı anda seçebilirsin.') }));
   const lost = photos.filter(p => !p.c);
   if (!C && lost.length) out.push(el('h2', { textContent: 'Yeri seçilmemiş' }), el('p', { textContent: 'Fotoğrafa dokunup ülkesini seç.' }), grid(lost));
@@ -255,7 +275,6 @@ function tripFit() {
   const x = q.map(p => fx(p[0])), y = q.map(p => p[1]), lo = l => l.reduce((a, b) => Math.min(a, b)), hi = l => l.reduce((a, b) => Math.max(a, b)), b = [lo(x), lo(y), hi(x), hi(y)];
   const w = Math.max((b[2] - b[0]) * .3, (b[3] - b[1]) * .3, at.c ? .12 : 2); return fitBox([b[0] - w, Math.max(-80, b[1] - w), b[2] + w, Math.min(82, b[3] + w)]);
 }
-const tabs = () => el('div', { className: 'tabs' }, ...[['Yerler', !at.list && !at.tool, () => nav()], ['Geziler', at.list, () => nav('geziler')], ['Seyahat', at.tool, () => nav('seyahat')]].map(([t, on, f]) => { const b = el('button', { textContent: t, className: on ? 'on' : '', onclick: f }); b.setAttribute('aria-pressed', !!on); return b; }));
 const count = t => `${t.days} gün · ${t.ps.length} fotoğraf`;
 function tripSide() {
   const P = plan(), out = [], b = $('body');
@@ -267,13 +286,13 @@ function tripSide() {
     const i = P.list.findIndex(t => t.id === trip.id), go = (t, l) => t && el('button', { className: 'soft', onclick: () => nav('gezi', t.id) }, el('small', { textContent: l }), t.n);
     out.push(el('div', { className: 'two' }, ...[go(P.list[i + 1], 'Önceki gezi'), go(P.list[i - 1], 'Sonraki gezi')].filter(Boolean)));
   } else {
-    $('title').textContent = 'Geziler'; out.push(tabs());
+    $('title').textContent = 'Geziler';
     if (!loaded) out.push(el('p', { textContent: 'Albümün açılıyor…' }));
     else if (!P.list.length) out.push(el('p', { textContent: P.home ? 'Evinin dışında çekilmiş fotoğraf bulunamadı.' : 'Tarihi ve yeri belli fotoğraflar eklediğinde gezilerin burada sıralanır.' }));
     let y = '';
     for (const t of P.list) {
       if (t.a.slice(0, 4) !== y) { y = t.a.slice(0, 4); out.push(el('h2', { className: 'yil', textContent: y }), el('ol', { className: 'gezi' })); }
-      out[out.length - 1].append(el('li', {}, el('button', { onclick: () => nav('gezi', t.id) }, el('img', { loading: 'lazy', alt: '', src: Store.url(t.ps[t.ps.length >> 1], 'thumb') }), el('span', {}, el('b', { textContent: t.n }), el('i', { textContent: span(t.a, t.z) }), el('i', { textContent: count(t) + (t.sub && t.sub !== t.n ? ' · ' + t.sub : '') })))));
+      out[out.length - 1].append(el('li', {}, el('button', { onclick: () => nav('gezi', t.id) }, el('img', { loading: 'lazy', alt: '', src: Store.url(t.ps[t.ps.length >> 1], 'full') }), el('span', {}, el('b', { textContent: t.n }), el('i', { textContent: span(t.a, t.z) }), el('i', { textContent: count(t) + (t.sub && t.sub !== t.n ? ' · ' + t.sub : '') })))));
     }
     if (P.homes.length > 1 || P.home) {
       const s = el('select', { className: 'field', onchange: e => { ev.set(e.target.value); side(); } }, el('option', { value: '', textContent: 'Kendin bul' + (P.auto ? ` (${P.auto.n})` : '') }), ...P.homes.slice(0, 20).map(h => el('option', { value: h.k, textContent: h.n + (h.c !== P.homes[0].c ? ', ' + Geo.by[h.c]?.n : '') })), el('option', { value: 'yok', textContent: 'Ev yok, hepsini gezi say' })); s.value = ev.get(); if (s.selectedIndex < 0) s.value = '';
@@ -297,7 +316,7 @@ $('file').onchange = async e => {
   const fs = [...e.target.files], into = { ...at }; e.target.value = ''; if (!fs.length) return;
   let ok = 0, tagged = 0, dup = 0; const bad = [], places = new Set();
   for (const [i, f] of fs.entries()) {
-    busy = `Ekleniyor ${i + 1} / ${fs.length}`; if ($('add')) { $('add').textContent = busy; $('add').disabled = true; }
+    busy = `Ekleniyor ${i + 1} / ${fs.length}`; if ($('add')) { $('add').replaceChildren(busy); $('add').disabled = true; }
     try {
       const src = f.name + '|' + f.size; if (photos.some(p => p.src === src)) { dup++; continue; }
       const x = await exifr.parse(f, { tiff: true, exif: true, gps: true }).catch(() => null) || {};
@@ -366,7 +385,7 @@ window.galeriBitti = err => { gal.q = gal.q.then(() => { gal.run = 0; gal.msg = 
 const tazele = () => { if (!at.tool) side(); }; // Seyahat'te yazılanı silmesin
 window.izinGeldi = i => { gal.izin = i; tazele(); scan(); };
 window.cihazDondu = () => { if (!gal) return; const i = Cihaz.izin(), old = gal.izin; gal.izin = i; if (i !== old) tazele(); scan(i !== old); };
-window.geri = () => { if ($('dlg').open) { $('dlg').close(); return true; } if (document.body.classList.contains('tam')) { Gercek.tam(false); return true; } if (trip) { nav('geziler'); return true; } if (at.list) { nav(); return true; } if (at.tool) { nav(...Seyahat.geri(at.tool[0], at.tool.slice(1))); return true; } if (!at.c) return false; at.d ? nav(at.c, at.r) : at.r && !m?.flat ? nav(at.c) : nav(); return true; };
+window.geri = () => { if ($('dlg').open) { $('dlg').close(); return true; } if ($('turler').classList.contains('acik')) { katman(false); return true; } if ($('kart')) { Gercek.kart(); return true; } if (trip) { nav('geziler'); return true; } if (at.list) { nav(); return true; } if (at.tool) { nav(...Seyahat.geri(at.tool[0], at.tool.slice(1))); return true; } if (!at.c) return false; at.d ? nav(at.c, at.r) : at.r && !m?.flat ? nav(at.c) : nav(); return true; };
 
 // ---- Fotoğraf görüntüleyici ----
 let cur = null, set = [], capT = 0;
@@ -375,8 +394,8 @@ async function show(p, ps) {
   flush(); cur = p; set = ps; const i = ps.findIndex(q => q.id === p.id); $('pv').hidden = i <= 0; $('nx').hidden = i >= ps.length - 1;
   $('big').src = Store.url(p, 'full'); $('big').alt = where(p); $('cap').value = p.cap || ''; $('del').className = ''; $('del').textContent = p.g ? 'Haritadan kaldır' : 'Fotoğrafı sil';
   const w = el('b', { textContent: where(p) }), t = p.t ? new Date(p.t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-  $('meta').replaceChildren(w, [t && ' · ' + t, p.lat != null ? ' · konum etiketli' : ''].join(''));
-  if (!$('dlg').open) $('dlg').showModal();
+  $('meta').replaceChildren(w, [t, p.lat != null && 'konum etiketli'].filter(Boolean).join(' · '));
+  if (!$('dlg').open) { $('yerdeg').open = !p.c; $('big').style.transform = ''; $('dlg').showModal(); $('dlg').focus(); }
   sel($('sc'), Geo.countries.map(c => ({ id: c.c, n: c.n })), p.c, 'Seç'); const o = p.c && await Geo.load(p.c).catch(() => null); if (cur !== p) return;
   sel($('sr'), o && !o.flat ? o.r : [], p.r, '—'); sel($('sd'), o?.kids[p.r || (o.flat && o.r[0]?.id)] || [], p.d, '—'); $('sr').disabled = !o || o.flat; $('sd').disabled = $('sd').options.length < 2;
 }
@@ -385,8 +404,27 @@ async function place(c, r, d) { const o = c && await Geo.load(c); if (o?.flat &&
 $('sc').onchange = e => place(e.target.value); $('sr').onchange = e => place(cur.c, e.target.value); $('sd').onchange = e => place(cur.c, cur.r, e.target.value);
 function flush() { clearTimeout(capT); capT = 0; if (cur && $('cap').value !== (cur.cap || '')) change({ cap: $('cap').value }); }
 $('cap').oninput = () => { clearTimeout(capT); capT = setTimeout(flush, 900); };
+// Fotoğrafta sağa sola kaydırmak sıradakini açar, aşağı çekmek kapatır; resim parmağı izler
+function kaydir() {
+  const S = $('shot'), I = $('big'), az = matchMedia('(prefers-reduced-motion:reduce)'); let s = null, an = null;
+  const koy = (x, y) => { I.style.transform = y ? `translateY(${y}px) scale(${1 - Math.min(.2, y / 1600)})` : `translateX(${x}px)`; };
+  const oyna = (a, b, ms) => { an?.cancel(); I.style.transform = b; an = az.matches ? null : I.animate([{ transform: a }, { transform: b || 'none' }], { duration: ms, easing: 'cubic-bezier(.23,1,.32,1)' }); };
+  S.addEventListener('touchmove', e => e.cancelable && e.preventDefault(), { passive: false });
+  S.onpointerdown = e => { if (e.target.closest('button') || s) return; an?.cancel(); s = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), iz: [], yon: '' }; S.setPointerCapture(e.pointerId); };
+  S.onpointermove = e => {
+    if (s?.id !== e.pointerId) return; let dx = e.clientX - s.x, dy = e.clientY - s.y; if (!s.yon) { if (Math.hypot(dx, dy) < 8) return; s.yon = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; }
+    s.iz.push([performance.now(), e.clientX, e.clientY]); if (s.iz.length > 6) s.iz.shift(); const uc = dx > 0 ? $('pv').hidden : $('nx').hidden; s.yon === 'x' ? koy(uc ? dx * .28 : dx, 0) : koy(0, Math.max(dy, dy * .2));
+  };
+  S.onpointerup = S.onpointercancel = e => {
+    if (s?.id !== e.pointerId) return; const { yon, iz, x, y } = s; s = null; if (!yon) return; const a = iz[0], b = iz[iz.length - 1], dt = Math.max(1, b[0] - a[0]), vx = (b[1] - a[1]) / dt, vy = (b[2] - a[2]) / dt, dx = b[1] - x, dy = b[2] - y, on = I.style.transform;
+    if (yon === 'y') { if (e.type === 'pointerup' && (dy > 110 || vy > .5) && dy > 20) return $('dlg').close(); return oyna(on, '', 260); }
+    const n = dx < 0 ? 1 : -1, var_ = !(n > 0 ? $('nx') : $('pv')).hidden; if (e.type !== 'pointerup' || !var_ || !(Math.abs(dx) > S.clientWidth * .3 || Math.abs(vx) > .35 && Math.sign(vx) === -n)) return oyna(on, '', 260);
+    step(n); oyna(`translateX(${n * S.clientWidth * .5}px)`, '', 280); I.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+  };
+}
 const step = n => { const q = set[set.findIndex(p => p.id === cur.id) + n]; if (q) show(q, set); };
-$('pv').onclick = () => step(-1); $('nx').onclick = () => step(1); $('x').onclick = () => $('dlg').close(); $('dlg').onclose = () => { flush(); cur = null; $('big').removeAttribute('src'); side(); };
+$('pv').onclick = () => step(-1); $('nx').onclick = () => step(1); $('x').onclick = () => $('dlg').close(); $('dlg').onclose = () => { flush(); cur = null; setTimeout(() => { if (!cur) $('big').removeAttribute('src'); }, 260); side(); };
+kaydir();
 $('dlg').onkeydown = e => { if (/TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); };
 $('del').onclick = async () => {
   if (!$('del').className) { $('del').className = 'sure'; $('del').textContent = cur.g ? 'Haritadan kalksın, galeride kalsın' : 'Kalıcı olarak silinsin mi? Evet, sil'; return; }
@@ -394,11 +432,11 @@ $('del').onclick = async () => {
 };
 
 // ---- Başlangıç ----
-const size = new ResizeObserver(() => { const b = $('map').getBoundingClientRect(), D = devicePixelRatio || 1; if (b.width === W && b.height === H) return; W = b.width; H = b.height; cv.width = W * D; cv.height = H * D; if (Geo.world.length) { cancelAnimationFrame(anim); v = home = view(); draw(); } });
+const size = new ResizeObserver(() => { const b = $('map').getBoundingClientRect(), D = devicePixelRatio || 1; if (b.width === W && b.height === H) return; W = b.width; H = b.height; cv.width = W * D; cv.height = H * D; if (Geo.world.length) { cancelAnimationFrame(anim); home = view(); if (evde) v = home; draw(); } });
 const tint = () => { colors(); draw(); };
 new MutationObserver(tint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', tint);
 colors(); size.observe($('map')); document.fonts?.load('600 13px Figtree').then(draw, () => {});
 Gercek.kur({ el, sinir, fotolar: () => pool().filter(p => p.c), konum: p => p.lat != null ? [p.lon, p.lat] : (p.c === at.c && m && (m.by[p.d] || m.by[p.r]) || Geo.by[p.c]?.f)?.c, nerede: where, goster: (p, ps) => show(p, ps), konumum: () => Seyahat.konum() });
-for (const b of $('tur').children) b.addEventListener('click', () => { if (!b.dataset.t) draw(); });
-Seyahat.kur({ el, haritada: l => Gercek.yerler(l), nav, side: () => side(), sade, tabs, say, harita: () => m, fotolar: () => photos, hepsi: () => every, ev: v => ev.set(v) }).then(() => Geo.init()).then(() => { route(true); return Store.start(l => { if (l) { every = l; photos = l.filter(p => !p.hid); const first = !loaded; loaded = true; if (first) { setTimeout(() => yenile().catch(console.error).then(() => scan())); if (/^#gezi-/.test(location.hash)) route(true); } } if (!busy && !(gal?.run && Date.now() - (gal.at || 0) < 1500)) { if (gal) gal.at = Date.now(); if (!$('dlg').open && document.activeElement?.id !== 'q') tazele(); } draw(); }); }).catch(e => { console.error(e); $('wait').textContent = 'Harita indirilemedi. Sayfayı yenile.'; });
+for (const b of $('tur').children) b.addEventListener('click', () => { katman(false); if (!b.dataset.t) draw(); });
+Seyahat.kur({ el, haritada: l => Gercek.yerler(l), nav, side: () => side(), sade, bayrak, say, harita: () => m, fotolar: () => photos, hepsi: () => every, ev: v => ev.set(v) }).then(() => Geo.init()).then(() => { route(true); return Store.start(l => { if (l) { every = l; photos = l.filter(p => !p.hid); const first = !loaded; loaded = true; if (first) { if (!at.c && !trip && evde) { home = view(); go(home, true); if (Gercek.acik) Gercek.git(sinir()); } setTimeout(() => yenile().catch(console.error).then(() => scan())); if (/^#gezi-/.test(location.hash)) route(true); } } if (!busy && !(gal?.run && Date.now() - (gal.at || 0) < 1500)) { if (gal) gal.at = Date.now(); if (!$('dlg').open && document.activeElement?.id !== 'q') tazele(); } draw(); }); }).catch(e => { console.error(e); $('wait').textContent = 'Harita indirilemedi. Sayfayı yenile.'; });
 }
