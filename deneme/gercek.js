@@ -69,7 +69,7 @@ const Gercek = (() => {
     // Seyahat listelerini haritada göster
     async yerler(l) { yerler = l; kart(); if (!l.length) { if (M) igneler(); return; } const lo = l.map(o => o.lon), la = l.map(o => o.lat), b = [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]]; if (M) igneler(); Sayfa.git('alt', { sessiz: true }); await G.sec(tur || 'sokak', b); git(b, false, true); },
     async bul() {
-      const b = $('ben'); b.disabled = true; try { const k = await A.konumum(); if (!tur) await G.sec('sokak'); if (!M) return; ben?.remove(); ben = new maplibregl.Marker({ element: el('div', { className: 'ben' }) }).setLngLat([k.lon, k.lat]).addTo(M); if (Sayfa.yer === 'tam') Sayfa.git('yari', { sessiz: true }); M.flyTo({ center: [k.lon, k.lat], zoom: 15, duration: 1200, padding: pay(0) }); M.once('moveend', () => M.setPadding({ top: 0, bottom: 0, left: 0, right: 0 })); } catch { duyur('Konumuna ulaşamadım. Konum iznini ayarlardan aç.'); setTimeout(() => duyur(''), 4000); } b.disabled = false;
+      const b = $('ben'); b.disabled = true; try { const k = await A.konumum(); if (!tur) await G.sec('sokak'); if (!M) return; ben?.remove(); ben = new maplibregl.Marker({ element: el('div', { className: 'ben' }) }).setLngLat([k.lon, k.lat]).addTo(M); if (Sayfa.yer === 'tam') Sayfa.git('yari', { sessiz: true }); const y = pay(0); M.flyTo({ center: [k.lon, k.lat], zoom: 15, duration: 1200, offset: [(y.left - y.right) / 2, (y.top - y.bottom) / 2] }); } catch { duyur('Konumuna ulaşamadım. Konum iznini ayarlardan aç.'); setTimeout(() => duyur(''), 4000); } b.disabled = false;
     }
   };
   return G;
