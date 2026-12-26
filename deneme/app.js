@@ -217,6 +217,7 @@ function side() {
   if (C && m) out.push(el('div', { className: 'two ust' }, el('button', { className: 'soft', onclick: () => nav('rehber', at.c) }, Ikon('book-open'), 'Rehber'), el('button', { className: 'soft', onclick: () => nav('gez', at.c, !m.flat || at.d ? at.r : null, at.d) }, Ikon('landmark'), 'Gezilecek')));
   const gb = galBox(); if (gb && !C) out.push(gb);
   const add = el('button', { className: gb && !C ? 'soft' : 'main', id: 'add', disabled: !!busy || !Store.canAdd, onclick: () => $('file').click() }, ...busy ? [busy] : [Ikon('image-plus'), C ? 'Buraya fotoğraf ekle' : 'Fotoğraf ekle']);
+  if (Store.demo) { add.onclick = () => location.href = location.pathname; add.replaceChildren('Kendi haritama geç'); add.disabled = false; } // örnekte eklenen fotoğraf kaydedilmez
   out.push(add, el('div', { id: 'note', textContent: note || Store.msg || (!loaded ? 'Albümün açılıyor…' : photos.length ? '' : 'Konum etiketi olan fotoğraflar çekildikleri yere kendiliğinden yerleşir. Birden çok fotoğrafı aynı anda seçebilirsin.') }));
   const lost = photos.filter(p => !p.c);
   if (!C && lost.length) out.push(el('h2', { textContent: 'Yeri seçilmemiş' }), el('p', { textContent: 'Fotoğrafa dokunup ülkesini seç.' }), grid(lost));
@@ -228,7 +229,6 @@ function side() {
     if (L.length > 12) out.push(el('input', { id: 'q', className: 'field', type: 'search', placeholder: !C ? 'Ülke ara' : 'Ara', value: term, ariaLabel: 'Yer ara', oninput: e => { term = e.target.value; h.replaceChildren(rows(L, n, K)); } })); else term = '';
     out.push(h);
   }
-  if (!C && Store.demo) out.push(el('button', { className: 'soft', textContent: 'Örnekten çık, kendi haritama dön', onclick: () => location.href = location.pathname }));
   if (!C) out.push(el('p', {}, 'Sınırlar: © OpenStreetMap katkıda bulunanları (ODbL), Overture Maps Foundation. Tartışmalı bölgeler veride geçtiği gibi ayrı gösterilir.'));
   b.replaceChildren(...out); if (focus) $('q')?.focus();
 }
@@ -304,34 +304,41 @@ const say = t => { note = t; const n = $('note'); if (n) n.textContent = t; };
 // ---- Fotoğraf ekleme ----
 async function shrink(src, size, q) {
   const s = Math.min(1, size / Math.max(src.width, src.height)), c = el('canvas', { width: Math.round(src.width * s), height: Math.round(src.height * s) }), x = c.getContext('2d');
-  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height);
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(src.src, 0, 0, c.width, c.height);
   return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(Error('blob')), 'image/jpeg', q));
+}
+// Önce <img>: iPhone'un HEIC ve çok büyük fotoğraflarını da açar, bellekte küçülterek çizer. Olmazsa createImageBitmap.
+async function resim(f) {
+  const u = URL.createObjectURL(f), i = new Image();
+  try { await new Promise((ok, no) => { i.onload = ok; i.onerror = () => no(Error('resim')); i.src = u; }); if (!i.naturalWidth) throw Error('resim'); return { src: i, width: i.naturalWidth, height: i.naturalHeight, close: () => URL.revokeObjectURL(u) }; }
+  catch { URL.revokeObjectURL(u); const b = await createImageBitmap(f, { imageOrientation: 'from-image' }); return { src: b, width: b.width, height: b.height, close: () => b.close() }; }
 }
 const pad = n => String(n).padStart(2, '0'), stamp = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 async function names(c, r, d) { const o = c ? await Geo.load(c) : null; return { c: c || null, r: r || null, d: d || null, rn: o?.flat ? '' : o?.by[r]?.n || '', dn: o?.by[d]?.n || '' }; }
 $('file').onchange = async e => {
   const fs = [...e.target.files], into = { ...at }; e.target.value = ''; if (!fs.length) return;
-  let ok = 0, tagged = 0, dup = 0; const bad = [], places = new Set();
+  let ok = 0, tagged = 0, dup = 0, yersiz = null; const bad = [], places = new Set();
   for (const [i, f] of fs.entries()) {
     busy = `Ekleniyor ${i + 1} / ${fs.length}`; if ($('add')) { $('add').replaceChildren(busy); $('add').disabled = true; }
     try {
       const src = f.name + '|' + f.size; if (photos.some(p => p.src === src)) { dup++; continue; }
       const x = await exifr.parse(f, { tiff: true, exif: true, gps: true }).catch(() => null) || {};
-      let bmp; try { bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch { bad.push(f.name + (/\.hei[cf]$/i.test(f.name) ? ' (tarayıcın HEIC açamıyor, JPEG olarak kaydet)' : ' (fotoğraf olarak açılamadı)')); continue; }
+      let bmp; try { bmp = await resim(f); } catch { bad.push(f.name + (/\.hei[cf]$/i.test(f.name) ? ' (tarayıcın HEIC açamıyor, JPEG olarak kaydet)' : ' (fotoğraf olarak açılamadı)')); continue; }
       const gps = Number.isFinite(x.latitude) && Number.isFinite(x.longitude) && (x.latitude || x.longitude) && Math.abs(x.latitude) <= 90 && Math.abs(x.longitude) <= 180;
       const hit = gps ? await Geo.locate(x.longitude, x.latitude) : null, pl = await names(...(hit ? [hit.c, hit.r, hit.d] : [into.c, into.r, into.d]));
       const t = x.DateTimeOriginal instanceof Date && !isNaN(x.DateTimeOriginal) ? stamp(x.DateTimeOriginal) : '';
       const p = { id: crypto.randomUUID(), ...pl, lat: gps ? +x.latitude.toFixed(6) : null, lon: gps ? +x.longitude.toFixed(6) : null, t, at: new Date().toISOString(), cap: '', src };
       const full = await shrink(bmp, 2048, .86), th = await shrink(bmp, 360, .8); bmp.close();
       const doc = await Store.put(p, full, th); if (!photos.some(q => q.id === p.id)) photos = [...photos, doc];
-      ok++; if (hit) { tagged++; places.add(pl.dn || pl.rn || Geo.by[pl.c].n); } draw();
+      ok++; if (!pl.c) yersiz ||= doc; if (hit) { tagged++; places.add(pl.dn || pl.rn || Geo.by[pl.c].n); } draw();
     } catch (err) { console.error(err); bad.push(f.name + (/quota/.test(err?.code) ? ' (depolama alanı doldu)' : ' (kaydedilemedi)')); }
   }
   busy = ''; const s = [];
   if (tagged) s.push(`${tagged} fotoğraf konum etiketine göre yerleşti: ${[...places].slice(0, 6).join(', ')}${places.size > 6 ? ' ve diğerleri' : ''}.`);
   if (ok - tagged) s.push(`${ok - tagged} fotoğrafta konum etiketi bulunamadı, ${into.c ? 'açık olan yere eklendi' : 'aşağıda yerini seçebilirsin'}.`);
   if (dup) s.push(`${dup} fotoğraf zaten albümdeydi.`); if (bad.length) s.push('Eklenemeyen: ' + bad.join(', ') + '.');
-  note = s.join(' '); side(); draw();
+  note = s.join(' '); side(); draw(); $('panel').scrollTop = 0; $('note')?.classList.add('yeni');
+  if (yersiz) { await show(photos.find(p => p.id === yersiz.id) || yersiz, photos.filter(p => !p.c)); $('meta').append(el('span', { className: 'uyar', textContent: 'Bu fotoğrafta konum yok. Haritaya koymak için aşağıdan ülkesini seç.' })); } // yoksa fotoğraf hiçbir yerde görünmüyor sanılıyor
 };
 
 // ---- Telefonun galerisi ----
@@ -406,7 +413,7 @@ function kaydir() {
   const S = $('shot'), I = $('big'), az = matchMedia('(prefers-reduced-motion:reduce)'); let s = null, an = null;
   const koy = (x, y) => { I.style.transform = y ? `translateY(${y}px) scale(${1 - Math.min(.2, y / 1600)})` : `translateX(${x}px)`; };
   const oyna = (a, b, ms) => { an?.cancel(); I.style.transform = b; an = az.matches ? null : I.animate([{ transform: a }, { transform: b || 'none' }], { duration: ms, easing: 'cubic-bezier(.23,1,.32,1)' }); };
-  S.addEventListener('touchmove', e => e.cancelable && e.preventDefault(), { passive: false });
+  S.addEventListener('touchmove', e => e.cancelable && s?.yon && e.preventDefault(), { passive: false });
   S.onpointerdown = e => { if (e.target.closest('button') || s) return; an?.cancel(); s = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), iz: [], yon: '' }; S.setPointerCapture(e.pointerId); };
   S.onpointermove = e => {
     if (s?.id !== e.pointerId) return; let dx = e.clientX - s.x, dy = e.clientY - s.y; if (!s.yon) { if (Math.hypot(dx, dy) < 8) return; s.yon = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; }

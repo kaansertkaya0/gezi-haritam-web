@@ -35,9 +35,9 @@ const Sayfa = (() => {
     if (!s || s.kip === 'birak') return; const t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.Y;
     if (s.kip !== 'cek') {
       const kay = yer === 'tam' && s.kip !== 'tut' && (P.scrollTop > 0 || dy < 0); if (kay) { s.kip = 'birak'; return; } // liste kendi kaysın
-      if (Math.hypot(dx, dy) < 5) { if (e.cancelable) e.preventDefault(); return; }
+      if (Math.hypot(dx, dy) < 6) return; // burada preventDefault çağrılmaz: iPhone o zaman dokunmayı düğmeye iletmez
       if (Math.abs(dx) > Math.abs(dy) && s.kip !== 'tut') { s.kip = 'birak'; return; }
-      s.kip = 'cek'; s.Y += Math.sign(dy) * 5; s.iz = [[performance.now(), t.clientY]]; document.activeElement?.closest?.('#panel input,#panel textarea')?.blur();
+      s.kip = 'cek'; s.Y += Math.sign(dy) * 6; s.iz = [[performance.now(), t.clientY]]; document.activeElement?.closest?.('#panel input,#panel textarea')?.blur();
     }
     if (e.cancelable) e.preventDefault(); oynat(t.clientY);
   }, { passive: false });
