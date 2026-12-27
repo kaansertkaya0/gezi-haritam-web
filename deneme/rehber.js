@@ -359,14 +359,29 @@ const Seyahat = (() => {
     } else out.push(h2('Acil durum'), p('Bu bölge için acil numara bulunamadı, varınca otelinden sor.', 'uyar'));
     return out;
   }
+  // Sıradaki gezi: ana ekranın en üstünde, gezinin hangi gününde olduğuna göre
+  function siradaki(x) {
+    const k = x.a ? gunFark(bugun(), x.a) : null, g = k != null && k <= 0 ? 1 - k : 0;
+    return el('div', { className: 'siradaki' }, el('button', { className: 'ustu', onclick: () => nav('plan', x.id) }, A.bayrak({ id: x.c }), el('span', {}, el('b', { textContent: x.ad }), el('i', { textContent: k == null ? 'Tarihini seç' : k > 0 ? `${k} gün kaldı` : `Gezinin ${g}. günü` }))), el('div', { className: 'mini2' }, ...[g ? ['Günün planı', () => nav('gun', x.id, g)] : ['Yola çıkmadan', () => nav('hazir', x.c)], ['Ülke rehberi', () => nav('rehber', x.c)], g ? ['Başım dertte', () => nav('dert', x.c)] : ['Bavul listesi', () => nav('bavul', x.c)]].map(([t, f]) => el('button', { className: 'mini', textContent: t, onclick: f }))));
+  }
+  // Ülke sayfasının tepesi: saat, hava, kur ve acil numara tek bakışta
+  function bakis(c, q) {
+    const s = (a, b) => el('div', {}, el('small', { textContent: a }), typeof b === 'string' ? el('b', { textContent: b }) : b), h = el('b', { textContent: '…' }), k = el('b', { textContent: '…' }), o = q.bk ? { lat: q.bk[0], lon: q.bk[1] } : Geo.by[c].f?.c && { lat: Geo.by[c].f.c[1], lon: Geo.by[c].f.c[0] }, pb = q.p[0], hu = s('Hava', h), ku = pb && pb !== birim() ? s(`1 ${kisa(pb)}`, k) : '';
+    if (o) havaAl(o).then(({ v }) => h.replaceChildren(Ikon(hava(v.k)[1]), Math.round(v.s) + '°'), () => hu.remove()); if (ku) kurlar().then(({ v }) => { const n = cev(1, pb, birim(), v.r); n == null ? ku.remove() : k.textContent = say(n, kisa(birim())); }, () => ku.remove());
+    return el('div', { className: 'bakis' }, A.bayrak({ id: c }), q.z ? s('Saat', new Date().toLocaleTimeString(YEREL, { timeZone: q.z, hour: '2-digit', minute: '2-digit' })) : '', o ? hu : '', ku);
+  }
   function rehber(c) {
     const q = B[c], out = [], M = A.harita(); if (!q) return [ad(c), [p('Bu bölge için hazır bilgi yok.'), btn('Haritada aç', () => nav(c))]];
     const mine = A.fotolar().filter(x => x.c === c).length, tr = c === yurt();
-    const kare = (b, l) => out.push(h2(b), el('div', { className: 'kare' }, ...l.filter(Boolean).map(([e, t, k, f]) => el('button', { onclick: f || (() => nav(k, c)) }, Ikon(e), t))));
+    if (Geo.by[c]) yaz('son', [c, ...oku('son', []).filter(x => x !== c)].slice(0, 6)); out.push(bakis(c, q));
+    // Gezinin hangi aşamasındaysa o bölüm en üstte durur
+    const pl = planlar().find(x => x.c === c && x.a && (x.z || x.a) >= bugun()), asama = !pl ? 'Gezerken' : pl.a > bugun() ? 'Gitmeden' : pl.a === bugun() ? 'Varınca' : pl.z === bugun() ? 'Dönerken' : 'Gezerken', bol = [];
+    const kare = (b, l) => bol.push([b, el('div', { className: 'kare' }, ...l.filter(Boolean).map(([e, t, k, f]) => el('button', { onclick: f || (() => nav(k, c)) }, Ikon(e), t)))]);
     kare('Gezerken', [['🏛️', 'Gezilecek yerler', 'gez'], ['📍', 'Yakınımda', '', () => nav('yakin')], ['💬', 'Konuşma', 'konus'], ['🍽️', 'Yemek kartı', 'yemek'], ['🛡️', 'Kandırılma', 'dikkat'], ['⚖️', 'Kurallar', 'kural'], ['🆘', 'Başım dertte', 'dert'], ['👪', 'Çocuk, yaşlı, engelli', 'kimle'], ['📷', mine ? mine + ' fotoğrafım' : 'Fotoğraflarım', '', () => nav(c)]]);
     kare('Varınca', [['✈️', 'Havalimanından şehre', 'varis'], ['📶', 'İnternet', 'internet'], ['🏧', 'Nakit ve ATM', 'nakit'], ['🛏️', 'Otelim', 'otelim']]);
     kare('Gitmeden', [!tr && ['🧳', 'Yola çıkmadan', 'hazir'], ['👕', 'Bavul listesi', 'bavul'], ['📆', 'Resmî tatiller', 'tatil'], ['🗓️', 'Gezi planla', '', () => yeniPlan(c)]]);
     kare('Dönerken', [['🛍️', 'Vergi iadesi', 'vergi'], (yurt() === 'TR' || c === 'TR') && ['🛃', c === 'TR' ? 'Getirme sınırı' : 'Türkiye\'ye dönüş', 'donus']]);
+    bol.sort((x, y) => (y[0] === asama) - (x[0] === asama)).forEach(([b, k]) => out.push(h2(b), k));
     out.push(...acil(c));
     if (!tr && yurt() !== 'TR') out.push(dis(`${ad(yurt())} temsilciliğini haritada bul`, harita(`embassy consulate of ${en(yurt())} in ${en(c)}`)), c === 'TR' ? dis('Türkiye\'ye giriş ve vize kuralları (resmî)', 'https://mfa.gov.tr/visa-information-for-foreigners.en.mfa') : dis('Giriş ve vize kurallarını ara', `https://www.google.com/search?q=${enc(`${en(c)} entry visa requirements for ${en(yurt())} citizens official government`)}`), p('Giriş kuralları pasaportuna göre değişir ve sık güncellenir. Yalnız resmî siteye güven.', 'dip'));
     if (!tr && yurt() === 'TR') out.push(tel('+90 312 292 29 29', 'Dışişleri Konsolosluk Çağrı Merkezi, 7/24'), dis('Türk vatandaşları için vize durumu (Dışişleri)', 'https://www.mfa.gov.tr/turk-vatandaslarinin-tabi-oldugu-vize-uygulamalari.tr.mfa'));
@@ -466,10 +481,16 @@ const Seyahat = (() => {
   // ---- Ana sayfa ----
   function ana() {
     const out = [], l = planlar().sort((a, b) => (a.z && a.z < bugun()) - (b.z && b.z < bugun()) || (a.a || '9').localeCompare(b.a || '9'));
-    out.push(Turum.onde(), el('div', { className: 'kare' }, ...[['📍', 'Yakınımda', 'yakin'], ['💱', 'Para çevir', 'para'], ['💬', 'Konuşma', 'konus'], ['🎫', 'Turlarım', 'turlar'], ['💾', 'Yedekle', 'yedek'], ['🌐', DIL === 'tr' ? 'English' : 'T\u00fcrk' + '\u00e7e', 'ayar']].map(([e, t, k]) => el('button', { onclick: () => nav(k) }, Ikon(e), t))));
-    out.push(h2('Araçlar'), el('div', { className: 'kare' }, ...Arac.KARE().map(([e, t, k]) => el('button', { onclick: () => nav(k) }, Ikon(e), t))));
+    const kare = l => el('div', { className: 'kare' }, ...l.map(([e, t, k]) => el('button', { onclick: () => nav(k) }, Ikon(e), t))), sira = l.find(x => !x.z || x.z >= bugun());
+    out.push(Turum.onde()); if (sira) out.push(siradaki(sira));
+    const ulk = Geo.countries.filter(x => B[x.c]), son = oku('son', []), one = [...new Set([...son, ...l.map(x => x.c), ...Object.keys(Dikkat.l)])].filter(c => c !== yurt() && B[c] && Geo.by[c]).slice(0, 16);
+    const L = secici(ulk.map(x => ({ id: x.c, n: x.n, e: x.e, a: x.a })), x => nav('rehber', x.id)), ul = L.querySelector('.list'), q = L.querySelector('#q'), hepsi = btn(`Bütün ülkeler (${ulk.length})`, () => goster(1)), kay = el('div', { className: 'kaydir' }, ...one.map(c => el('button', { onclick: () => nav('rehber', c) }, A.bayrak({ id: c }), el('b', { textContent: ad(c) }))));
+    const goster = h => { const a = !!(h || q.value.trim()); ul.hidden = !a; kay.hidden = hepsi.hidden = a; }; q.placeholder = 'Ülke ara'; q.addEventListener('input', () => goster(0)); goster(0);
+    out.push(h2('Nereye gidiyorsun?'), L, kay, hepsi);
+    out.push(h2('Her an lazım'), kare([['📍', 'Yakınımda', 'yakin'], ['💱', 'Para çevir', 'para'], ['💬', 'Konuşma', 'konus'], ['🎫', 'Turlarım', 'turlar']]));
+    out.push(h2('Araçlar'), kare(Arac.KARE()));
     if (l.length) out.push(h2('Planlarım'), el('ul', { className: 'list' }, ...l.map(x => el('li', {}, el('button', { onclick: () => nav('plan', x.id) }, el('span', { textContent: x.ad }), el('em', { textContent: x.a ? tarih(x.a + 'T12:00') : 'tarihsiz' }))))));
-    out.push(h2('Nereye gidiyorsun?'), p('Ülkeyi seç: acil numaralar, para, priz, hava, gezilecek yerler ve plan burada.'), secici(Geo.countries.filter(x => B[x.c]).map(x => ({ id: x.c, n: x.n, e: x.e, a: x.a })), x => nav('rehber', x.id)));
+    out.push(h2('Ayarlar'), el('ul', { className: 'list' }, ...[['💾', 'Yedekle', 'yedek'], ['🌐', DIL === 'tr' ? 'English' : 'T\u00fcrk' + '\u00e7e', 'ayar']].map(([e, t, k]) => el('li', {}, el('button', { onclick: () => nav(k) }, Ikon(e), el('span', { textContent: t }))))));
     return ['Seyahat', out];
   }
   const EKRAN = { seyahat: ana, yakin: yakinimda, gez, konus, internet, varis, dikkat, hazir, dert, otelim, nakit, ayar, rehber, plan, yedek, para: () => ['Para çevir', [cevirici()]], ...Turum.ekran, ...Arac.ekran };

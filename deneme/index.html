@@ -136,6 +136,11 @@ label{font-size:14px;color:var(--soft)}
 .not{background:var(--fill);border-radius:14px;padding:12px 14px;margin-top:12px}.not:empty{display:none}
 #body>.row,#body>select{margin-top:10px}
 @media(max-width:859px){#crumbs button:first-child:nth-last-child(n+4){display:none}#crumbs button:nth-child(2):nth-last-child(n+3)::before{display:none}}
+/* Sıradaki gezi, ülke kaydırma, bakış */
+.siradaki{background:#1f2768;color:#fff;border-radius:26px;padding:18px;margin:14px 0 4px}.siradaki .ustu{display:flex;gap:14px;align-items:center;width:100%;text-align:left}.siradaki .bayrak{font-size:38px;line-height:1}.siradaki b{display:block;font-size:22px;line-height:1.2;letter-spacing:-.02em;font-weight:800}.siradaki i:not(.bayrak){font-style:normal;opacity:.8}.siradaki .mini2{margin-top:14px}.siradaki .mini{background:#ffffff26;color:#fff}
+.kaydir{display:flex;gap:10px;overflow-x:auto;margin:12px -18px 4px;padding:2px 18px 6px;scroll-snap-type:x proximity;scroll-padding:18px;scrollbar-width:none}.kaydir::-webkit-scrollbar{display:none}.kaydir button{flex:none;width:112px;min-height:112px;border-radius:22px;background:var(--fill);padding:14px 12px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;scroll-snap-align:start;transition:transform 160ms var(--cik)}.kaydir button:active{transform:scale(.97)}.kaydir .bayrak{font-size:34px;line-height:1}.kaydir b{font-size:15px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}
+.kaydir[hidden]{display:none}.list .ik{font-size:18px;margin-right:12px}
+.bakis{display:flex;gap:18px;align-items:center;background:var(--fill);border-radius:24px;padding:16px 18px;margin:12px 0 4px}.bakis .bayrak{font-size:40px;line-height:1}.bakis small{display:block;font-size:13px;color:var(--soft)}.bakis b{display:flex;gap:5px;align-items:center;font-size:19px;line-height:1.3;letter-spacing:-.01em;font-weight:800;font-variant-numeric:tabular-nums}
 /* Turlarım */
 .ikili{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;padding:4px;border-radius:17px;background:var(--fill);margin:10px 0}
 .ikili button{min-height:44px;border-radius:13px;font-size:15px;font-weight:600;color:var(--soft);transition:background-color 180ms ease,color 180ms ease,transform 160ms var(--cik)}.ikili button:active{transform:scale(.97)}
