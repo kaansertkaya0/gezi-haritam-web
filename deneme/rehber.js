@@ -476,6 +476,7 @@ const Seyahat = (() => {
     if (!tarihli) out.push(el('div', { className: 'row' }, inp('a', 'Gidiş', 'date'), inp('z', 'Dönüş', 'date')));
     out.push(el('div', { className: 'kare plankare' }, kare('🏛️', 'Yer bul', () => nav('gez', x.c)), kare('🕘', 'Günün planı', () => nav('gun', id, secGun[id] || (x.a && x.a <= bugun() ? Math.min(gun || 1, gunFark(x.a, bugun()) + 1) : 1))), kare('📖', 'Ülke rehberi', () => nav('rehber', x.c)), kare('🏁', 'Gezi özeti', () => nav('ozet', id))));
     const denk = Secim.senlikDenk(x); if (denk.length && !(x.z < bugun())) out.push(btn('🎉 ' + (DIL === 'en' ? 'During your trip: ' : 'Gezine denk geliyor: ') + denk.slice(0, 2).map(e => e.ad[DIL === 'en' ? 1 : 0]).join(', ') + (denk.length > 2 ? ` +${denk.length - 2}` : ''), () => nav('senlik', x.c)));
+    if (tarihli && !bitti && BedavaVeri.some(e => e.c.includes(x.c) && Secim.bedavaGun(e, x.a > bugun() ? x.a : bugun(), x.z).length)) out.push(btn('🎟️ ' + 'Gezinde ücretsiz müze günleri var', () => nav('bedava', x.c)));
     out.push(h2('Gün gün plan'));
     const gunAd = g => g ? (x.a ? new Date(Date.parse(x.a + 'T12:00') + (g - 1) * 864e5).toLocaleDateString(YEREL, { day: 'numeric', month: 'long', weekday: 'long' }) : `${g}. gün`) : 'Günü seçilmedi';
     const N = Math.max(gun, ...x.is.map(i => i.g || 0)), sira = x.is.map((i, n) => ({ i, n })).sort((a, b) => (a.i.g || 99) - (b.i.g || 99) || (a.i.s || '99').localeCompare(b.i.s || '99'));
