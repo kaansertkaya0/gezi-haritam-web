@@ -293,5 +293,34 @@ const Secim = (() => {
     return [bas, [ul, p(L('Antika, hayvan ve bitki ürünü ya da yiyecek alırken ülkeden çıkarma ve eve sokma kuralını önce gümrükten öğren.', 'Before buying antiques, animal or plant products or food, check with customs whether you may take them out and bring them home.'), 'uyar'), dugme, p(L('Bilgiler 27.12.2026\'da her ürünün kaynağından okundu. Resimler Vikipedi\'den.', 'Read from each item\'s source on 27 December 2026. Pictures from Wikipedia.'), 'dip')]];
   }
 
-  return { kur: y => { Y = y; }, ekran: { iklim, deniz, bugunne, sehirden, tutar, kars, saglik, surus, kart, senlik, bagaj, lezzet, alacak }, sigar, watt, senlikDenk, senlikGun, aylar, bugunSec, sureler, denizAl, KARE: () => [['🎁', L('Ne alınır?', 'What to buy'), 'alacak'], ['🧳', L('Uçakta ne taşırım?', 'What can I take on board?'), 'bagaj'], ['🎉', L('Şenlikler', 'Festivals'), 'senlik'], ['✨', L('Bugün ne yapsam?', 'What to do today'), 'bugunne'], ['🚆', L('Şehirden şehre', 'City to city'), 'sehirden'], ['🌊', L('Deniz ve güneş', 'Sea and sun'), 'deniz'], ['🔀', L('Ülke karşılaştır', 'Compare countries'), 'kars']] };
+  // ---- Ücretsiz müze günleri (bedava-veri.js) ----
+  const ISO = t => new Date(t).toISOString().slice(0, 10);
+  // a ile z arasında (en çok 400 gün) kurala uyan günler: [tarih, saat]
+  function bedavaGun(e, a, z) {
+    const o = []; for (let t = Date.parse(a + 'T12:00Z'), i = 0; i < 400 && ISO(t) <= z; t += 864e5, i++) {
+      const d = ISO(t), k = d.slice(5), D = new Date(t), g = D.getUTCDay(), n = D.getUTCDate(), m = D.getUTCMonth() + 1, son = new Date(Date.UTC(D.getUTCFullYear(), m, 0)).getUTCDate();
+      if (k === '01-01' || k === '12-25' || e.x?.some(x => x === d || x === k)) continue;
+      const sonPz = son - new Date(Date.UTC(D.getUTCFullYear(), m - 1, son)).getUTCDay();
+      const r = e.r.find(r => r.d ? r.d.includes(k) : r.son ? m === r.son && (n === sonPz || n === sonPz - 1) : r.g?.includes(g) && (!r.ay || r.ay.includes(m)) && (!r.n || r.n.includes(Math.ceil(n / 7)) || r.n.includes(-1) && n + 7 > son));
+      if (r) o.push([d, r.s || '']);
+    } return o;
+  }
+  const bedavaVar = c => BedavaVeri.some(e => e.c.includes(c));
+  function bedava(c) {
+    const b = Y.bugun(), l = BedavaVeri.filter(e => !c || e.c.includes(c)), bas = c ? L(`${Y.ad(c)}: ücretsiz müze günleri`, `${Y.ad(c)}: free museum days`) : L('Ücretsiz müze günleri', 'Free museum days');
+    if (!l.length) return [bas, [p(L(`${Y.ad(c)} için kaynaklı bir ücretsiz gün bulamadık.`, `We found no sourced free days for ${Y.ad(c)}.`)), Y.btn('🎟️ ' + L('Bütün ülkelere bak', 'See all countries'), () => Y.nav('bedava'))]];
+    const pl = Y.planlar().filter(x => x.a && x.z && x.z >= b), planOf = e => pl.find(x => e.c.includes(x.c)), gunYaz = (d, s) => new Date(d + 'T12:00').toLocaleDateString(YEREL, { day: 'numeric', month: 'long', weekday: 'long' }) + (s ? ', ' + (s.includes('-') ? s.replace('-', '–') : L(`${s} sonrası`, `from ${s}`)) : '');
+    const satir = e => {
+      const x = planOf(e), hep = e.r.some(r => r.hep), G = hep ? [] : x ? bedavaGun(e, x.a > b ? x.a : b, x.z) : [], ile = hep || G.length ? [] : bedavaGun(e, b, ISO(Date.parse(b) + 400 * 864e5)).slice(0, 1), t = iki(e.ad).split(', ').slice(0, 3).join(', '), var_ = () => Y.planlar().find(y => y.id === x.id)?.is.some(i => i.t === t);
+      const d = x && (G.length || hep) ? el('button', { className: 'mini', textContent: var_() ? L('✓ Planda', '✓ In plan') : L('+ Plana ekle', '+ Add to plan'), onclick: () => { if (var_()) return Y.nav('plan', x.id); const [g, s] = G[0] || []; Y.planDegis(x.id, y => y.is.push({ t, g: g ? Math.round((Date.parse(g) - Date.parse(x.a)) / 864e5) + 1 : 0, ok: 0, ...(s ? { s: s.slice(0, 5) } : {}) })); d.textContent = L('✓ Planda', '✓ In plan'); } }) : '';
+      const zaman = hep ? L('Her zaman ücretsiz', 'Always free') : G.length ? G.slice(0, 3).map(g => gunYaz(...g)).join('\n') + (G.length > 3 ? '\n' + L(`ve ${G.length - 3} gün daha`, `and ${G.length - 3} more days`) : '') : ile.length ? L('Sıradaki: ', 'Next: ') + gunYaz(...ile[0]) : '';
+      return [G.length || (hep && x) ? 1 : 0, el('li', { className: 'senlik bedava' }, el('div', {}, el('b', { textContent: iki(e.ad) }), el('i', { textContent: iki(e.y) + (c ? '' : ', ' + Y.ad(e.c[0])) }), el('strong', { textContent: zaman }), e.n ? el('i', { textContent: iki(e.n) }) : '', el('span', { className: 'alt' }, el('a', { href: e.k[1], target: '_blank', rel: 'noopener', textContent: L('Kaynak: ', 'Source: ') + e.k[0] }), d)))];
+    };
+    const S = l.map(satir), ul = f => el('ul', { className: 'senlikler' }, ...S.filter(f).map(x => x[1])), D = S.some(x => x[0]), out = [];
+    if (D) out.push(h2(L('Gezinde ücretsiz', 'Free during your trip')), ul(x => x[0])); if (S.some(x => !x[0])) out.push(...D ? [h2(L('Geziye denk gelmeyenler', 'Not during your trip'))] : [], ul(x => !x[0]));
+    out.push(p(L('Ücretsiz günde sıra uzun olur, açılıştan önce git. Bayramda ve özel günde saat değişebilir. Bakıldı: 27.12.2026, gitmeden müzenin sayfasından doğrula.', 'Queues are long on free days, so arrive before opening. Hours can change on holidays. Checked 27 December 2026; confirm on the museum\'s page before you go.'), 'uyar'));
+    return [bas, out];
+  }
+
+  return { kur: y => { Y = y; }, ekran: { iklim, deniz, bugunne, sehirden, tutar, kars, saglik, surus, kart, senlik, bagaj, lezzet, alacak, bedava }, bedavaGun, bedavaVar, sigar, watt, senlikDenk, senlikGun, aylar, bugunSec, sureler, denizAl, KARE: () => [['🎟️', L('Ücretsiz müze günleri', 'Free museum days'), 'bedava'], ['🎁', L('Ne alınır?', 'What to buy'), 'alacak'], ['🧳', L('Uçakta ne taşırım?', 'What can I take on board?'), 'bagaj'], ['🎉', L('Şenlikler', 'Festivals'), 'senlik'], ['✨', L('Bugün ne yapsam?', 'What to do today'), 'bugunne'], ['🚆', L('Şehirden şehre', 'City to city'), 'sehirden'], ['🌊', L('Deniz ve güneş', 'Sea and sun'), 'deniz'], ['🔀', L('Ülke karşılaştır', 'Compare countries'), 'kars']] };
 })();
