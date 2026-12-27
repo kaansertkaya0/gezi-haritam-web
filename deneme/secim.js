@@ -322,5 +322,27 @@ const Secim = (() => {
     return [bas, out];
   }
 
-  return { kur: y => { Y = y; }, ekran: { iklim, deniz, bugunne, sehirden, tutar, kars, saglik, surus, kart, senlik, bagaj, lezzet, alacak, bedava }, bedavaGun, bedavaVar, sigar, watt, senlikDenk, senlikGun, aylar, bugunSec, sureler, denizAl, KARE: () => [['🎟️', L('Ücretsiz müze günleri', 'Free museum days'), 'bedava'], ['🎁', L('Ne alınır?', 'What to buy'), 'alacak'], ['🧳', L('Uçakta ne taşırım?', 'What can I take on board?'), 'bagaj'], ['🎉', L('Şenlikler', 'Festivals'), 'senlik'], ['✨', L('Bugün ne yapsam?', 'What to do today'), 'bugunne'], ['🚆', L('Şehirden şehre', 'City to city'), 'sehirden'], ['🌊', L('Deniz ve güneş', 'Sea and sun'), 'deniz'], ['🔀', L('Ülke karşılaştır', 'Compare countries'), 'kars']] };
+  // ---- Dil alıştırması: konuşma kalıplarından 8 soru. Bilinen cümle bir dahaki sefere ters yönden sorulur ----
+  const karis = l => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function alistir(c) {
+    const d = Y.diller(c).find(x => Kalip.d[x] && x !== DIL), ad = d && Y.nesne('language', d); if (!d) return [L('Dil alıştırması', 'Language practice'), [p(L(`${Y.ad(c)} için hazır cümle yok.`, `No ready phrases for ${Y.ad(c)}.`)), Y.btn('💬 ' + L('Konuşma ekranı', 'Phrases screen'), () => Y.nav('konus', c))]];
+    const kutu = el('div', { className: 'alistir' }), N = Kalip.tr.length, B = () => Y.oku('kelime', {})[d] || {}, bildi = (i, n) => { const o = Y.oku('kelime', {}); (o[d] ||= {})[i] = n; Y.yaz('kelime', o); };
+    let sira, dogru, yanlis, top;
+    const basla = () => { const b = B(); sira = karis([...Array(N).keys()]).sort((x, y) => (b[x] || 0) - (b[y] || 0)).slice(0, 8); top = sira.length; dogru = 0; yanlis = new Set(); sor(); };
+    const bitir = () => { const b = B(), bilinen = Object.values(b).filter(Boolean).length; kutu.replaceChildren(el('div', { className: 'hava toplam' }, el('small', { textContent: L('İlk seferde bildiğin', 'Right first time') }), el('b', { className: 'buyuk', textContent: `${top - yanlis.size} / ${top}` }), p(L(`${N} cümlenin ${bilinen} tanesini öğrendin.`, `You have learned ${bilinen} of ${N} phrases.`))),
+      ...yanlis.size ? [h2(L('Bir daha bak', 'Look again')), el('ul', { className: 'kalip' }, ...[...yanlis].map(i => { const [y, o] = Kalip.oku(d, i); return el('li', {}, el('button', { onclick: () => Y.ses(y, d) }, el('small', { textContent: Kalip.tr[i] }), el('b', { textContent: y, lang: d, dir: 'auto' }), o ? el('i', { textContent: o }) : '')); }))] : [], Y.btn(L('Yeni 8 soru', '8 new questions'), basla, 'main'), Y.btn('💬 ' + L('Bütün cümleler', 'All phrases'), () => Y.nav('konus', c))); kutu.querySelector('.main').focus({ preventScroll: true }); };
+    const sor = () => {
+      if (!sira.length) return bitir();
+      const i = sira[0], [y, o] = Kalip.oku(d, i), ters = (B()[i] || 0) > 0, sec = karis([i, ...karis([...Array(N).keys()].filter(j => j !== i)).slice(0, 2)]), son = p('', 'uyar'), dv = el('div'); son.setAttribute('role', 'status'); let bitti = 0;
+      const yaz = j => ters ? Kalip.oku(d, j) : [Kalip.tr[j]], dug = sec.map(j => { const [m, k] = yaz(j), b = el('button', { className: 'sik', onclick: () => {
+        if (bitti) return; bitti = 1; const ok = j === i; dug.forEach((q, n) => { q.disabled = true; if (sec[n] === i) q.classList.add('dogru'); }); if (!ok) b.classList.add('yanlis'); if (ters || ok) Y.ses(y, d);
+        son.textContent = ok ? L('Doğru.', 'Correct.') : L('Değildi. Doğrusu işaretli, birazdan yine soracağım.', 'Not that one. The right answer is marked; it will come back shortly.'); sira.shift(); if (ok) { dogru++; if (!yanlis.has(i)) bildi(i, (B()[i] || 0) + 1); } else { yanlis.add(i); bildi(i, 0); sira.splice(Math.min(2, sira.length), 0, i); }
+        const g = Y.btn(L('Devam', 'Continue'), sor, 'main'); dv.append(g); g.focus({ preventScroll: true }); g.scrollIntoView({ block: 'nearest' }); } }, el('b', { textContent: m, ...ters ? { lang: d, dir: 'auto' } : {} }), k ? el('small', { textContent: k }) : ''); return b; });
+      kutu.replaceChildren(el('progress', { max: top, value: dogru, ariaLabel: L('İlerleme', 'Progress') }), ters ? el('div', { className: 'soru' }, el('small', { textContent: L(`Bunu ${ad} dilinde nasıl dersin?`, `How do you say this in ${ad}?`) }), el('b', { textContent: Kalip.tr[i] })) : el('button', { className: 'soru', onclick: () => Y.ses(y, d) }, el('small', { textContent: L('Bu ne demek? Dokun, dinle.', 'What does this mean? Tap to listen.') }), el('b', { textContent: y, lang: d, dir: 'auto' }), o ? el('i', { textContent: o }) : ''), ...dug, son, dv);
+    };
+    basla();
+    return [L(`${ad} alıştırması`, `${ad} practice`), [kutu, p(L('Cümleleri ve okunuşları anadili konuşan biri denetlemedi.', 'Phrases and pronunciations have not been checked by a native speaker.'), 'dip')]];
+  }
+
+  return { kur: y => { Y = y; }, ekran: { iklim, deniz, bugunne, sehirden, tutar, kars, saglik, surus, kart, senlik, bagaj, lezzet, alacak, bedava, alistir }, bedavaGun, bedavaVar, sigar, watt, senlikDenk, senlikGun, aylar, bugunSec, sureler, denizAl, KARE: () => [['🎟️', L('Ücretsiz müze günleri', 'Free museum days'), 'bedava'], ['🎁', L('Ne alınır?', 'What to buy'), 'alacak'], ['🧳', L('Uçakta ne taşırım?', 'What can I take on board?'), 'bagaj'], ['🎉', L('Şenlikler', 'Festivals'), 'senlik'], ['✨', L('Bugün ne yapsam?', 'What to do today'), 'bugunne'], ['🚆', L('Şehirden şehre', 'City to city'), 'sehirden'], ['🌊', L('Deniz ve güneş', 'Sea and sun'), 'deniz'], ['🔀', L('Ülke karşılaştır', 'Compare countries'), 'kars']] };
 })();
