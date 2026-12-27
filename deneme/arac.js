@@ -143,8 +143,14 @@ const Arac = (() => {
   }
   // ---- Kurallar, uyarılar, vergi iadesi, dönüş (kural.js) ----
   const kaynak = l => el('p', { className: 'dip' }, L('Kaynak: ', 'Source: '), ...l.flatMap(([n, u], i) => [i ? ', ' : '', el('a', { href: u, target: '_blank', rel: 'noopener', textContent: Array.isArray(n) ? L(...n) : n })]), L(`. ${Y.tarih(Kural.bakildi + 'T12:00')} ${Kural.bakildi.slice(0, 4)} tarihinde bakıldı.`, `. Checked on ${Y.tarih(Kural.bakildi + 'T12:00')} ${Kural.bakildi.slice(0, 4)}.`)), maddeler = l => el('ul', { className: 'soru' }, ...l.map(([a, b]) => el('li', {}, el('div', {}, el('b', { textContent: L(...a) })), p(L(...b)))));
+  // GOV.UK'nin gitmeyi önermediği yerler: ülke sayfasında kısa, kurallar ekranında tam
+  function uyari(c, kisa) {
+    const K = Kural.K[c]; if (!K?.w) return '';
+    return el(kisa ? 'button' : 'div', { className: 'gitme', ...kisa && { onclick: () => Y.nav('kural', c) } }, Ikon('⚠️'), el('span', {}, el('b', { textContent: L('Gitmeden önce oku', 'Read before you go') }), el('i', { textContent: L(...K.w) })));
+  }
   function kural(c) {
     const K = Kural.K[c], out = [], dep = el('div'), o = Y.orta(c);
+    if (K?.w) out.push(uyari(c), Y.dis(L('Uyarının güncel hâli (GOV.UK)', 'Latest version of this warning (GOV.UK)'), Kural.G + K.g, 'mini'));
     if (K) out.push(h2(L('Bu ülkede', 'In this country')), maddeler(K.y)); else out.push(p(L(`${Y.ad(c)} için henüz araştırılmış kural yok. Aşağıdakiler her yerde işe yarar.`, `No researched rules yet for ${Y.ad(c)}. The ones below apply everywhere.`)));
     out.push(h2(L('Her yerde', 'Everywhere')), maddeler(Kural.GENEL), h2(L('Deprem ve hava uyarıları', 'Earthquake and weather alerts')));
     if (K?.t) out.push(el('a', { href: 'tel:' + K.t[0].replace(/ /g, ''), className: 'tel' }, el('small', { textContent: L(...K.t[1]) }), el('b', { textContent: K.t[0] })));
@@ -153,7 +159,7 @@ const Arac = (() => {
       try { const { v } = await Y.al('deprem', .25, async () => (await Y.getir('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson')).features.map(f => [f.properties.mag, f.properties.place, f.properties.time, f.geometry.coordinates[1], f.geometry.coordinates[0]])); const l = v.map(x => ({ x, u: Y.uzak(q, { lat: x[3], lon: x[4] }) })).filter(x => x.u < 1e6).sort((a, b) => b.x[2] - a.x[2]).slice(0, 10);
         dep.replaceChildren(p(ben ? L('Son 7 gün, bulunduğun yere 1.000 km içinde, 4,5 ve üstü:', 'Last 7 days, within 1,000 km of you, magnitude 4.5 and above:') : L('Son 7 gün, ülkenin ortasına 1.000 km içinde, 4,5 ve üstü:', 'Last 7 days, within 1,000 km of the centre of the country, magnitude 4.5 and above:')), ...l.length ? l.map(({ x, u }) => el('div', { className: 'tatil' }, el('b', { textContent: `${say(x[0])}, ${x[1]}` }), el('span', { textContent: `${new Date(x[2]).toLocaleString(YEREL, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}, ${Y.metre(u)}` }))) : [p(L('Kayıtlı deprem yok.', 'None recorded.'), 'uyar')], p(L('Kaynak: USGS (ABD Jeoloji Kurumu). Uyarı sistemi değildir.', 'Source: USGS. This is not a warning system.'), 'dip')); }
       catch { dep.replaceChildren(p(L('Deprem listesine ulaşılamadı.', 'Could not reach the earthquake list.'), 'uyar')); } } })), dep, maddeler([[['Sallanırsa', 'If it shakes'], ['Çök, sağlam bir masanın altına kapan ve tutun. Asansöre binme, camdan uzak dur.', 'Drop, get under a sturdy table and hold on. Do not use lifts, and stay away from glass.']], [['Deniz kıyısındaysan', 'If you are by the sea'], ['Güçlü bir sarsıntıdan sonra uyarı bekleme, hemen yükseğe çık.', 'After a strong quake do not wait for a warning; go to high ground at once.']]]));
-    if (K) out.push(kaynak([['GOV.UK', Kural.G + K.g + '/safety-and-security']]));
+    if (K) out.push(kaynak([...K.g ? [['GOV.UK', Kural.G + K.g + '/safety-and-security']] : [], ...K.k || []]));
     return [L(`${Y.ad(c)}: kurallar ve uyarılar`, `${Y.ad(c)}: rules and alerts`), out];
   }
   function vergi(c) {
@@ -271,5 +277,5 @@ const Arac = (() => {
     return [L('İnternetsiz harita', 'Offline map'), out];
   }
   const KARE = () => [['🧳', L('Bavul listesi', 'Packing list'), 'bavul'], ['🧾', L('Hesap bölüş', 'Split the bill'), 'bolus'], ['📏', L('Ölçü ve beden', 'Units and sizes'), 'cevir'], ['🌅', L('Gün batımı', 'Sunset'), 'gunes'], ['🚗', L('Arabam nerede?', 'Where is my car?'), 'yerim'], ['🕌', L('Namaz ve kıble', 'Prayer and Qibla'), 'namaz'], ['📥', L('İnternetsiz harita', 'Offline map'), 'cevrimdisi']];
-  return { kur: y => { Y = y; }, KARE, ekran: { cevir, bolus, gunes: gunesEkran, namaz, yerim, bavul, tatil, yemek, kural, vergi, donus, gun, ozet, kimle, cevrimdisi }, gunHesap, resimKutu, kapat, vakit, kible, bavulListe };
+  return { kur: y => { Y = y; }, KARE, ekran: { cevir, bolus, gunes: gunesEkran, namaz, yerim, bavul, tatil, yemek, kural, vergi, donus, gun, ozet, kimle, cevrimdisi }, gunHesap, resimKutu, kapat, vakit, kible, bavulListe, uyari };
 })();

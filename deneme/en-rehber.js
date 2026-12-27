@@ -195,10 +195,10 @@ const Seyahat = (() => {
     const L = Havalimani.l[c] || [], ev = birim(), iki = x => { const [a, b] = Array.isArray(x) ? x : x.split('|'); return DIL === 'en' ? b || a : a; }, out = [], ucret = []; let kur = sakli('kur')?.v.r;
     const aralik = ([a, b], k) => a === b ? say(a, k) : say(a, '').trim() + '-' + say(b, k);
     for (const h of L) {
-      const f = y => y[6] && bugun() >= y[6][0] ? [y[6][1], y[6][1]] : Array.isArray(y[3]) ? y[3] : null, ucuz = h.y.some(y => y[3] === 0) ? -1 : Math.min(...h.y.filter(f).map(y => f(y)[0]));
+      const f = y => y[6] && bugun() >= y[6][0] ? [y[6][1], y[6][1]] : Array.isArray(y[3]) ? y[3] : null, ucuz = h.y.some(y => y[3] === 0 || h.n && !f(y) && y[0] !== '🚕') ? -1 : Math.min(...h.y.filter(f).map(y => f(y)[0]));
       out.push(h2(iki(h.a)), el('ul', { className: 'soru varis' }, ...h.y.map(y => {
         const u = f(y), t = y[4], e = el('i', {}); if (u && h.p !== ev) ucret.push(() => { const a = cev(u[0], h.p, ev, kur), b = cev(u[1], h.p, ev, kur); e.textContent = a ? ' ≈ ' + aralik(a === b ? [a, a] : [a, b], kisa(ev)) : ''; });
-        return el('li', {}, el('div', {}, el('b', {}, Ikon(y[0]), iki(y[1])), u && u[0] === ucuz && h.y.length > 1 ? el('em', { className: 'rozet var', textContent: "Cheapest" }) : ''), el('p', { className: 'fiyat' }, el('b', { textContent: u ? aralik(u, kisa(h.p)) : y[3] === 0 ? "Free" : y[3] === 's' ? "Fixed fare" : y[0] === '🚕' ? "Metered" : "Price unknown" }), e), p([iki(y[2]), t && (t[0] === t[1] ? `about ${t[0]} minutes` : `${t[0]}-${t[1]} minutes`)].filter(Boolean).join(' · ')), y[5] ? p(iki(y[5])) : '', y[6] && bugun() < y[6][0] ? p(`From ${tarih(y[6][0] + 'T12:00')}: ${say(y[6][1], h.p)}.`, 'uyar') : '');
+        return el('li', {}, el('div', {}, el('b', {}, Ikon(y[0]), iki(y[1])), u && u[0] === ucuz && h.y.length > 1 ? el('em', { className: 'rozet var', textContent: "Cheapest" }) : ''), el('p', { className: 'fiyat' }, el('b', { textContent: u ? aralik(u, kisa(h.p)) : y[3] === 0 ? "Free" : y[3] === 's' ? "Fixed fare" : y[0] === '🚕' && !h.n ? "Metered" : "Price unknown" }), e), p([iki(y[2]), t && (t[0] === t[1] ? `about ${t[0]} minutes` : `${t[0]}-${t[1]} minutes`)].filter(Boolean).join(' · ')), y[5] ? p(iki(y[5])) : '', y[6] && bugun() < y[6][0] ? p(`From ${tarih(y[6][0] + 'T12:00')}: ${say(y[6][1], h.p)}.`, 'uyar') : '');
       })), el('p', { className: 'dip' }, "Source: ", ...h.k.flatMap(([n, u, o], i) => [i ? ', ' : '', el('a', { href: u, target: '_blank', rel: 'noopener', textContent: n }), o ? " (official)" : ''])));
     }
     if (L.length) { const ciz = () => ucret.forEach(x => x()); ciz(); kurlar().then(({ v }) => { kur = v.r; ciz(); }, () => {}); out.push(p(`Prices checked on ${tarih(Havalimani.bakildi + 'T12:00')} ${Havalimani.bakildi.slice(0, 4)}, per person, one way; taxis per car. Check again before you travel.`, 'dip')); }
@@ -273,7 +273,7 @@ const Seyahat = (() => {
     const d = Dikkat.l[c], out = [], iki = x => { const [a, b] = Array.isArray(x) ? x : x.split('|'); return DIL === 'en' ? b || a : a; }, kutu = (a, b, n) => el('div', { className: 'sat' }, el('small', { textContent: a }), el('b', { textContent: b }), n ? el('i', { textContent: n }) : '');
     const para = kisa(B[c]?.p[0] || 'EUR'), y = d && Array.isArray(d.b) ? d.b : null, yuzde = y && (y[0] === y[1] ? `${say(y[0], '').trim()}%` : `${say(y[0], '').trim()}-${say(y[1], '').trim()}%`);
     if (d) {
-      out.push(el('div', { className: 'sats tek' }, kutu("Restaurant tip", yuzde || (d.b === 0 ? "Not expected" : "Included in the bill"), d.bn && iki(d.bn)), kutu("Card or cash?", ['', "Carry cash", "Card, plus some cash", "Card is enough"][d.k], iki(d.kn)), kutu("Tap water", ["Do not drink it, buy bottled", "Drinkable", "Depends on the place"][d.s], d.sn && iki(d.sn))));
+      out.push(el('div', { className: 'sats tek' }, kutu("Restaurant tip", yuzde || (d.b === 0 ? "Not expected" : d.b === null ? "Included in the bill" : "No information found"), d.bn && iki(d.bn)), kutu("Card or cash?", ['', "Carry cash", "Card, plus some cash", "Card is enough"][d.k] || "No information found", d.kn && iki(d.kn)), kutu("Tap water", ["Do not drink it, buy bottled", "Drinkable", "Depends on the place"][d.s] || "No information found", d.sn && iki(d.sn))));
       if (y) {
         const h = el('input', { className: 'field', inputMode: 'decimal', placeholder: '0' }), ki = el('input', { className: 'field', type: 'number', inputMode: 'numeric', min: 1, max: 30, value: 1 }), s = el('p', { className: 'uyar' }); s.setAttribute('role', 'status');
         const hes = () => { const t = sayi(h.value), n = Math.min(30, Math.max(1, Math.round(+ki.value) || 1)); s.replaceChildren(...!t ? [] : [...new Set(y)].map(q => el('span', { className: 'blok', textContent: `${say(q, '').trim()}%: tip ${say(t * q / 100, para)}, total ${say(t * (1 + q / 100), para)}` + (n > 1 ? `, ${say(t * (1 + q / 100) / n, para)} each` : '') }))); }; h.oninput = ki.oninput = hes;
@@ -362,6 +362,12 @@ const Seyahat = (() => {
     } else out.push(h2("Emergency"), p("No emergency number found for this area. Ask your hotel when you arrive.", 'uyar'));
     return out;
   }
+  // Ülke ekibinin 195 ülkesi (ulkeler.json, ulkeler.py üretir): açılışı bekletmeden gelir, gelince açık ülke ekranı yenilenir
+  const ulkeAl = () => fetch('ulkeler.json').then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); }).then(u => {
+    for (const c in u.d) Dikkat.l[c] ||= u.d[c]; for (const c in u.k) Kural.K[c] ||= u.k[c]; for (const c in u.h) Havalimani.l[c] ||= u.h[c];
+    for (const c in u.e) { const k = Kural.K[c]; if (k) { k.w = u.e[c].w; k.y.push(...u.e[c].ek || []); } }
+    document.documentElement.dataset.ulke = 1; if (/^#(rehber|varis|dikkat|kural)-/.test(location.hash)) A.side();
+  }).catch(e => console.warn('ulkeler', e.message));
   // Sıradaki gezi: ana ekranın en üstünde, gezinin hangi gününde olduğuna göre
   const onumde = () => planlar().filter(x => x.a && (x.z || x.a) >= bugun()).sort((a, b) => a.a.localeCompare(b.a)).map(siradaki);
   function siradaki(x) {
@@ -369,23 +375,24 @@ const Seyahat = (() => {
     return el('div', { className: 'siradaki' }, el('button', { className: 'ustu', onclick: () => nav('plan', x.id) }, A.bayrak({ id: x.c }), el('span', {}, el('b', { textContent: x.ad }), el('i', { textContent: k == null ? "Choose the dates" : k > 0 ? `${k} days to go` : `Day ${g} of your trip` }))), el('div', { className: 'mini2' }, ...[g ? ["Day plan", () => nav('gun', x.id, g)] : ["Before you go", () => nav('hazir', x.c)], ["Country guide", () => nav('rehber', x.c)], g ? ["Add spending", () => { nav('plan', x.id); setTimeout(() => { const h = document.querySelector('.harca'); h?.scrollIntoView({ block: 'center' }); h?.querySelector('[inputmode=decimal]')?.focus({ preventScroll: true }); }, 350); }] : ["Packing list", () => nav('bavul', x.c)], g && ["I need help", () => nav('dert', x.c)]].filter(Boolean).map(([t, f]) => el('button', { className: 'mini', textContent: t, onclick: f }))));
   }
   // Kapak fotoğrafı: başkentin Vikipedi maddesindeki özgür lisanslı resim. Bir ay saklanır; bulunamayan ülke bayrağıyla kalır
+  const KAPAK = { SG: 'Marina Bay, Singapore', MC: 'Monte Carlo', VA: 'St. Peter\'s Basilica', HK: 'Victoria Harbour', MO: 'Ruins of Saint Paul\'s' }, kent = c => KAPAK[c] || B[c]?.b;
   async function kapaklar(cs) {
-    const o = oku('kapak2', {}), t = Date.now(), x = cs.filter(c => B[c]?.b && !(o[c]?.[2] > t - (o[c]?.[0] ? 30 : 1) * 864e5));
+    const o = oku('kapak3', {}), t = Date.now(), x = cs.filter(c => kent(c) && !(o[c]?.[2] > t - (o[c]?.[0] ? 30 : 1) * 864e5));
     if (x.length && navigator.onLine !== false) try {
-      const r = (await getir(viki('en', `redirects=1&prop=pageimages&piprop=thumbnail|name&pithumbsize=960&pilimit=50&titles=${enc(x.slice(0, 50).map(c => B[c].b).join('|'))}`))).query || {}, son = n => { for (const l of [r.normalized, r.redirects]) n = l?.find(k => k.from === n)?.to || n; return n; };
-      for (const c of x.slice(0, 50)) { const y = r.pages?.find(k => k.title === son(B[c].b)), s = y?.thumbnail?.source; o[c] = [s && /^https:\/\/\w+\.wikimedia\.org\//.test(s) && !/\.svg|flag|_map|coat_of/i.test(y.pageimage || s) ? s : 0, y?.pageimage || '', t]; } yaz('kapak2', o);
+      const r = (await getir(viki('en', `redirects=1&prop=pageimages&piprop=thumbnail|name&pithumbsize=960&pilimit=50&titles=${enc(x.slice(0, 50).map(c => kent(c)).join('|'))}`))).query || {}, son = n => { for (const l of [r.normalized, r.redirects]) n = l?.find(k => k.from === n)?.to || n; return n; };
+      for (const c of x.slice(0, 50)) { const y = r.pages?.find(k => k.title === son(kent(c))), s = y?.thumbnail?.source; o[c] = [s && /^https:\/\/\w+\.wikimedia\.org\//.test(s) && !/\.svg|flag|_map|coat_of/i.test(y.pageimage || s) ? s : 0, y?.pageimage || '', t]; } yaz('kapak3', o);
     } catch (e) { console.warn('kapak', e.message); }
     return o;
   }
   function kapak(c) {
-    const f = el('figure', { className: 'kapak' }), v = oku('kapak2', {})[c]; if (v && !v[0] && v[2] > Date.now() - 864e5 || !v && navigator.onLine === false || !B[c].b) return '';
-    kapaklar([c]).then(o => { const [s, n] = o[c] || []; if (!s) return f.remove(); const i = el('img', { alt: B[c].b, onerror: () => f.remove(), onload: () => i.classList.add('geldi') }); i.src = s; f.append(i, el('a', { href: 'https://en.wikipedia.org/wiki/File:' + enc(n), target: '_blank', rel: 'noopener', textContent: "Photo: Wikipedia" })); });
+    const f = el('figure', { className: 'kapak' }), v = oku('kapak3', {})[c]; if (v && !v[0] && v[2] > Date.now() - 864e5 || !v && navigator.onLine === false || !kent(c)) return '';
+    kapaklar([c]).then(o => { const [s, n] = o[c] || []; if (!s) return f.remove(); const i = el('img', { alt: kent(c), onerror: () => f.remove(), onload: () => i.classList.add('geldi') }); i.src = s; f.append(i, el('a', { href: 'https://en.wikipedia.org/wiki/File:' + enc(n), target: '_blank', rel: 'noopener', textContent: "Photo: Wikipedia" })); });
     return f;
   }
   // Bahşiş, kart ve su: sayfayı aramadan görülsün
   function ozetle(c) {
-    const d = Dikkat.l[c]; if (!d) return ''; const y = Array.isArray(d.b) ? '%' + [...new Set(d.b)].map(x => say(x, '').trim()).join('-') : d.b === 0 ? "None" : "Included";
-    return el('button', { className: 'bakis ozetle', onclick: () => nav('dikkat', c) }, ...[["Tips", y], ["Payment", ['', "Cash", "Card and cash", "Card"][d.k]], ["Tap water", ["Not safe", "Drinkable", "It varies"][d.s]]].map(([a, b]) => el('span', {}, el('small', { textContent: a }), el('b', { textContent: b }))));
+    const d = Dikkat.l[c]; if (!d) return ''; const y = Array.isArray(d.b) ? '%' + [...new Set(d.b)].map(x => say(x, '').trim()).join('-') : d.b === 0 ? "None" : d.b === null ? "Included" : '', l = [["Tips", y], ["Payment", ['', "Cash", "Card and cash", "Card"][d.k]], ["Tap water", ["Not safe", "Drinkable", "It varies"][d.s]]].filter(x => x[1]); if (!l.length) return '';
+    return el('button', { className: 'bakis ozetle', onclick: () => nav('dikkat', c) }, ...l.map(([a, b]) => el('span', {}, el('small', { textContent: a }), el('b', { textContent: b }))));
   }
   // Ülke sayfasının tepesi: saat, hava, kur ve acil numara tek bakışta
   function bakis(c, q) {
@@ -396,7 +403,7 @@ const Seyahat = (() => {
   function rehber(c) {
     const q = B[c], out = [], M = A.harita(); if (!q) return [ad(c), [p("No information for this area yet."), btn("Open on the map", () => nav(c))]];
     const mine = A.fotolar().filter(x => x.c === c).length, tr = c === yurt();
-    if (Geo.by[c]) yaz('son', [c, ...oku('son', []).filter(x => x !== c)].slice(0, 6)); out.push(kapak(c), bakis(c, q), ozetle(c));
+    if (Geo.by[c]) yaz('son', [c, ...oku('son', []).filter(x => x !== c)].slice(0, 6)); out.push(kapak(c), bakis(c, q), Arac.uyari(c, 1), ozetle(c));
     // Gezinin hangi aşamasındaysa o bölüm en üstte durur
     const pl = planlar().find(x => x.c === c && x.a && (x.z || x.a) >= bugun()), asama = !pl ? "While you are there" : pl.a > bugun() ? "Before the trip" : pl.a === bugun() ? "When you arrive" : pl.z === bugun() ? "Going home" : "While you are there", bol = [];
     const kare = (b, l) => bol.push([b, el('div', { className: 'kare' }, ...l.filter(Boolean).map(([e, t, k, f]) => el('button', { onclick: f || (() => nav(k, c)) }, Ikon(e), t)))]);
@@ -526,7 +533,7 @@ const Seyahat = (() => {
     konum,
     varMi: k => Object.hasOwn(EKRAN, k), onumde, ulkeler: () => Geo.countries.filter(x => B?.[x.c]),
     ulke: (k, a) => ({ rehber: a, internet: a, varis: a, dikkat: a, hazir: a, dert: a, otelim: a, nakit: a, bavul: a, tatil: a, yemek: a, kural: a, vergi: a, donus: a, kimle: a, gez: a, konus: a, plan: planlar().find(x => x.id === a)?.c, gun: planlar().find(x => x.id === a)?.c, ozet: planlar().find(x => x.id === a)?.c, tur: Turum.ulke(a) })[k],
-    async kur(a) { A = a; const Y = { cev, birim, kisa, el, nav, p, h2, btn, dis, oku, yaz, sakli, kurlar, say, sayi, tarih, konum, yol, harita, ad, planlar, planDegis: degis, side: () => A.side(), bilgi: c => B[c], ulkeler: () => Geo.countries.filter(x => B[x.c]).sort((a, b) => a.n.localeCompare(b.n, DIL)), hava: havaAl, diller: c => dilOf(c), ses, nesne, al, getir, yurt, fotolar: () => A.fotolar(), sade: A.sade, bayrak: A.bayrak, geziler: () => A.geziler(), haritada: l => A.haritada(l), orta: c => { const f = Geo.by[c]?.f?.c; return f && { lat: f[1], lon: f[0] }; }, uyar: t => A.say(t), metre, uzak }; Turum.kur(Y); Arac.kur(Y); Ek.kur(Y); B = await fetch('bilgi.json').then(r => r.json()); },
+    async kur(a) { A = a; const Y = { cev, birim, kisa, el, nav, p, h2, btn, dis, oku, yaz, sakli, kurlar, say, sayi, tarih, konum, yol, harita, ad, planlar, planDegis: degis, side: () => A.side(), bilgi: c => B[c], ulkeler: () => Geo.countries.filter(x => B[x.c]).sort((a, b) => a.n.localeCompare(b.n, DIL)), hava: havaAl, diller: c => dilOf(c), ses, nesne, al, getir, yurt, fotolar: () => A.fotolar(), sade: A.sade, bayrak: A.bayrak, geziler: () => A.geziler(), haritada: l => A.haritada(l), orta: c => { const f = Geo.by[c]?.f?.c; return f && { lat: f[1], lon: f[0] }; }, uyar: t => A.say(t), metre, uzak }; Turum.kur(Y); Arac.kur(Y); Ek.kur(Y); B = await fetch('bilgi.json').then(r => r.json()); ulkeAl(); },
     ciz(k, ...a) {
       const [t, out] = EKRAN[k](...a); document.getElementById('title').textContent = t; const c = this.ulke(k, a[0]), M = c && Geo.by[c];
       document.getElementById('crumbs').replaceChildren(...[["World", []], ["Travel", ['seyahat']], M && k !== 'tur' && [M.n, ['rehber', c]], k === 'gez' && M && a[1] && ["Places", ['gez', c]], (k === 'tur' || k === 'turyeni') && ["My tours", ['turlar']]].filter(Boolean).map(([t, h]) => btn(t, () => nav(...h), '')));
