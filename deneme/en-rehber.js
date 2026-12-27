@@ -177,7 +177,7 @@ const Seyahat = (() => {
       out.push(h2("Compare with your own carrier"), el('div', { className: 'row esit' }, el('label', { textContent: `Roaming cost per day (${TL})` }, gunluk), el('label', { textContent: "How many days?" }, gun)), kars, p("Check the daily roaming price, and whether it works in that country, in your carrier's app.", 'dip'));
     } else out.push(p(`No compared eSIM price found for ${ad(c)}. Ask your carrier about roaming before you go.`));
     out.push(h2("Which one suits me?"), el('ul', { className: 'soru' }, ...[['eSIM', "Bought online and installed with a QR code. Install it before you leave and turn it on when you arrive. Your phone must support eSIM and must not be locked to a carrier. Most give data only, no calls."], ["Local SIM card", "Bought in a shop when you arrive. Many countries ask for your passport. Prices vary by country and are not compared here."], ["Your own SIM", "The easiest, and you keep your number. Turn on a roaming plan before you leave; using data without one can be expensive."]].map(([a, b]) => el('li', {}, el('div', {}, el('b', { textContent: a })), p(b)))));
-    out.push(h2("Before you leave"), p("Dial *#06# on your phone: if you see an EID, it most likely supports eSIM. Turn off data roaming on your own SIM to avoid surprise charges. Download an offline map of your destination in Google Maps."));
+    out.push(h2("Before you go"), p("Dial *#06# on your phone: if you see an EID, it most likely supports eSIM. Turn off data roaming on your own SIM to avoid surprise charges. Download an offline map of your destination in Google Maps."));
     if (n) out.push(el('p', { className: 'dip' }, "Prices were collected between 25 October and 24 November 2026; taxes and discount codes may change them. Source: ", el('a', { href: 'https://cellesim.com/en/tourist-esim-price-index-2026', target: '_blank', rel: 'noopener', textContent: 'Cellesim Research, CC BY 4.0' }), ". Only the figures are used; we do not recommend any seller."));
     return [`${ad(c)}: internet`, out];
   }
@@ -198,6 +198,37 @@ const Seyahat = (() => {
     out.push(dis("Show the route on the map", `https://www.google.com/maps/dir/?api=1&origin=${enc((L.length ? '' : 'airport ' ) + (L[0]?.a[1] || en(c)))}&destination=${enc(oku('otel', {})[c]?.adres || (B[c]?.b || en(c)))}&travelmode=transit`));
     out.push(h2("Avoid being overcharged"), el('ul', { className: 'soru' }, ...[["Use the taxi rank", "Do not go with someone who approaches you offering a taxi. Walk to the signed official rank."], ["Settle the price first", "If there is a fixed fare, have the driver confirm it. If not, see that the meter is on."], ["Have the address ready", "Show the driver the My hotel screen instead of trying to pronounce it."]].map(([a, b]) => el('li', {}, el('div', {}, el('b', { textContent: a })), p(b)))), btn("🛏️ Open My hotel", () => nav('otelim', c)));
     return [`${ad(c)}: airport to city`, out];
+  }
+
+  // ---- Yola çıkmadan (hazirlik.js): tarihler ve işaretler yalnız telefonda durur ----
+  const vizeYolu = c => yurt() === 'TR' ? ["Visa rules for Turkish citizens (Turkish Foreign Ministry)", 'https://www.mfa.gov.tr/turk-vatandaslarinin-tabi-oldugu-vize-uygulamalari.tr.mfa'] : c === 'TR' ? ["Entry and visa rules for Türkiye (official)", 'https://mfa.gov.tr/visa-information-for-foreigners.en.mfa'] : ["Search entry and visa rules", `https://www.google.com/search?q=${enc(`${en(c)} entry visa requirements for ${en(yurt())} citizens official government`)}`];
+  function hazir(c) {
+    const ev = yurt(); if (c === ev) return [`${ad(c)}: before you go`, [p("This is set as your home country. The list is for trips abroad."), btn("Language and country settings", () => nav('ayar'))]];
+    const iki = x => x[DIL === 'en' ? 1 : 0], ac = x => typeof x === 'function' ? x(c, ev) : x, H = { pas: '', kal: [], ok: {}, t: {}, ...oku('hazir', {}) }, yen = f => { f(H); if (!yaz('hazir', H)) A.say("Could not save. Your phone may be out of storage."); A.side(); }, gun = s => new Date(s + 'T12:00').toLocaleDateString(YEREL, { day: 'numeric', month: 'long', year: 'numeric' });
+    const pl = planlar().find(x => x.c === c && x.a && x.z && x.z >= bugun()), [a, z] = H.t[c] || (pl ? [pl.a, pl.z] : ['', '']), out = [], isler = Hazirlik.ISLER.filter(x => !x.eger || x.eger(c, ev)), ok = H.ok[c] ||= {}, n = isler.filter(x => ok[x.id]).length;
+    const tar = (l, v, f, min) => el('label', { textContent: l }, el('input', { className: 'field', type: 'date', value: v, min: min || '', onchange: e => yen(() => f(e.target.value)) })), link = (t, u) => dis(t, u, 'mini');
+    out.push(p(n === isler.length ? "All done, have a good trip!" : `${n} of ${isler.length} done.`), el('progress', { max: isler.length, value: n, ariaLabel: "Preparation" }));
+    out.push(h2("Is your passport valid long enough?"), el('div', { className: 'row esit' }, tar("Departure", a, v => H.t[c] = [v, z && z < v ? v : z]), tar("Return", z, v => H.t[c] = [a, v], a)), el('div', { className: 'row esit' }, tar("Passport expiry date", H.pas, v => H.pas = v)));
+    const q = Hazirlik.pasaport(c, ev, H.pas, a, z), k = Hazirlik.pas(c, ev);
+    if (a && z && z < a) out.push(p("The return date is before the departure date.", 'uyar')); else if (q) out.push(p({ bitik: "Your passport expires before the trip ends. You need to renew it first.", kisa: `Not enough. Your passport must be valid until at least ${gun(q.en)}, so renew it.`, sinir: "Less than 6 months remain after your return. Many countries want 6 months, so check the official site for this one.", iyi: k ? "Good, it meets the validity rule." : "It looks valid long enough." }[q.d], 'uyar' + (q.d === 'iyi' ? ' iyi' : '')));
+    if (k) out.push(el('p', {}, iki(k.n) + ' ', el('a', { href: k.u, target: '_blank', rel: 'noopener', textContent: "Source" })));
+    out.push(p("The dates stay on this phone only.", 'dip'));
+    if (Hazirlik.sch(c, ev)) {
+      out.push(h2("Schengen: the 90-day rule"), p("You can stay at most 90 days in the Schengen countries in any 180 days. If your visa shows fewer days, that counts."));
+      const G = a && z && z >= a && Hazirlik.gunler(H.kal, a, z);
+      out.push(p(!G ? "Enter your departure and return dates above to calculate." : G.asan ? `Over the limit: ${gun(G.asan)} would be your 91st day.` : `On your return day you will have ${G.son} days in the last 180. That leaves ${90 - G.en} days.`, 'uyar' + (G && !G.asan ? ' iyi' : '')));
+      H.kal.forEach(([x, y], i) => out.push(el('div', { className: 'is kisa' }, el('span', { textContent: `${gun(x)} - ${gun(y)}` }), sil(() => yen(() => H.kal.splice(i, 1))))));
+      const g1 = el('input', { className: 'field', type: 'date', required: true }), g2 = el('input', { className: 'field', type: 'date', required: true }); g1.onchange = () => g2.min = g1.value;
+      out.push(p("Add any other Schengen stays in the last 180 days:"), el('form', { onsubmit: e => { e.preventDefault(); if (g1.value && g2.value >= g1.value) yen(() => H.kal.push([g1.value, g2.value])); } }, el('div', { className: 'row esit' }, el('label', { textContent: "Entry" }, g1), el('label', { textContent: "Exit" }, g2)), el('button', { className: 'soft', textContent: "Add stay" })), el('p', { className: 'dip' }, "Check the result in the ", el('a', { href: 'https://home-affairs.ec.europa.eu/policies/schengen/schengen-visas/short-stay-calculator_en', target: '_blank', rel: 'noopener', textContent: "official calculator" }), " too before you go."));
+    }
+    ["At least a month before", "A week before", "The last three days"].forEach((b, g) => out.push(h2(b), el('ul', { className: 'soru yap' }, ...isler.filter(x => x.g === g).map(x => {
+      const t = x.priz ? (B[c]?.e && B[ev]?.e ? `${ad(c)}: type ${B[c].e[0].split('').join(', ')}, ${B[c].e[1]} V. ${fis(B[c].e, B[ev].e)}.` : "The plug type here is unknown.") : iki(ac(x.n)), l = [], u = x.u?.(c, ev), iz = x.id === 'vize' && Hazirlik.IZIN(c);
+      if (x.id === 'vize') l.push(link(...vizeYolu(c))); if (iz?.[1]) l.push(link(iki(iz[1][0]), iz[1][1])); if (u) l.push(link(iki(u[0]), u[1])); if (x.git) l.push(btn(iki(x.git[1]), () => nav(x.git[0], c), 'mini'));
+      return el('li', { className: ok[x.id] ? 'ok' : '' }, el('label', {}, el('input', { type: 'checkbox', checked: !!ok[x.id], onchange: () => yen(() => ok[x.id] = ok[x.id] ? 0 : 1) }), el('b', { textContent: iki(x.t) })), p(t), iz ? p(iki(iz[0])) : '', l.length ? el('div', { className: 'dugme' }, ...l) : '');
+    }))));
+    const Y = Hazirlik.YASAK(c, ev); if (Y.length) out.push(h2("Do not bring"), el('ul', { className: 'soru' }, ...Y.map(([b, t, u]) => el('li', {}, el('div', {}, el('b', { textContent: iki(b) })), el('p', {}, iki(t) + ' ', el('a', { href: u, target: '_blank', rel: 'noopener', textContent: "Source" }))))));
+    out.push(p(`Rules checked on ${tarih(Hazirlik.bakildi + 'T12:00')} ${Hazirlik.bakildi.slice(0, 4)}. GOV.UK pages are written for British passports; yours may differ.`, 'dip'));
+    return [`${ad(c)}: before you go`, out];
   }
 
   // ---- Kandırılma: bahşiş, kart, su, sık oyunlar (dikkat.js) ----
@@ -245,7 +276,7 @@ const Seyahat = (() => {
       a.oninput = b.oninput = hes; kurlar().then(({ v }) => { kur = v.r; hes(); }, () => {});
       out.push(h2("How expensive is the offer on the screen?"), el('div', { className: 'row esit' }, el('label', { textContent: `Amount to withdraw (${yerel})` }, a), el('label', { textContent: `On the screen (${ev})` }, b)), sonuc);
     } else out.push(p("Your own currency is used here, so there is no exchange cost."));
-    out.push(btn("🏧 Show ATMs near me", () => nav('yakin', 'atm'), 'main'), h2("Protect your money"), el('ul', { className: 'soru' }, ...[["Before you leave", "Tell your bank you are travelling. Ask whether your card works abroad and what an ATM withdrawal costs."], ["Choosing an ATM", "Use a machine inside or on the wall of a bank branch. If the screen shows a usage fee, cancel and try another bank."], ["Not in small amounts", "If there is a fixed fee per withdrawal, take out enough once instead of a little several times, and leave the rest at the hotel."], ["At an exchange office", "Ask first exactly how much you will get in hand. A \"no commission\" sign does not mean the rate is good."], ["A spare", "Carry a second card and some cash separately from your wallet."]].map(([a, b]) => el('li', {}, el('div', {}, el('b', { textContent: a })), p(b)))));
+    out.push(btn("🏧 Show ATMs near me", () => nav('yakin', 'atm'), 'main'), h2("Protect your money"), el('ul', { className: 'soru' }, ...[["Before you go", "Tell your bank you are travelling. Ask whether your card works abroad and what an ATM withdrawal costs."], ["Choosing an ATM", "Use a machine inside or on the wall of a bank branch. If the screen shows a usage fee, cancel and try another bank."], ["Not in small amounts", "If there is a fixed fee per withdrawal, take out enough once instead of a little several times, and leave the rest at the hotel."], ["At an exchange office", "Ask first exactly how much you will get in hand. A \"no commission\" sign does not mean the rate is good."], ["A spare", "Carry a second card and some cash separately from your wallet."]].map(([a, b]) => el('li', {}, el('div', {}, el('b', { textContent: a })), p(b)))));
     out.push(el('p', { className: 'dip' }, "The choice is yours: under Visa rules, ATMs and shops must not choose the conversion for you. ", el('a', { href: 'https://www.visa.com/en-gb/personal/travel/dynamic-currency-conversion.html', target: '_blank', rel: 'noopener', textContent: "Source: Visa" }), ". Your bank's own foreign fee is not included here."));
     return [`${ad(c)}: cash and ATMs`, out];
   }
@@ -284,7 +315,7 @@ const Seyahat = (() => {
   function rehber(c) {
     const q = B[c], out = [], M = A.harita(); if (!q) return [ad(c), [p("No information for this area yet."), btn("Open on the map", () => nav(c))]];
     const mine = A.fotolar().filter(x => x.c === c).length, tr = c === yurt();
-    out.push(el('div', { className: 'kare' }, ...[['🏛️', "Sights", () => nav('gez', c)], ['📍', "Near me", () => nav('yakin')], ['💬', "Phrases", () => nav('konus', c)], ['📶', "Internet", () => nav('internet', c)], ['✈️', "Airport to city", () => nav('varis', c)], ['🛏️', "My hotel", () => nav('otelim', c)], ['🏧', "Cash and ATMs", () => nav('nakit', c)], ['🛡️', "Avoid rip-offs", () => nav('dikkat', c)], ['🗓️', "Plan a trip", () => yeniPlan(c)], ['📷', mine ? mine + " photos" : "My photos", () => nav(c)]].map(([e, t, f]) => el('button', { onclick: f }, Ikon(e), t))));
+    out.push(el('div', { className: 'kare' }, ...[...tr ? [] : [['🧳', "Before you go", () => nav('hazir', c)]], ['🏛️', "Sights", () => nav('gez', c)], ['📍', "Near me", () => nav('yakin')], ['💬', "Phrases", () => nav('konus', c)], ['📶', "Internet", () => nav('internet', c)], ['✈️', "Airport to city", () => nav('varis', c)], ['🛏️', "My hotel", () => nav('otelim', c)], ['🏧', "Cash and ATMs", () => nav('nakit', c)], ['🛡️', "Avoid rip-offs", () => nav('dikkat', c)], ['🗓️', "Plan a trip", () => yeniPlan(c)], ['📷', mine ? mine + " photos" : "My photos", () => nav(c)]].map(([e, t, f]) => el('button', { onclick: f }, Ikon(e), t))));
     if (q.a) {
       const [a, b, i] = q.a, ay = a && a === b && b === i, l = ay ? a.split('/').map(n => [n, "Police, ambulance, fire"]) : [[a, "Police"], [b, "Ambulance"], [i, "Fire"]].filter(x => x[0]).flatMap(([n, t]) => n.split('/').map(x => [x, t]));
       out.push(h2("Emergency"), el('div', { className: 'teller' }, ...l.map(([n, t]) => tel(n, t)))); if (q.f) out.push(p("Sources disagree for this country. Ask your hotel for the right numbers when you arrive.", 'uyar'));
@@ -354,7 +385,7 @@ const Seyahat = (() => {
     const ad = `gezi-haritam-yedek-${bugun()}.json`, yerli = window.Cihaz?.dosyaBasla, par = [], ver = s => yerli ? Cihaz.dosyaParca(s) : par.push(new Blob([s])), l = A.hepsi(); let n = 0;
     try {
       if (yerli) Cihaz.dosyaBasla(ad); let ev = ''; try { ev = localStorage.getItem('ev') || ''; } catch {}
-      ver(JSON.stringify({ gezi: 1, z: new Date().toISOString(), plan: planlar(), tur: Turum.hepsi(), otel: oku('otel', {}), ev, say: l.length }) + '\n');
+      ver(JSON.stringify({ gezi: 1, z: new Date().toISOString(), plan: planlar(), tur: Turum.hepsi(), otel: oku('otel', {}), hazir: oku('hazir', {}), ev, say: l.length }) + '\n');
       for (const q of l) { const o = { p: q }; if (!q.g) { o.f = await b64(await (await fetch(Store.url(q, 'full'))).blob()); o.k = await b64(await (await fetch(Store.url(q, 'thumb'))).blob()); } ver(JSON.stringify(o) + '\n'); if (++n % 10 === 0) durum(`Preparing: ${n} / ${l.length}`); }
       if (yerli) { Cihaz.dosyaBitir(); return durum("Choose where to save the backup, such as Google Drive or Files."); }
       const f = new File(par, ad, { type: 'application/json' });
@@ -369,7 +400,7 @@ const Seyahat = (() => {
       const have = A.hepsi(), ids = new Set(have.map(q => q.id)), an = new Map(have.map(q => [anahtar(q), q])), bek = oku('bekle', {});
       for await (const s of satirlar(f)) {
         let o; try { o = JSON.parse(s); } catch { if (!bas) throw Error('biçim'); bozuk++; continue; }
-        if (!bas) { if (o.gezi !== 1) throw Error('biçim'); bas = 1; const l = planlar(), v = new Set(l.map(x => x.id)); kaydet([...l, ...(o.plan || []).filter(x => x.id && !v.has(x.id))]); if (!Turum.birlestir(o.tur)) bozuk++; if (o.otel && typeof o.otel === 'object') yaz('otel', { ...o.otel, ...oku('otel', {}) }); try { if (o.ev && !localStorage.getItem('ev')) A.ev(o.ev); } catch {} continue; }
+        if (!bas) { if (o.gezi !== 1) throw Error('biçim'); bas = 1; const l = planlar(), v = new Set(l.map(x => x.id)); kaydet([...l, ...(o.plan || []).filter(x => x.id && !v.has(x.id))]); if (!Turum.birlestir(o.tur)) bozuk++; if (o.otel && typeof o.otel === 'object') yaz('otel', { ...o.otel, ...oku('otel', {}) }); if (o.hazir && typeof o.hazir === 'object' && !oku('hazir', null)) yaz('hazir', o.hazir); try { if (o.ev && !localStorage.getItem('ev')) A.ev(o.ev); } catch {} continue; }
         const q = o.p; if (!q?.id) { bozuk++; continue; }
         if (q.g) { const el = { cap: q.cap || '', c: q.c, r: q.r, d: q.d, rn: q.rn, dn: q.dn, ...(q.hid ? { hid: 1 } : {}) }, e = an.get(anahtar(q)); if (e) { await Store.update(e, el); not++; } else { bek[anahtar(q)] = el; not++; } continue; }
         if (ids.has(q.id)) { var_++; continue; } if (!o.f || !o.k) { bozuk++; continue; }
@@ -393,18 +424,18 @@ const Seyahat = (() => {
     out.push(h2("Where are you going?"), p("Choose a country for emergency numbers, money, sockets, weather, sights and your plan."), secici(Geo.countries.filter(x => B[x.c]).map(x => ({ id: x.c, n: x.n, e: x.e, a: x.a })), x => nav('rehber', x.id)));
     return ["Travel", out];
   }
-  const EKRAN = { seyahat: ana, yakin: yakinimda, gez, konus, internet, varis, dikkat, otelim, nakit, ayar, rehber, plan, yedek, para: () => ["Convert money", [cevirici()]], ...Turum.ekran };
+  const EKRAN = { seyahat: ana, yakin: yakinimda, gez, konus, internet, varis, dikkat, hazir, otelim, nakit, ayar, rehber, plan, yedek, para: () => ["Convert money", [cevirici()]], ...Turum.ekran };
   return {
     konum,
     varMi: k => Object.hasOwn(EKRAN, k),
-    ulke: (k, a) => ({ rehber: a, internet: a, varis: a, dikkat: a, otelim: a, nakit: a, gez: a, konus: a, plan: planlar().find(x => x.id === a)?.c, tur: Turum.ulke(a) })[k],
+    ulke: (k, a) => ({ rehber: a, internet: a, varis: a, dikkat: a, hazir: a, otelim: a, nakit: a, gez: a, konus: a, plan: planlar().find(x => x.id === a)?.c, tur: Turum.ulke(a) })[k],
     async kur(a) { A = a; Turum.kur({ cev, birim, kisa, el, nav, p, h2, btn, dis, oku, yaz, sakli, kurlar, say, sayi, tarih, konum, yol, harita, ad, planlar, planDegis: degis, side: () => A.side(), bilgi: c => B[c], ulkeler: () => Geo.countries.filter(x => B[x.c]).sort((a, b) => a.n.localeCompare(b.n, DIL)) }); B = await fetch('bilgi.json').then(r => r.json()); },
     ciz(k, ...a) {
       const [t, out] = EKRAN[k](...a); document.getElementById('title').textContent = t; const c = this.ulke(k, a[0]), M = c && Geo.by[c];
       document.getElementById('crumbs').replaceChildren(...[["World", []], ["Travel", ['seyahat']], M && k !== 'tur' && [M.n, ['rehber', c]], k === 'gez' && M && a[1] && ["Places", ['gez', c]], (k === 'tur' || k === 'turyeni') && ["My tours", ['turlar']]].filter(Boolean).map(([t, h]) => btn(t, () => nav(...h), '')));
       document.getElementById('body').replaceChildren(...out);
     },
-    geri(k, a) { const c = this.ulke(k, a[0]); return k === 'seyahat' ? [] : k === 'gez' && a[1] ? ['gez', c, a[2] ? a[1] : null] : /^(gez|konus|internet|varis|dikkat|otelim|nakit)$/.test(k) && Geo.by[c] ? ['rehber', c] : k === 'yakin' && a[0] ? ['yakin'] : k === 'tur' || k === 'turyeni' ? ['turlar'] : ['seyahat']; },
+    geri(k, a) { const c = this.ulke(k, a[0]); return k === 'seyahat' ? [] : k === 'gez' && a[1] ? ['gez', c, a[2] ? a[1] : null] : /^(gez|konus|internet|varis|dikkat|hazir|otelim|nakit)$/.test(k) && Geo.by[c] ? ['rehber', c] : k === 'yakin' && a[0] ? ['yakin'] : k === 'tur' || k === 'turyeni' ? ['turlar'] : ['seyahat']; },
     // Yeni telefonda galeri taranırken yedekteki not ve yer bilgisini fotoğrafa bağla
     bekleyen(l) { const b = oku('bekle', null); if (!b || !Object.keys(b).length) return l; let n = 0; const o = l.map(q => { const k = anahtar(q), e = b[k]; if (!e) return q; delete b[k]; n++; return { ...q, ...e }; }); if (n) yaz('bekle', b); return o; }
   };
