@@ -530,7 +530,12 @@ const Seyahat = (() => {
     kapaklar(one).then(o => [...kay.children].forEach((b, i) => { const s = o[one[i]]?.[0]; if (!s) return; const im = el('img', { alt: '', onload: () => b.classList.add('foto'), onerror: () => im.remove() }); im.src = s.replace('/960px-', '/330px-'); b.prepend(im); }));
     out.push(h2('Nereye gidiyorsun?'), L, kay, hepsi);
     out.push(h2('Her an lazım'), kare([['📍', 'Yakınımda', 'yakin'], ['💱', 'Para çevir', 'para'], ['💬', 'Konuşma', 'konus'], ['🎫', 'Turlarım', 'turlar']]));
-    out.push(h2('Araçlar'), kare([...Secim.KARE(), ...Ek.KARE(), ...Arac.KARE()]));
+    // Araçlar gezinin anına göre öbeklenir; gezideysen yoldayken lazım olanlar öne geçer
+    const hep = Object.fromEntries([...Secim.KARE(), ...Ek.KARE(), ...Arac.KARE()].map(x => [x[2], x]));
+    const obek = (t, l) => [h2(t), el('ul', { className: 'obek' }, ...l.map(([k, a]) => el('li', {}, el('button', { onclick: () => nav(k) }, Ikon(hep[k][0]), el('span', {}, el('b', { textContent: hep[k][1] }), el('small', { textContent: a }))))))];
+    const once = obek('Yola çıkmadan', [['kars', 'İki ülkeyi yan yana gör'], ['bavul', 'Havaya ve güne göre hazırlanır'], ['belge', 'Bilet, pasaport, rezervasyon'], ['cevrimdisi', 'Haritayı telefona indir']]);
+    const yolda = obek('Yoldayken', [['bolus', 'Kim kime ne kadar borçlu?'], ['yerim', 'Park yerini kaydet, geri dön'], ['gunes', 'Işık ne zaman güzel?'], ['namaz', 'Vakitler ve kıble yönü'], ['saat', 'Aramadan önce saate bak'], ['cevir', 'Mil, ayakkabı, derece']]);
+    out.push(...(sira?.a && sira.a <= bugun() ? [...yolda, ...once] : [...once, ...yolda]), ...obek('Dönünce', [['karne', 'Gezdiğin ülkeleri say']]));
     if (l.length) out.push(h2('Planlarım'), el('ul', { className: 'list' }, ...l.map(x => el('li', {}, el('button', { onclick: () => nav('plan', x.id) }, el('span', { textContent: x.ad }), el('em', { textContent: x.a ? tarih(x.a + 'T12:00') : 'tarihsiz' }))))));
     out.push(h2('Ayarlar'), el('ul', { className: 'list' }, ...[['💾', 'Yedekle', 'yedek'], ['🌐', DIL === 'tr' ? 'Dil, görünüm · English' : 'Language, appearance · T\u00fcrk' + '\u00e7e', 'ayar']].map(([e, t, k]) => el('li', {}, el('button', { onclick: () => nav(k) }, Ikon(e), el('span', { textContent: t }))))));
     return ['Seyahat', out];
