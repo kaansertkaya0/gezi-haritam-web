@@ -198,5 +198,27 @@ const Secim = (() => {
     out.push(Y.btn('🚗 ' + L('Arabamı nereye park ettim?', 'Where did I park?'), () => Y.nav('yerim')), s.g ? el('p', { className: 'dip' }, L('Kaynak: ', 'Source: '), el('a', { href: `https://www.gov.uk/foreign-travel-advice/${s.g}/safety-and-security`, target: '_blank', rel: 'noopener', textContent: 'GOV.UK' }), L(`. ${Y.tarih(SurusVeri.t + 'T12:00')} 2026 tarihinde bakıldı.`, `. Checked on ${Y.tarih(SurusVeri.t + 'T12:00')} 2026.`)) : '');
     return [L(`${Y.ad(c)}: araba kullanmak`, `${Y.ad(c)}: driving`), out];
   }
-  return { kur: y => { Y = y; }, ekran: { iklim, deniz, bugunne, sehirden, tutar, kars, saglik, surus }, aylar, bugunSec, sureler, denizAl, KARE: () => [['✨', L('Bugün ne yapsam?', 'What to do today'), 'bugunne'], ['🚆', L('Şehirden şehre', 'City to city'), 'sehirden'], ['🌊', L('Deniz ve güneş', 'Sea and sun'), 'deniz'], ['🔀', L('Ülke karşılaştır', 'Compare countries'), 'kars']] };
+  // ---- Şehir kartı alınır mı? (kart-veri.js) ----
+  function kart(c) {
+    const l = KartVeri.filter(x => x.c === c); let x = l[0], f = x?.f[0], r;
+    if (!x) return [L(`${Y.ad(c)}: şehir kartı`, `${Y.ad(c)}: city card`), [p(L(`${Y.ad(c)} için araştırılmış bir kart yok. Turizm ofisine sor.`, `No card researched for ${Y.ad(c)}. Ask at the tourist office.`))]];
+    const kutu = el('div'), sure = f => typeof f[0] === 'number' ? L(`${f[0]} saat`, `${f[0]} hours`) : iki(f[0]), pb = Y.yurt() && Y.bilgi(Y.yurt()).p[0], d = { b: 0, u: 0 };
+    const ciz = () => {
+      const k = Y.kisa(x.pb), so = p('', 'uyar'), ev = el('i'), ks = () => { ev.textContent = r && pb && pb !== x.pb && Y.cev(1, x.pb, pb, r) ? L('Yaklaşık ', 'About ') + Y.say(Y.cev(f[1], x.pb, pb, r), Y.kisa(pb)) : ''; }; so.setAttribute('role', 'status');
+      const hes = () => { const t = d.b + (x.u ? d.u * f[2] : 0), n = t - f[1]; so.textContent = !t ? '' : n > 0 ? L(`Al: kart sana ${Y.say(n, k)} kazandırır.`, `Buy it: the card saves you ${Y.say(n, k)}.`) : n < 0 ? L(`Alma: tek tek bilet ${Y.say(-n, k)} daha ucuz.`, `Skip it: separate tickets are ${Y.say(-n, k)} cheaper.`) : L('İkisi aynı tutuyor.', 'Both cost the same.'); };
+      const gir = (a, t) => el('label', { textContent: t }, el('input', { className: 'field', inputMode: 'decimal', placeholder: '0', value: d[a] || '', oninput: e => { d[a] = Math.max(0, Y.sayi(e.target.value) || 0); hes(); } }));
+      kutu.replaceChildren(el('div', { className: 'hava toplam' }, el('small', { textContent: `${iki(x.s)}, ${sure(f)}` }), el('b', { className: 'buyuk', textContent: Y.say(f[1], k) }), ev, p(iki(x.n))),
+        p(x.u ? L('Toplu taşıma dahil.', 'Public transport is included.') : L('Toplu taşımanın dahil olup olmadığı kaynakta açık değil, almadan önce sor.', 'The source is not clear about public transport. Ask before you buy.')),
+        ...(x.f.length > 1 ? [el('label', { textContent: L('Süre', 'Duration') }, el('select', { className: 'field', onchange: e => { f = x.f[e.target.value]; ciz(); } }, ...x.f.map((g, i) => el('option', { value: i, textContent: `${sure(g)}, ${Y.say(g[1], k)}`, selected: g === f }))))] : []),
+        h2(L('Bana kazandırır mı?', 'Will it save me money?')), p(L('Tek kişi için, kart olmasa ödeyeceğin tutarı yaz.', 'For one person, enter what you would pay without the card.')),
+        gir('b', x.i ? L(`İndirimlerden kazanacağın toplam (${k})`, `Total you would save from discounts (${k})`) : L(`Ücretsiz gireceğin yerlerin bilet toplamı (${k})`, `Total ticket price of the places you enter free (${k})`)), x.u ? gir('u', L(`Bir günlük ulaşım biletin (${k})`, `Your transport ticket for one day (${k})`)) : '', so,
+        el('div', { className: 'two' }, Y.dis(L('Kartın sayfası', 'Card page'), x.k[1])),
+        el('p', { className: 'dip' }, L('Kaynak: ', 'Source: '), el('a', { href: x.k[1], target: '_blank', rel: 'noopener', textContent: x.k[0] }), L('. Bakıldı: 27.12.2026. Fiyat değişmiş olabilir.', '. Checked 27 December 2026. The price may have changed.')));
+      hes(); ks(); if (!r) Y.kurlar().then(({ v }) => { r = v.r; ks(); }, () => {});
+    };
+    ciz();
+    return [L(`${Y.ad(c)}: şehir kartı`, `${Y.ad(c)}: city card`), [p(L('Müze ve ulaşımı bir arada satan kartlar. Az yer gezeceksen tek tek bilet daha ucuz olabilir.', 'Cards that bundle museums and transport. If you will visit only a few places, separate tickets may be cheaper.')), ...(l.length > 1 ? [el('label', { textContent: L('Hangi kart?', 'Which card?') }, el('select', { className: 'field', onchange: e => { x = l[e.target.value]; f = x.f[0]; d.b = d.u = 0; ciz(); } }, ...l.map((y, i) => el('option', { value: i, textContent: `${y.ad} (${iki(y.s)})` }))))] : []), kutu]];
+  }
+
+  return { kur: y => { Y = y; }, ekran: { iklim, deniz, bugunne, sehirden, tutar, kars, saglik, surus, kart }, aylar, bugunSec, sureler, denizAl, KARE: () => [['✨', L('Bugün ne yapsam?', 'What to do today'), 'bugunne'], ['🚆', L('Şehirden şehre', 'City to city'), 'sehirden'], ['🌊', L('Deniz ve güneş', 'Sea and sun'), 'deniz'], ['🔀', L('Ülke karşılaştır', 'Compare countries'), 'kars']] };
 })();
