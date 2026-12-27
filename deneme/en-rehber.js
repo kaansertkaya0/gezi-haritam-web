@@ -430,7 +430,7 @@ const Seyahat = (() => {
     const kare = (b, l) => bol.push([b, el('div', { className: 'kare' }, ...l.filter(Boolean).map(([e, t, k, f]) => el('button', { onclick: f || (() => nav(k, c)) }, Ikon(e), t)))]);
     kare("While you are there", [['🏛️', "Sights", 'gez'], ['📍', "Near me", '', () => nav('yakin')], ['💬', "Phrases", 'konus'], ['🍽️', "Food card", 'yemek'], ['🛡️', "Avoid rip-offs", 'dikkat'], ['⚖️', "Rules", 'kural'], ['🆘', "I need help", 'dert'], ['👪', "Kids, seniors, access", 'kimle']]);
     kare("When you arrive", [['✈️', "Airport to city", 'varis'], ['📶', "Internet", 'internet'], ['🏧', "Cash and ATMs", 'nakit'], ['🛏️', "My hotel", 'otelim']]);
-    kare("Before the trip", [!tr && ['🧳', "Before you go", 'hazir'], ['💉', "Health and vaccines", 'saglik'], ['🌤️', "When to go", 'iklim'], c !== yurt() && ['💰', "What will it cost?", 'tutar'], ['🔀', "Compare", 'kars'], ['👕', "Packing list", 'bavul'], ['📆', "Public holidays", 'tatil'], ['🚗', "Driving", 'surus']]);
+    kare("Before the trip", [!tr && ['🧳', "Before you go", 'hazir'], ['💉', "Health and vaccines", 'saglik'], ['🌤️', "When to go", 'iklim'], c !== yurt() && ['💰', "What will it cost?", 'tutar'], ['🔀', "Compare", 'kars'], ['👕', "Packing list", 'bavul'], ['📆', "Holidays and Sundays", 'tatil'], ['🚗', "Driving", 'surus']]);
     kare("Going home", [['🛍️', "Tax refund", 'vergi'], (yurt() === 'TR' || c === 'TR') && ['🛃', c === 'TR' ? "Allowances" : "Back to Türkiye", 'donus'], ['📷', mine ? mine + " photos" : "My photos", '', () => nav(c)]]);
     bol.sort((x, y) => (y[0] === asama) - (x[0] === asama)).forEach(([b, k], i) => out.push(Object.assign(h2(b), { id: 'bol' + i }), k));
     // Uzun sayfada bölümlere atlama düğmeleri

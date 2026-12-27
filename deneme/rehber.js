@@ -430,7 +430,7 @@ const Seyahat = (() => {
     const kare = (b, l) => bol.push([b, el('div', { className: 'kare' }, ...l.filter(Boolean).map(([e, t, k, f]) => el('button', { onclick: f || (() => nav(k, c)) }, Ikon(e), t)))]);
     kare('Gezerken', [['🏛️', 'Gezilecek yerler', 'gez'], ['📍', 'Yakınımda', '', () => nav('yakin')], ['💬', 'Konuşma', 'konus'], ['🍽️', 'Yemek kartı', 'yemek'], ['🛡️', 'Kandırılma', 'dikkat'], ['⚖️', 'Kurallar', 'kural'], ['🆘', 'Başım dertte', 'dert'], ['👪', 'Çocuk, yaşlı, engelli', 'kimle']]);
     kare('Varınca', [['✈️', 'Havalimanından şehre', 'varis'], ['📶', 'İnternet', 'internet'], ['🏧', 'Nakit ve ATM', 'nakit'], ['🛏️', 'Otelim', 'otelim']]);
-    kare('Gitmeden', [!tr && ['🧳', 'Yola çıkmadan', 'hazir'], ['💉', 'Sağlık ve aşı', 'saglik'], ['🌤️', 'Ne zaman gidilir?', 'iklim'], c !== yurt() && ['💰', 'Ne kadar tutar?', 'tutar'], ['🔀', 'Karşılaştır', 'kars'], ['👕', 'Bavul listesi', 'bavul'], ['📆', 'Resmî tatiller', 'tatil'], ['🚗', 'Araba kullanmak', 'surus']]);
+    kare('Gitmeden', [!tr && ['🧳', 'Yola çıkmadan', 'hazir'], ['💉', 'Sağlık ve aşı', 'saglik'], ['🌤️', 'Ne zaman gidilir?', 'iklim'], c !== yurt() && ['💰', 'Ne kadar tutar?', 'tutar'], ['🔀', 'Karşılaştır', 'kars'], ['👕', 'Bavul listesi', 'bavul'], ['📆', 'Tatil ve pazar günleri', 'tatil'], ['🚗', 'Araba kullanmak', 'surus']]);
     kare('Dönerken', [['🛍️', 'Vergi iadesi', 'vergi'], (yurt() === 'TR' || c === 'TR') && ['🛃', c === 'TR' ? 'Getirme sınırı' : 'Türkiye\'ye dönüş', 'donus'], ['📷', mine ? mine + ' fotoğrafım' : 'Fotoğraflarım', '', () => nav(c)]]);
     bol.sort((x, y) => (y[0] === asama) - (x[0] === asama)).forEach(([b, k], i) => out.push(Object.assign(h2(b), { id: 'bol' + i }), k));
     // Uzun sayfada bölümlere atlama düğmeleri
