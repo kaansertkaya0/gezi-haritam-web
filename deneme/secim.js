@@ -376,5 +376,25 @@ const Secim = (() => {
     return [L('Yüksek yerler', 'High places'), [kutu, h2(L('Başka bir yer', 'Another place')), ...sehirAra(null, ciz)]];
   }
 
-  return { kur: y => { Y = y; }, ekran: { iklim, deniz, bugunne, sehirden, tutar, kars, saglik, surus, kart, senlik, bagaj, lezzet, alacak, bedava, alistir, yuksek }, cikis, bedavaGun, bedavaVar, servis, sigar, watt, senlikDenk, senlikGun, aylar, bugunSec, sureler, denizAl, KARE: () => [['🎟️', L('Ücretsiz müze günleri', 'Free museum days'), 'bedava'], ['🎁', L('Ne alınır?', 'What to buy'), 'alacak'], ['🧳', L('Uçakta ne taşırım?', 'What can I take on board?'), 'bagaj'], ['🎉', L('Şenlikler', 'Festivals'), 'senlik'], ['✨', L('Bugün ne yapsam?', 'What to do today'), 'bugunne'], ['🚆', L('Şehirden şehre', 'City to city'), 'sehirden'], ['🌊', L('Deniz ve güneş', 'Sea and sun'), 'deniz'], ['🔀', L('Ülke karşılaştır', 'Compare countries'), 'kars']] };
+  // ---- Önceden bilet (onbilet-veri.js): gezinin gününe göre satışın açıldığı gün ----
+  // z: ziyaret günü. Kaynak süre vermiyorsa boş
+  function satisGun(e, z) {
+    const t = Date.parse(z + 'T12:00Z'), G = 864e5; if (e.g) return ISO(t - e.g * G);
+    if (e.oz === 'sali6') { let s = t - 42 * G; while (new Date(s).getUTCDay() !== 2) s -= G; return ISO(s); }
+    if (e.oz === 'ay10') { const d = new Date(t); return ISO(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 10, 12)); } return '';
+  }
+  const onbiletVar = c => OnBiletVeri.some(e => e.c === c);
+  function onbilet(c) {
+    const b = Y.bugun(), l = OnBiletVeri.filter(e => !c || e.c === c), bas = c ? L(`${Y.ad(c)}: önceden bilet`, `${Y.ad(c)}: book ahead`) : L('Önceden bilet al', 'Book ahead'), gun = d => new Date(d + 'T12:00').toLocaleDateString(YEREL, { day: 'numeric', month: 'long', weekday: 'long' });
+    if (!l.length) return [bas, [p(L(`${Y.ad(c)} için kaynaklı bilgi bulamadık.`, `We found no sourced information for ${Y.ad(c)}.`)), Y.btn('🎫 ' + L('Bütün ülkelere bak', 'See all countries'), () => Y.nav('onbilet'))]];
+    const satir = e => {
+      const x = Y.planlar().find(y => y.c === e.c && y.a && (y.z || y.a) >= b), t = iki(e.ad), acilis = x && satisGun(e, x.a), once = e.g ? L(`Satış ${e.ya ? 'yaklaşık ' : ''}${e.g} gün önce açılır`, `On sale ${e.ya ? 'about ' : ''}${e.g} days ahead`) : e.oz === 'sali6' ? L('Her salı, altı hafta sonrası açılır', 'Every Tuesday for six weeks later') : e.oz === 'ay10' ? L('Her ayın 10\'unda ertesi ay açılır', 'On the 10th of each month for the next month') : '';
+      const durum = !acilis ? '' : acilis > b ? L(`Gezin için ${gun(acilis)} açılıyor`, `Opens for your trip on ${gun(acilis)}`) + (e.sa ? `, ${e.sa}` : '') : L('Gezinin günü için satış açık olmalı, bekleme', 'Sales should be open for your dates, so do not wait');
+      const ics = acilis > b ? el('button', { className: 'mini', textContent: L('Takvime ekle', 'Add to calendar'), onclick: () => Ek.hatirlat(`${t}: ${L('bilet satışı açılıyor', 'tickets go on sale')}`, acilis, e.b) }) : '';
+      return el('li', { className: 'senlik bedava' }, el('div', {}, el('b', { textContent: t }), el('i', { textContent: iki(e.y) + (c ? '' : ', ' + Y.ad(e.c)) }), durum || once ? el('strong', { textContent: [durum, once].filter(Boolean).join('\n') }) : '', el('i', { textContent: iki(e.n) }), el('span', { className: 'alt' }, el('a', { className: 'mini', href: e.b, target: '_blank', rel: 'noopener', textContent: L('Resmî sayfa', 'Official page') }), ics, e.k ? el('a', { href: e.k, target: '_blank', rel: 'noopener', textContent: L('Kaynak', 'Source') }) : '')));
+    };
+    return [bas, [p(L('Bu yerlerin bileti erken biter. Resmî sayfadan al, aracılar daha pahalıya satar.', 'Tickets for these places sell out early. Use the official page; resellers charge more.')), el('ul', { className: 'senlikler' }, ...l.map(satir)), p(L('Satış günü, gezinin ilk gününe göre hesaplanır. Bakıldı: 27.12.2026. Kural değişmiş olabilir, resmî sayfadan doğrula.', 'The sale date is worked out from the first day of your trip. Checked 27 December 2026. Rules can change, so confirm on the official page.'), 'uyar')]];
+  }
+
+  return { kur: y => { Y = y; }, ekran: { iklim, deniz, bugunne, sehirden, tutar, kars, saglik, surus, kart, senlik, bagaj, lezzet, alacak, bedava, alistir, yuksek, onbilet }, satisGun, onbiletVar, cikis, bedavaGun, bedavaVar, servis, sigar, watt, senlikDenk, senlikGun, aylar, bugunSec, sureler, denizAl, KARE: () => [['🎫', L('Önceden bilet al', 'Book ahead'), 'onbilet'], ['🎟️', L('Ücretsiz müze günleri', 'Free museum days'), 'bedava'], ['🎁', L('Ne alınır?', 'What to buy'), 'alacak'], ['🧳', L('Uçakta ne taşırım?', 'What can I take on board?'), 'bagaj'], ['🎉', L('Şenlikler', 'Festivals'), 'senlik'], ['✨', L('Bugün ne yapsam?', 'What to do today'), 'bugunne'], ['🚆', L('Şehirden şehre', 'City to city'), 'sehirden'], ['🌊', L('Deniz ve güneş', 'Sea and sun'), 'deniz'], ['🔀', L('Ülke karşılaştır', 'Compare countries'), 'kars']] };
 })();
