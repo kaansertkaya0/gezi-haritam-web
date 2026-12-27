@@ -167,5 +167,89 @@ const Havalimani = { bakildi: '2026-12-27', l: {
       ['🚕', 'Taksi|Taxi', 'Kuta', [150000, 200000], [10, 15], ['Yaklaşık fiyat. Ödemeden önce gişede kesin tutarı sor.', 'Approximate. Ask for the exact fare at the counter before you pay.']],
       ['🚕', 'Taksi|Taxi', 'Seminyak', [200000, 300000], [15, 25]],
       ['🚕', 'Taksi|Taxi', 'Ubud', [450000, 650000], [60, 90]]],
-      k: [['Wego', 'https://blog.wego.com/bali-airport-transfer/']] }]
+      k: [['Wego', 'https://blog.wego.com/bali-airport-transfer/']] }],
+  MA: [{ a: ['Kazablanka (CMN)', 'Casablanca (CMN)'], p: 'MAD', y: [
+      ['🚆', 'Tren|Train', 'Casa Voyageurs, Casa Port', [45, 60], [30, 45]],
+      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', [300, 400], [40, 40], ['Fiyatı binmeden konuş.', 'Agree the fare before you get in.']]],
+      k: [['The Traveler', 'https://www.thetraveler.org/casablanca-airport-to-city-center-best-transfers-2026/']] }, { a: ['Marakeş (RAK)', 'Marrakech (RAK)'], p: 'MAD', y: [
+      ['🚌', '19', 'Jemaa el-Fna', [30, 30], [25, 40], ['Aynı gün gidiş dönüş yaklaşık 50 dirhem.', 'Same-day return about 50 dirhams.']],
+      ['🚕', 'Taksi|Taxi', 'Jemaa el-Fna', [150, 150], [15, 30], ['3 kişiye kadar. İlk başta 250-300 isteyebilirler, pazarlık et.', 'For up to three people. They may first ask 250-300, so bargain.']]],
+      k: [['The Traveler', 'https://www.thetraveler.org/marrakech-airport-to-jemaa-el-fnaa-taxi-bus-19-transfers/']] }],
+  TN: [{ a: ['Tunus Kartaca (TUN)', 'Tunis Carthage (TUN)'], p: 'TND', y: [
+      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', null, null, ['Taksimetreyle 5 dinar kadar tutan yola 40 dinar isteyen var. Taksimetreyi açtırmadan binme.', 'A ride worth about 5 dinars on the meter can be quoted at 40. Do not get in unless the meter is on.']]],
+      k: [['Business News', 'https://businessnews.com.tn/2026/02/09/taxis-et-applications-de-transport-a-laeroport-de-tunis-carthage-larbitraire-tarifaire-comme-mode-de-fonctionnement/1387416/']] }],
+  QA: [{ a: ['Doha Hamad (DOH)', 'Doha Hamad (DOH)'], p: 'QAR', y: [
+      ['🚇', 'Metro', 'Msheireb', [2, 2], null, ['Günlük en çok 6 riyal. Gece çalışmaz.', '6 riyals at most per day. Not at night.']],
+      ['🚕', 'Taksi|Taxi', 'Souq Waqif', [40, 55], null, ['Açılış 25 riyal.', 'Starts at 25 riyals.']],
+      ['🚕', 'Taksi|Taxi', 'West Bay', [50, 70], null]],
+      k: [['Qatar Living', 'https://www.qatarliving.com/en/article/airport-transport-qatar-hamad-airport']] }],
+  CY: [{ a: ['Larnaka (LCA)', 'Larnaca (LCA)'], p: 'EUR', y: [
+      ['🚌', 'Otobüs|Bus', 'Larnaka merkez|Larnaca centre', [2.7, 2.7], [15, 20], ['Nakit. 21.00-04.00 arasında 4,70 avro.', 'Cash. 4.70 euros from 21:00 to 04:00.']],
+      ['🚌', 'Kapnos', 'Lefkoşa|Nicosia', [9, 10], [40, 50]],
+      ['🚌', 'Kapnos', 'Ayia Napa', [13, 13], [45, 55]],
+      ['🚌', 'Airport Express', 'Limasol|Limassol', [10, 10], [50, 75]],
+      ['🚕', 'Taksi|Taxi', 'Larnaka merkez|Larnaca centre', [15, 25], [10, 15]],
+      ['🚕', 'Taksi|Taxi', 'Lefkoşa|Nicosia', [55, 75], null]],
+      k: [['Cyprus Mail', 'https://cyprus-mail.com/2026/09/04/larnaca-airport-lca-the-complete-guide-for-arrivals-transfers-and-parking']] }],
+  MT: [{ a: ['Malta (MLA)', 'Malta (MLA)'], p: 'EUR', y: [
+      ['🚌', 'TD4', 'Valletta', [3, 3], null, ['Yarım saatte bir.', 'Every 30 minutes.']],
+      ['🚕', 'Taksi|Taxi', 'Valletta', [17, 17], [11, 20], ['Sabit fiyat. Küçük bir havalimanı ücreti eklenir.', 'Fixed fare, plus a small airport fee.']]],
+      k: [['hemenhesap', 'https://www.hemenhesap.com/en/malta-airport-to-valletta']] }],
+  PL: [{ a: ['Varşova Chopin (WAW)', 'Warsaw Chopin (WAW)'], p: 'PLN', y: [
+      ['🚆', 'SKM S2, S3', 'Merkez|Centre', [4.4, 4.4], [20, 20], ['Şehir içi bilet geçer, okutmayı unutma.', 'A normal city ticket works; validate it.']],
+      ['🚌', '175', 'Merkez|Centre', [4.4, 4.4], [35, 45]],
+      ['🚕', 'Bolt, Uber, Free Now', 'Merkez|Centre', [40, 70], [20, 30]],
+      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', [60, 90], [20, 30], ['Yalnız resmî duraktan bin, korsan üç dört kat ister.', 'Use only the official rank; unlicensed drivers ask three or four times more.']]],
+      k: [['AirConnect', 'https://airconnect.live/en/airports/warsaw-airport-transport-guide'], ['In Your Pocket', 'https://inyourpocket.com/poland/warsaw/venues/warsaw-chopin-airport']] }],
+  RO: [{ a: ['Bükreş Otopeni (OTP)', 'Bucharest Otopeni (OTP)'], p: 'RON', y: [
+      ['🚌', '100', 'Piața Unirii', [3, 3], [60, 60], ['24 saat. Temassız kartla bir kez okut.', '24 hours. Tap a contactless card once.']],
+      ['🚆', 'Tren|Train', 'Gara de Nord', [10, 10], [20, 25], ['Yaklaşık 40 dakikada bir. Binmeden al, trende iki katı.', 'About every 40 minutes. Buy before boarding; it costs double on the train.']],
+      ['🚕', 'Taksi|Taxi', 'Eski şehir|Old Town', null, [20, 20], ['Kilometresi 2,29-3,50 ley, yol 20 km. İçerideki ekrandan ya da uygulamadan çağır.', '2.29-3.50 lei per km, about 20 km. Order from the terminal screens or an app.']]],
+      k: [['In Your Pocket', 'https://www.inyourpocket.com/romania/bucharest/articles/getting-around-bucharest-airport-trains-and-metro']] }],
+  SE: [{ a: ['Stockholm Arlanda (ARN)', 'Stockholm Arlanda (ARN)'], p: 'SEK', y: [
+      ['🚌', 'Flygbussarna', 'Merkez|Centre', [129, 129], [40, 50]],
+      ['🚆', 'Pendeltåg 41', 'T-Centralen', [200, 200], [38, 43]],
+      ['🚆', 'Arlanda Express', 'T-Centralen', [340, 340], [18, 18]],
+      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', [600, 800], [35, 50], ['Fiyatı binmeden sor.', 'Ask the price before you get in.']]],
+      k: [['Stockholm Spirit', 'https://www.stockholm-spirit.com/guides/arlanda-airport-to-city-options/']] }],
+  NO: [{ a: ['Oslo Gardermoen (OSL)', 'Oslo Gardermoen (OSL)'], p: 'NOK', y: [
+      ['🚆', 'Vy', 'Oslo S', null, [23, 23], ['Flytoget yerine normal tren. Fiyatı Vy uygulamasında.', 'The regular train. See the Vy app for the price.']],
+      ['🚆', 'Flytoget', 'Oslo S', [276, 276], [19, 20]],
+      ['🚌', 'Flybussen', 'Bussterminal', null, [40, 60]],
+      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', [700, 900], [35, 50]]],
+      k: [['Visit Oslo', 'https://www.visitoslo.com/transport/transport-airport/oslo-gardermoen', 1], ['Oslo Spirit', 'https://www.oslo-spirit.com/guides/oslo-airport-to-city/']] }],
+  DK: [{ a: ['Kopenhag (CPH)', 'Copenhagen (CPH)'], p: 'DKK', y: [
+      ['🚇', 'Metro M2', 'Nørreport', [30, 30], [15, 15]],
+      ['🚆', 'Tren|Train', 'København H', [30, 30], [15, 15]],
+      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', [250, 400], null]],
+      k: [['Visit Copenhagen', 'https://www.visitcopenhagen.com/copenhagen/planning/transportation/copenhagen-airport-to-city-center-all-your-options', 1]] }],
+  VN: [{ a: ['Hanoi (HAN)', 'Hanoi (HAN)'], p: 'VND', y: [
+      ['🚌', '86', 'Merkez|Centre', [45000, 45000], [45, 60]],
+      ['🚕', 'Grab', 'Merkez|Centre', [300000, 450000], [40, 60], ['Geçiş ve havalimanı ücreti eklenir.', 'Tolls and airport fees are added.']],
+      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', [350000, 500000], [40, 60], ['Resmî duraktan bin, taksimetreyi açtır.', 'Use the official rank and insist on the meter.']]],
+      k: [['Vietnamtourism.com', 'https://www.vietnamtourism.com/en/noi-bai-airport-taxi-fares-grab-and-private-cars']] }, { a: ['Ho Chi Minh (SGN)', 'Ho Chi Minh City (SGN)'], p: 'VND', y: [
+      ['🚌', '109', 'Ben Thanh', [15000, 20000], [45, 60], ['Muavine nakit, küçük banknotla.', 'Pay the conductor in small notes.']],
+      ['🚕', 'Grab', '1. Bölge|District 1', [150000, 250000], [25, 45]],
+      ['🚕', 'Vinasun, Mai Linh', '1. Bölge|District 1', [170000, 280000], [25, 45], ['Taksimetre 11.000-12.000 dongla açılır, daha fazlaysa in.', 'The meter starts at 11,000-12,000 dong; if it shows more, get out.']]],
+      k: [['Vietnamtourism.com', 'https://www.vietnamtourism.com/en/tan-son-nhat-airport-to-district-1-taxi-grab-bus-109-and-real-prices']] }],
+  MY: [{ a: ['Kuala Lumpur (KUL)', 'Kuala Lumpur (KUL)'], p: 'MYR', y: [
+      ['🚌', 'Skybus', 'KL Sentral', [13, 13], [75, 75]],
+      ['🚆', 'KLIA Ekspres', 'KL Sentral', [55, 55], [28, 28], ['2027 başında zam geliyor.', 'The fare goes up in early 2027.'], ["2027-01-01", 65]],
+      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', [75, 102], [45, 75], ['Gişeden kuponla, sabit fiyat.', 'Fixed price with a coupon from the counter.']],
+      ['🚕', 'Grab', 'Merkez|Centre', [80, 130], null]],
+      k: [['Wego', 'https://blog.wego.com/klia-to-kuala-lumpur-city/'], ['SoyaCincau', 'https://soyacincau.com/2026/10/01/klia-ekspres-and-transit-adult-fares-to-hit-rm65-starting-1st-january-2027/']] }],
+  IN: [{ a: ['Delhi (DEL)', 'Delhi (DEL)'], p: 'INR', y: [
+      ['🚇', 'Airport Express', 'New Delhi', [60, 80], [20, 22], ['3 numaralı terminalden.', 'From Terminal 3.']],
+      ['🚕', 'Taksi|Taxi', 'New Delhi', [500, 900], [30, 60], ['Uber ya da Ola fiyatı baştan gösterir.', 'Uber and Ola show the price first.']]],
+      k: [['The Traveler', 'https://www.thetraveler.org/delhi-airport-metro-guide-airport-express-line-explained/'], ['GOV.UK', 'https://www.gov.uk/foreign-travel-advice/india/safety-and-security']] }],
+  CN: [{ a: ['Pekin (PEK)', 'Beijing Capital (PEK)'], p: 'CNY', y: [
+      ['🚇', 'Airport Express', 'Dongzhimen', [25, 25], [25, 30]],
+      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', [100, 140], [45, 60]]],
+      k: [['Wego', 'https://blog.wego.com/beijing-airport-transfer/']] }, { a: ['Pekin Daxing (PKX)', 'Beijing Daxing (PKX)'], p: 'CNY', y: [
+      ['🚇', 'Daxing Express', 'Caoqiao', [35, 35], [19, 22]],
+      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', [220, 220], [60, 90]]],
+      k: [['Wego', 'https://blog.wego.com/beijing-airport-transfer/']] }, { a: ['Şanghay Pudong (PVG)', 'Shanghai Pudong (PVG)'], p: 'CNY', y: [
+      ['🚇', 'Metro 2', 'People\'s Square', [7, 7], [60, 60]],
+      ['🚕', 'Taksi|Taxi', 'People\'s Square', [180, 180], [50, 50]]],
+      k: [['Shanghai.gov.cn', 'https://english.shanghai.gov.cn/en-Transportation/20231214/649e06ea38f74aaeb573fa2debbe97d3.html', 1]] }]
 } };
