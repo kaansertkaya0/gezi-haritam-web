@@ -204,7 +204,7 @@ const grid = (ps, max = 60) => { const b = el('div', { className: 'grid' }, ...p
 const sade = s => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ø/g, 'o').replace(/ł/g, 'l').replace(/[đð]/g, 'd').replace(/ß/g, 'ss').replace(/æ/g, 'ae').replace(/ə/g, 'e').replace(/[’‘ʻʼ`]/g, "'").normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function rows(fs, n, K) {
   const ul = el('ul', { className: 'list' }), f = sade(term.trim());
-  const l = fs.filter(x => !f || [x.n, x.e || '', ...x.a || []].some(s => sade(s).includes(f))).sort((a, b) => !!n[b.id] - !!n[a.id] || a.n.localeCompare(b.n, 'tr'));
+  const l = fs.filter(x => !f || [x.n, x.e || '', ...x.a || []].some(s => sade(s).includes(f))).sort((a, b) => !!n[b.id] - !!n[a.id] || a.n.localeCompare(b.n, DIL));
   for (const x of l) ul.append(el('li', {}, el('button', { className: n[x.id] ? 'on' : '', onclick: () => { term = ''; enter(K, x.id); } }, K === 'c' ? bayrak(x) : '', el('span', { textContent: x.n }), el('em', { textContent: n[x.id] || '', title: n[x.id] ? n[x.id] + ' fotoğraf' : '' }))));
   if (!l.length) ul.append(el('p', { textContent: 'Bu adla bir yer bulunamadı.' })); return ul;
 }
@@ -234,7 +234,7 @@ function side() {
   if (mine.length && (C || mine.length > lost.length)) out.push(el('h2', { textContent: C ? 'Fotoğraflar' : 'Son fotoğraflar' }), grid(C ? mine : mine.filter(p => p.c).slice(0, 12)));
   const L = !C ? Geo.countries.map(x => ({ id: x.c, n: x.n, e: x.e, a: x.a })) : at.d || (at.r && !kids) ? [] : m && !(m.flat && !m.kids[m.r[0].id]) ? layer() : [];
   if (L.length) {
-    out.push(el('h2', { textContent: !C ? 'Ülkeler ve bölgeler' : (K === 'd' ? n2 : n1)[0].toLocaleUpperCase('tr') + (K === 'd' ? n2 : n1).slice(1) + ' listesi' }));
+    out.push(el('h2', { textContent: !C ? 'Ülkeler ve bölgeler' : (K === 'd' ? n2 : n1)[0].toLocaleUpperCase(DIL) + (K === 'd' ? n2 : n1).slice(1) + ' listesi' }));
     const h = el('div', {}, rows(L, n, K));
     if (L.length > 12) out.push(el('input', { id: 'q', className: 'field', type: 'search', placeholder: !C ? 'Ülke ara' : 'Ara', value: term, ariaLabel: 'Yer ara', oninput: e => { term = e.target.value; h.replaceChildren(rows(L, n, K)); } })); else term = '';
     out.push(h);
@@ -272,7 +272,7 @@ function plan() {
   return memo = { src: photos, list: list.reverse(), home, auto, homes, atHome: home ? ps.filter(p => evKey(p) === home.k).length : 0, none: photos.filter(p => p.c && !p.t).length };
 }
 const trips = () => plan().list;
-const fmt = (t, o) => new Date(t.slice(0, 10) + 'T12:00').toLocaleDateString('tr-TR', o);
+const fmt = (t, o) => new Date(t.slice(0, 10) + 'T12:00').toLocaleDateString(YEREL, o);
 function span(a, b) {
   const f = { day: 'numeric', month: 'long', year: 'numeric' }; if (a.slice(0, 10) === b.slice(0, 10)) return fmt(a, f);
   return (a.slice(0, 7) === b.slice(0, 7) ? fmt(a, { day: 'numeric' }) : fmt(a, a.slice(0, 4) === b.slice(0, 4) ? { day: 'numeric', month: 'long' } : f)) + ' – ' + fmt(b, f);
@@ -382,7 +382,7 @@ async function yenile() {
 }
 async function scan(all) {
   if (!gal || gal.run || gal.izin === 'yok' || !loaded) return;
-  Object.assign(gal, { run: 1, n: 0, top: 0, yeni: 0, eski: !all && /yerleşti/.test(gal.msg) ? gal.msg : '', msg: '' }); galDraw();
+  Object.assign(gal, { run: 1, n: 0, top: 0, yeni: 0, eski: !all && /yerleşti|placed on/.test(gal.msg) ? gal.msg : '', msg: '' }); galDraw();
   const ids = Cihaz.kimlikler(); // galeriden silinenler haritadan da kalksın; kısmi izinde dokunma
   if (gal.izin === 'tam' && ids !== 'hata') { const s = new Set(ids.split(',')); await Store.drop(every.filter(p => p.g && !s.has(p.g)).map(p => p.id)); }
   Cihaz.tara(all || gal.izin === 'kismi' ? '0' : past.get());
@@ -407,7 +407,7 @@ const sel = (s, l, val, none) => s.replaceChildren(...(none ? [el('option', { va
 async function show(p, ps) {
   flush(); cur = p; set = ps; const i = ps.findIndex(q => q.id === p.id); $('pv').hidden = i <= 0; $('nx').hidden = i >= ps.length - 1;
   $('big').src = Store.url(p, 'full'); $('big').alt = where(p); $('cap').value = p.cap || ''; $('del').className = ''; $('del').textContent = p.g ? 'Haritadan kaldır' : 'Fotoğrafı sil';
-  const w = el('b', { textContent: where(p) }), t = p.t ? new Date(p.t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const w = el('b', { textContent: where(p) }), t = p.t ? new Date(p.t).toLocaleDateString(YEREL, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   $('meta').replaceChildren(w, [t, p.lat != null && 'konum etiketli'].filter(Boolean).join(' · '));
   if (!$('dlg').open) { $('yerdeg').open = !p.c; $('big').style.transform = ''; $('dlg').showModal(); $('dlg').focus(); }
   sel($('sc'), Geo.countries.map(c => ({ id: c.c, n: c.n })), p.c, 'Seç'); const o = p.c && await Geo.load(p.c).catch(() => null); if (cur !== p) return;

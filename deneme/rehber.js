@@ -3,10 +3,13 @@
 const Seyahat = (() => {
   let A, B = null; // A: app.js'ten gelenler, B: bilgi.json
   const el = (...a) => A.el(...a), nav = (...a) => A.nav(...a), ad = c => Geo.by[c]?.n || c;
+  // Kullanıcının ülkesi: para birimi, saat, priz ve vize bilgisi buna göre gösterilir. Türkçede Türkiye, İngilizcede telefonun bölgesi; ayardan değişir
+  const yurt = () => { const y = oku('yurt', null); return B?.[y]?.p?.length ? y : DIL === 'tr' ? 'TR' : B?.[BOLGE]?.p?.length ? BOLGE : 'GB'; }, birim = () => B?.[yurt()]?.p[0] || 'TRY', kisa = b => b === 'TRY' && DIL === 'tr' ? 'TL' : b;
+  const cev = (m, a, b, r) => a === b ? m : r?.[a] && r[b] ? m / r[a] * r[b] : null; // kurlar 1 TRY karşılığıdır
   const p = (t, c) => el('p', { textContent: t, className: c || '' }), h2 = t => el('h2', { textContent: t });
   const btn = (t, f, c = 'soft') => el('button', { className: c, onclick: f }, ...Ikon.metin(t));
   const dis = (t, url, c = 'soft dis') => el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', className: c }, ...Ikon.metin(t));
-  const enc = encodeURIComponent;
+  const enc = encodeURIComponent, en = c => Geo.by[c]?.e || ad(c);
 
   // ---- Küçük depo: örnek haritada yalnız bellekte ----
   const mem = {};
@@ -21,8 +24,8 @@ const Seyahat = (() => {
   }
   // Önce tazesi; olmazsa eskisi, tarihiyle
   async function al(k, saat, f) { const o = sakli(k); if (o && Date.now() - o.z < saat * 36e5) return { v: o.v, z: o.z }; try { const v = await f(); sakla(k, v); return { v, z: Date.now() }; } catch (e) { console.warn(k, e); if (o) return { v: o.v, z: o.z, eski: 1 }; throw e; } }
-  const tarih = z => new Date(z).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
-  const nesne = (t, v) => { try { const s = new Intl.DisplayNames('tr', { type: t }).of(v); return s === v && t === 'language' ? '' : s; } catch { return t === 'language' ? '' : v; } };
+  const tarih = z => new Date(z).toLocaleDateString(YEREL, { day: 'numeric', month: 'long' });
+  const nesne = (t, v) => { try { const s = new Intl.DisplayNames(DIL, { type: t }).of(v); return s === v && t === 'language' ? '' : s; } catch { return t === 'language' ? '' : v; } };
 
   // ---- Konum ----
   let bekle = null; // yerli uygulamalarda yanıt window.konumGeldi ile gelir
@@ -33,7 +36,7 @@ const Seyahat = (() => {
     navigator.geolocation.getCurrentPosition(q => ok({ lat: q.coords.latitude, lon: q.coords.longitude }), no, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
   });
   const uzak = (a, b) => { const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(x)); };
-  const metre = m => m < 950 ? Math.max(10, Math.round(m / 10) * 10) + ' m' : (m / 1000).toLocaleString('tr-TR', { maximumFractionDigits: m < 9500 ? 1 : 0 }) + ' km';
+  const metre = m => m < 950 ? Math.max(10, Math.round(m / 10) * 10) + ' m' : (m / 1000).toLocaleString(YEREL, { maximumFractionDigits: m < 9500 ? 1 : 0 }) + ' km';
   const yol = (o, mod) => `https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lon}${mod ? '&travelmode=' + mod : ''}`;
   const harita = (q, o) => o ? `https://www.google.com/maps/search/${enc(q)}/@${o.lat},${o.lon},15z` : `https://www.google.com/maps/search/?api=1&query=${enc(q)}`;
 
@@ -71,7 +74,7 @@ const Seyahat = (() => {
     out.push(p('Bulunduğun yerin çevresini arar. Bunun için yaklaşık konumun OpenStreetMap verisinde arama yapan sunuculara (Photon ve Overpass) gönderilir. Uygulama konumunu kaydetmez.'));
     out.push(el('div', { className: 'kare' }, ...TUR.map(x => { const b = el('button', { className: x === T ? 'on' : '', onclick: () => nav('yakin', x[0]) }, Ikon(x[1]), x[2]); b.setAttribute('aria-pressed', x === T); return b; })));
     if (T) ara(T, kutu);
-    return [T ? 'Yakındaki: ' + T[2].toLocaleLowerCase('tr').replace('atm', 'ATM') : 'Yakınımda', out];
+    return [T ? 'Yakındaki: ' + T[2].toLocaleLowerCase(DIL).replace('atm', 'ATM') : 'Yakınımda', out];
   }
   async function ara(T, kutu, yeni) {
     const git = o => dis(`${T[2]} için Google Haritalar'ı aç`, harita(T[4], o));
@@ -132,25 +135,25 @@ const Seyahat = (() => {
     listele(kutu, c, f, dis('Google Haritalar\'da ara', harita('gezilecek yerler ' + f.n + ' ' + ad(c))));
     return [`${f.n}: gezilecek yerler`, out];
   }
-  function secici(L, f) { const ul = el('ul', { className: 'list' }), doldur = q => ul.replaceChildren(...L.filter(x => !q || A.sade([x.n, x.e || '', ...x.a || []].join(' ')).includes(A.sade(q))).sort((a, b) => a.n.localeCompare(b.n, 'tr')).slice(0, 300).map(x => el('li', {}, el('button', { onclick: () => f(x) }, A.bayrak(x), el('span', { textContent: x.n }))))); doldur(''); return el('div', {}, L.length > 12 ? el('input', { className: 'field', type: 'search', id: 'q', placeholder: 'Ara', ariaLabel: 'Yer ara', oninput: e => doldur(e.target.value.trim()) }) : '', ul); }
+  function secici(L, f) { const ul = el('ul', { className: 'list' }), doldur = q => ul.replaceChildren(...L.filter(x => !q || A.sade([x.n, x.e || '', ...x.a || []].join(' ')).includes(A.sade(q))).sort((a, b) => a.n.localeCompare(b.n, DIL)).slice(0, 300).map(x => el('li', {}, el('button', { onclick: () => f(x) }, A.bayrak(x), el('span', { textContent: x.n }))))); doldur(''); return el('div', {}, L.length > 12 ? el('input', { className: 'field', type: 'search', id: 'q', placeholder: 'Ara', ariaLabel: 'Yer ara', oninput: e => doldur(e.target.value.trim()) }) : '', ul); }
 
   // ---- Hava ----
   const HAVA = [[0, '☀️', 'Açık'], [2, '⛅', 'Parçalı bulutlu'], [3, '☁️', 'Kapalı'], [48, '🌫️', 'Sisli'], [57, '🌦️', 'Çisenti'], [67, '🌧️', 'Yağmurlu'], [77, '🌨️', 'Karlı'], [82, '🌧️', 'Sağanak'], [86, '🌨️', 'Kar sağanağı'], [99, '⛈️', 'Fırtınalı']], hava = k => HAVA.find(x => k <= x[0]) || HAVA[2];
   function havaKutu(o, ad) {
     const k = el('div', { className: 'hava' }, p('Hava durumu yükleniyor…'));
     al(`hava-${o.lat.toFixed(1)},${o.lon.toFixed(1)}`, 3, async () => { const r = await getir(`https://api.open-meteo.com/v1/forecast?latitude=${o.lat.toFixed(2)}&longitude=${o.lon.toFixed(2)}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`); return { s: r.current.temperature_2m, k: r.current.weather_code, g: r.daily.time.map((t, i) => [t, r.daily.weather_code[i], r.daily.temperature_2m_max[i], r.daily.temperature_2m_min[i], r.daily.precipitation_probability_max[i]]) }; })
-      .then(({ v, z, eski }) => k.replaceChildren(el('b', {}, Ikon(hava(v.k)[1]), `${ad}: ${Math.round(v.s)}°, ${hava(v.k)[2].toLocaleLowerCase('tr')}`), el('div', { className: 'gunler' }, ...v.g.map(g => { const e = el('div', { title: hava(g[1])[2] }, el('small', { textContent: new Date(g[0] + 'T12:00').toLocaleDateString('tr-TR', { weekday: 'short' }) }), Ikon(hava(g[1])[1]), el('b', { textContent: Math.round(g[2]) + '°' }), el('small', { textContent: Math.round(g[3]) + '°' }), el('small', { textContent: g[4] == null ? '' : '%' + g[4] })); return e; })), el('p', { className: 'dip' }, eski ? `İnternet yok, ${tarih(z)} tarihli tahmin. ` : 'Alttaki yüzde yağış olasılığı. ', el('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener', textContent: 'Hava: Open-Meteo.com' }))), () => k.replaceChildren(p('Hava durumu alınamadı, internet gerekiyor.')));
+      .then(({ v, z, eski }) => k.replaceChildren(el('b', {}, Ikon(hava(v.k)[1]), `${ad}: ${Math.round(v.s)}°, ${hava(v.k)[2].toLocaleLowerCase(DIL)}`), el('div', { className: 'gunler' }, ...v.g.map(g => { const e = el('div', { title: hava(g[1])[2] }, el('small', { textContent: new Date(g[0] + 'T12:00').toLocaleDateString(YEREL, { weekday: 'short' }) }), Ikon(hava(g[1])[1]), el('b', { textContent: Math.round(g[2]) + '°' }), el('small', { textContent: Math.round(g[3]) + '°' }), el('small', { textContent: g[4] == null ? '' : '%' + g[4] })); return e; })), el('p', { className: 'dip' }, eski ? `İnternet yok, ${tarih(z)} tarihli tahmin. ` : 'Alttaki yüzde yağış olasılığı. ', el('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener', textContent: 'Hava: Open-Meteo.com' }))), () => k.replaceChildren(p('Hava durumu alınamadı, internet gerekiyor.')));
     return k;
   }
 
   // ---- Para ----
   const kurlar = () => al('kur', 12, async () => { const r = await getir('https://open.er-api.com/v6/latest/TRY'); if (r.result !== 'success') throw Error('kur'); return { t: r.time_last_update_unix * 1000, r: r.rates }; });
-  const say = (n, k) => n.toLocaleString('tr-TR', { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 2 }) + ' ' + k, sayi = s => { s = String(s).trim().replace(/\s/g, ''); if (/,\d{1,2}$/.test(s) || /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, ''); const n = parseFloat(s); return isFinite(n) ? n : 0; };
+  const say = (n, k) => n.toLocaleString(YEREL, { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 2 }) + ' ' + k, sayi = s => { s = String(s).trim().replace(/\s/g, ''); if (/,\d{1,2}$/.test(s) || /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, ''); const n = parseFloat(s); return isFinite(n) ? n : 0; };
   function cevirici(kod) {
     const k = el('div', { className: 'para' }, p('Kurlar yükleniyor…'));
     kurlar().then(({ v, z }) => {
       const hep = Object.keys(v.r), kd = kod && v.r[kod] ? kod : oku('para', ['EUR'])[0], sec = d => { const s = el('select', { className: 'field', ariaLabel: 'Para birimi' }, ...hep.map(x => el('option', { value: x, textContent: x + ' · ' + nesne('currency', x) }))); s.value = d; return s; };
-      const a = sec(v.r[kd] ? kd : 'EUR'), b = sec('TRY'), m = el('input', { className: 'field', inputMode: 'decimal', value: '100', ariaLabel: 'Tutar' }), s = el('output', {}), t = el('p', {});
+      const a = sec(v.r[kd] ? kd : 'EUR'), b = sec(kd === birim() ? (birim() === 'USD' ? 'EUR' : 'USD') : v.r[birim()] ? birim() : 'USD'), m = el('input', { className: 'field', inputMode: 'decimal', value: '100', ariaLabel: 'Tutar' }), s = el('output', {}), t = el('p', {});
       const hes = () => { const o = v.r[b.value] / v.r[a.value], n = sayi(m.value); s.textContent = say(n * o, b.value); t.textContent = [1, 10, 50, 500].map(x => `${x} ${a.value} = ${say(x * o, b.value)}`).join(' · '); if (!kod) yaz('para', [a.value]); };
       m.oninput = a.onchange = b.onchange = hes; hes();
       k.replaceChildren(el('div', { className: 'row' }, m, a), el('div', { className: 'row' }, s, b), btn('⇅ Yönü değiştir', () => { const x = a.value; a.value = b.value; b.value = x; hes(); }), t, el('p', { className: 'dip' }, `${tarih(v.t || z)} kuru. Kartta ve döviz bürosunda kur biraz farklı olur. `, el('a', { href: 'https://www.exchangerate-api.com', target: '_blank', rel: 'noopener', textContent: 'Rates By Exchange Rate API' })));
@@ -160,18 +163,18 @@ const Seyahat = (() => {
 
   // ---- İnternet: turist eSIM fiyatları (bilgi.json n: [ortanca, en ucuz, en pahalı, satıcı sayısı], 5 GB / 30 gün, dolar) ----
   function internet(c) {
-    const n = B[c]?.n, out = [], kutu = el('div', { className: 'hava toplam' }), kars = el('p', { className: 'uyar' }); let kur = sakli('kur')?.v.r; kars.setAttribute('role', 'status');
-    const dolar = x => '$' + x.toLocaleString('tr-TR', { maximumFractionDigits: 2 }), tl = x => kur?.USD ? x / kur.USD : null;
+    const n = B[c]?.n, evim = c === yurt(), out = [], kutu = el('div', { className: 'hava toplam' }), kars = el('p', { className: 'uyar' }); let kur = sakli('kur')?.v.r; kars.setAttribute('role', 'status');
+    const dolar = x => '$' + x.toLocaleString(YEREL, { minimumFractionDigits: x % 1 ? 2 : 0, maximumFractionDigits: 2 }), pb = birim(), TL = kisa(pb), tl = x => cev(x, 'USD', pb, kur);
     if (n) {
       out.push(kutu);
-      const gunluk = el('input', { className: 'field', inputMode: 'decimal', placeholder: 'Örneğin 500' }), gun = el('input', { className: 'field', type: 'number', inputMode: 'numeric', min: 1, max: 30, value: 7 });
+      const gunluk = el('input', { className: 'field', inputMode: 'decimal', placeholder: pb === 'TRY' ? 'Örneğin 500' : 'Örneğin 10' }), gun = el('input', { className: 'field', type: 'number', inputMode: 'numeric', min: 1, max: 30, value: 7 });
       const ciz = () => {
-        kutu.replaceChildren(el('small', { textContent: '5 GB, 30 günlük eSIM, orta fiyat' }), el('b', { className: 'buyuk', textContent: tl(n[0]) ? 'Yaklaşık ' + say(Math.round(tl(n[0]) / 5) * 5, 'TL') : dolar(n[0]) }), p(`${tl(n[0]) ? dolar(n[0]) + '. ' : ''}${n[3]} satıcının en ucuzu ${dolar(n[1])}, en pahalısı ${dolar(n[2])}.`), p(n[2] > n[1] * 3 ? 'Aynı paket için satıcılar arasında büyük fark var, almadan birkaç yere bak.' : 'Bu aralığın üstünde bir fiyat görürsen başka satıcıya bak.', 'uyar'));
+        kutu.replaceChildren(el('small', { textContent: '5 GB, 30 günlük eSIM, orta fiyat' }), el('b', { className: 'buyuk', textContent: tl(n[0]) && pb !== 'USD' ? 'Yaklaşık ' + say(tl(n[0]) > 100 ? Math.round(tl(n[0]) / 5) * 5 : tl(n[0]), TL) : dolar(n[0]) }), p(`${tl(n[0]) && pb !== 'USD' ? dolar(n[0]) + '. ' : ''}${n[3]} satıcının en ucuzu ${dolar(n[1])}, en pahalısı ${dolar(n[2])}.`), p(n[2] > n[1] * 3 ? 'Aynı paket için satıcılar arasında büyük fark var, almadan birkaç yere bak.' : 'Bu aralığın üstünde bir fiyat görürsen başka satıcıya bak.', 'uyar'));
         const g = sayi(gunluk.value), t = Math.min(30, Math.max(1, Math.round(+gun.value) || 1)), a = g * t, e = tl(n[0]);
-        kars.textContent = !g ? '' : !e ? 'Karşılaştırma için dolar kuru gerekiyor, internete bağlan.' : `${t} günde operatörün ${say(a, 'TL')}, eSIM yaklaşık ${say(e, 'TL')}. ` + (Math.abs(a - e) < e * .1 ? 'Neredeyse aynı.' : a > e ? `eSIM ${say(a - e, 'TL')} daha ucuz.` : `Operatörünün paketi ${say(e - a, 'TL')} daha ucuz.`);
+        kars.textContent = !g ? '' : !e ? 'Karşılaştırma için dolar kuru gerekiyor, internete bağlan.' : `${t} günde operatörün ${say(a, TL)}, eSIM yaklaşık ${say(e, TL)}. ` + (Math.abs(a - e) < e * .1 ? 'Neredeyse aynı.' : a > e ? `eSIM ${say(a - e, TL)} daha ucuz.` : `Operatörünün paketi ${say(e - a, TL)} daha ucuz.`);
       };
       gunluk.oninput = gun.oninput = ciz; ciz(); kurlar().then(({ v }) => { kur = v.r; ciz(); }, () => {});
-      out.push(h2('Kendi operatörünle karşılaştır'), el('div', { className: 'row esit' }, el('label', { textContent: 'Günlük paket (TL)' }, gunluk), el('label', { textContent: 'Kaç gün?' }, gun)), kars, p('Günlük paketin fiyatını ve o ülkede geçerli olup olmadığını operatörünün uygulamasından öğren.', 'dip'));
+      out.push(h2('Kendi operatörünle karşılaştır'), el('div', { className: 'row esit' }, el('label', { textContent: `Günlük paket (${TL})` }, gunluk), el('label', { textContent: 'Kaç gün?' }, gun)), kars, p('Günlük paketin fiyatını ve o ülkede geçerli olup olmadığını operatörünün uygulamasından öğren.', 'dip'));
     } else out.push(p(`${ad(c)} için karşılaştırılmış eSIM fiyatı bulunamadı. Gitmeden operatörüne yurt dışı paketini sor.`));
     out.push(h2('Hangisi bana uygun?'), el('ul', { className: 'soru' }, ...[['eSIM', 'İnternetten alınır, telefona karekodla yüklenir. Yola çıkmadan yükle, varınca aç. Telefonun eSIM desteklemeli ve başka bir hatta kilitli olmamalı. Çoğunda arama yoktur, yalnız internet verir.'], ['Yerel SIM kart', 'Varınca mağazadan alınır. Birçok ülkede pasaport istenir. Fiyatı ülkeye göre değişir, burada karşılaştırması yok.'], ['Kendi hattın', 'En kolayı, numaran değişmez. Paketi yola çıkmadan aç; paketsiz kullanım pahalı olabilir.']].map(([a, b]) => el('li', {}, el('div', {}, el('b', { textContent: a })), p(b)))));
     out.push(h2('Yola çıkmadan'), p('Telefonunda *#06# tuşla: listede EID yazıyorsa telefonun büyük olasılıkla eSIM destekler. Kendi hattının "veri dolaşımı" ayarını kapat ki habersiz ücret yazmasın. Gideceğin yerin haritasını Google Haritalar\'da çevrimdışı indir.'));
@@ -179,45 +182,89 @@ const Seyahat = (() => {
     return [`${ad(c)}: internet`, out];
   }
 
+  // ---- Otelim: şoföre gösterilecek kart ----
+  function otelim(c) {
+    const hep = oku('otel', {}), o = hep[c] || {}, out = [], dil = dilOf(c).find(x => Kalip.d[x]) || 'en', [cumle, okunus] = Kalip.oku(dil, 17), kaydet = f => { const h = oku('otel', {}); f(h[c] ||= {}); if (!yaz('otel', h)) A.say('Kaydedilemedi, telefonda yer kalmamış olabilir.'); };
+    if (o.adres || o.ad) {
+      out.push(el('div', { className: 'otelkart' }, el('small', { textContent: 'Şoföre göster' }), el('p', { textContent: cumle, lang: dil, dir: 'auto' }), o.ad ? el('b', { textContent: o.ad, dir: 'auto' }) : '', o.adres ? el('strong', { textContent: o.adres, dir: 'auto' }) : '', o.tel ? el('span', { textContent: o.tel }) : ''));
+      if (okunus) out.push(p(`Okunuşu: ${okunus}`, 'dip'));
+      out.push(btn('Cümleyi sesli oku', () => ses(cumle, dil), 'main'), el('div', { className: 'two' }, dis('📍 Yol tarifi', o.lat != null ? yol(o) : harita([o.ad, o.adres].filter(Boolean).join(' '))), o.tel ? el('a', { className: 'soft dis', href: 'tel:' + o.tel.replace(/[^\d+]/g, ''), textContent: 'Oteli ara' }) : ''));
+    } else out.push(p('Otelinin adresini bir kez yaz. Taksiye binince bu ekranı şoföre gösterirsin, internet gerekmez.'));
+    const al = (k, t, y, ek = {}) => el('label', { textContent: t }, el(k === 'adres' ? 'textarea' : 'input', { className: 'field', value: o[k] || '', placeholder: y, dir: 'auto', ...ek, onchange: e => { const v = e.target.value.trim(); kaydet(h => { h[k] = v; if (k !== 'tel') { delete h.lat; delete h.lon; } }); A.side(); } }));
+    const durum = el('p', { className: 'dip', textContent: o.lat != null ? 'Haritadaki yeri kayıtlı.' : '' }); durum.setAttribute('role', 'status');
+    out.push(h2(o.adres || o.ad ? 'Bilgileri değiştir' : 'Otelin'), al('ad', 'Otelin adı', 'Rezervasyondaki gibi', { maxLength: 120 }), al('adres', 'Adresi, oranın yazısıyla', 'Rezervasyondan ya da haritadan kopyala', { rows: 3, maxLength: 300 }), al('tel', 'Telefonu', '+', { type: 'tel', maxLength: 40 }));
+    out.push(p('Japonya, Çin ya da Arap ülkeleri gibi yerlerde Latin harfli adresi şoför okuyamayabilir. Rezervasyon yazışmasında ya da haritada yerel yazıyla geçen adresi buraya yapıştır.', 'dip'));
+    out.push(btn('📍 Şu an oteldeyim, yerini kaydet', async () => { durum.textContent = 'Konumun bulunuyor…'; try { const q = await konum(); kaydet(h => { h.lat = q.lat; h.lon = q.lon; }); A.side(); } catch { durum.textContent = 'Konumuna ulaşamadım. Konum iznini açıp yeniden dene.'; } }), durum, p('Yazdıkların yalnız bu telefonda durur. Cümleyi anadili konuşan biri denetlemedi.', 'dip'));
+    if (o.ad || o.adres) out.push(btn('Oteli sil', () => { const h = oku('otel', {}); delete h[c]; yaz('otel', h); A.side(); }));
+    return [`${ad(c)}: otelim`, out];
+  }
+
+  // ---- Nakit ve ATM: "kendi paranla öde" teklifinin gerçek bedeli ----
+  function nakit(c) {
+    const yerel = B[c]?.p[0] || 'EUR', ev = birim(), out = [], sonuc = el('p', { className: 'uyar' }); let kur = sakli('kur')?.v.r; sonuc.setAttribute('role', 'status');
+    if (yerel !== ev) {
+      out.push(el('div', { className: 'hava toplam' }, el('small', { textContent: 'Tek kural' }), el('b', { className: 'buyuk', textContent: `Her zaman ${yerel} seç` }), p(`ATM ya da kart cihazı "${ev} ile ödemek ister misin?" diye sorarsa hayır de. Çevirmeyi kendi bankan yapsın.`)));
+      const a = el('input', { className: 'field', inputMode: 'decimal', placeholder: '0' }), b = el('input', { className: 'field', inputMode: 'decimal', placeholder: '0' });
+      const hes = () => { const x = sayi(a.value), y = sayi(b.value), g = cev(x, yerel, ev, kur); if (!x || !y) return sonuc.textContent = ''; if (!g) return sonuc.textContent = 'Karşılaştırma için kur gerekiyor, internete bağlan.'; const f = (y / g - 1) * 100; sonuc.textContent = `Piyasa kuruyla ${say(g, ev)} ederdi. ` + (f > 1 ? `Bu teklif %${Math.round(f)} pahalı, yani ${say(y - g, ev)} fazla ödersin.` : f < -1 ? 'Teklif piyasa kurundan ucuz görünüyor, tutarları yeniden kontrol et.' : 'Teklif piyasa kuruna yakın.'); };
+      a.oninput = b.oninput = hes; kurlar().then(({ v }) => { kur = v.r; hes(); }, () => {});
+      out.push(h2('Ekrandaki teklif ne kadar pahalı?'), el('div', { className: 'row esit' }, el('label', { textContent: `Çekeceğin tutar (${yerel})` }, a), el('label', { textContent: `Ekranda yazan (${ev})` }, b)), sonuc);
+    } else out.push(p('Burada kendi para birimin geçiyor, kur farkı ödemezsin.'));
+    out.push(btn('🏧 Yakındaki ATM\'leri göster', () => nav('yakin', 'atm'), 'main'), h2('Paranı koru'), el('ul', { className: 'soru' }, ...[['Yola çıkmadan', 'Bankana yurt dışına çıkacağını söyle, kartının yurt dışında açık olduğunu ve ATM ücretini sor.'], ['ATM seçerken', 'Banka şubesinin içindeki ya da duvarındaki makineyi seç. Ekranda kullanım ücreti çıkarsa iptal edip başka bankayı dene.'], ['Az az değil', 'Her çekişte sabit ücret alınıyorsa birkaç kez az çekmek yerine bir kez yeterince çek, fazlasını otelde bırak.'], ['Döviz bürosunda', 'Vereceğin tutarın karşılığında eline tam ne geçeceğini önceden sor. "Komisyon yok" yazması kurun iyi olduğunu göstermez.'], ['Yedek', 'İkinci kartını ve biraz nakdi cüzdanından ayrı yerde taşı.']].map(([a, b]) => el('li', {}, el('div', {}, el('b', { textContent: a })), p(b)))));
+    out.push(el('p', { className: 'dip' }, 'Seçim hakkı senin: Visa kurallarına göre ATM ve iş yeri çevirmeyi senin yerine seçemez. ', el('a', { href: 'https://www.visa.com/en-gb/personal/travel/dynamic-currency-conversion.html', target: '_blank', rel: 'noopener', textContent: 'Kaynak: Visa' }), '. Bankanın kendi yurt dışı ücreti burada hesaba katılmaz.'));
+    return [`${ad(c)}: nakit ve ATM`, out];
+  }
+
+  // ---- Dil ve ülke ayarı ----
+  function ayar() {
+    const s = el('select', { className: 'field', onchange: e => { yaz('yurt', e.target.value); A.side(); } }, ...Geo.countries.filter(x => B[x.c]?.p?.length).sort((a, b) => a.n.localeCompare(b.n, DIL)).map(x => el('option', { value: x.c, textContent: x.n }))); s.value = yurt();
+    const L = el('div', { className: 'ikili' }); L.setAttribute('role', 'group'); L.setAttribute('aria-label', 'Dil / Language');
+    for (const [d, t] of [['tr', 'T\u00fcrk' + '\u00e7e'], ['en', 'English']]) { const b = el('button', { textContent: t, lang: d, onclick: () => { if (d === DIL) return; try { localStorage.setItem('dil', d); } catch {} location.reload(); } }); b.setAttribute('aria-pressed', d === DIL); L.append(b); }
+    return ['Dil ve ülke', [h2('Dil / Language'), L, h2('Hangi ülkede yaşıyorsun?'), s, p(`Fiyatlar ${nesne('currency', birim())} olarak gösterilir. Saat farkı, priz ve vize bilgisi de bu ülkeye göre değişir.`)]];
+  }
+
   // ---- Konuşma ----
   const dilOf = c => [...new Set((B[c]?.l || []).map(l => Kalip.k3[l]).filter(Boolean))];
   const ses = (t, d) => { if (window.Cihaz?.oku) return Cihaz.oku(t, d); if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = d; const v = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith(d)); if (v) u.voice = v; u.rate = .85; speechSynthesis.speak(u); };
   function konus(c, d) {
-    const own = c && B[c] ? dilOf(c) : [], cur = Kalip.d[d] ? d : own[0] || 'en', out = [];
-    const s = el('select', { className: 'field', ariaLabel: 'Dil', onchange: e => nav('konus', c || '0', e.target.value) }, ...Object.keys(Kalip.d).map(x => [x, nesne('language', x)]).sort((a, b) => own.includes(b[0]) - own.includes(a[0]) || a[1].localeCompare(b[1], 'tr')).map(([x, n]) => el('option', { value: x, textContent: n }))); s.value = cur;
+    const own = c && B[c] ? dilOf(c) : [], own2 = own.filter(x => x !== DIL), cur = Kalip.d[d] ? d : own2[0] || own[0] || 'en', out = [];
+    const s = el('select', { className: 'field', ariaLabel: 'Dil', onchange: e => nav('konus', c || '0', e.target.value) }, ...Object.keys(Kalip.d).filter(x => x !== DIL || own.includes(x)).map(x => [x, nesne('language', x)]).sort((a, b) => own.includes(b[0]) - own.includes(a[0]) || a[1].localeCompare(b[1], DIL)).map(([x, n]) => el('option', { value: x, textContent: n }))); s.value = cur;
     if (c && c !== '0' && !own.length) out.push(p(`${ad(c)} için hazır kalıp yok, İngilizcesi gösteriliyor. Başka cümleler için aşağıdaki çeviriyi kullan.`));
     out.push(s, p('Cümleye dokununca sesli okunur. Ekranı karşındakine de gösterebilirsin.'));
-    out.push(el('ul', { className: 'kalip' }, ...Kalip.tr.map((t, i) => { const [y, o] = Kalip.d[cur][i].split('|'); return el('li', {}, el('button', { onclick: () => ses(y, cur) }, el('small', { textContent: t }), el('b', { textContent: y, lang: cur, dir: 'auto' }), o ? el('i', { textContent: o }) : '')); })));
+    out.push(el('ul', { className: 'kalip' }, ...Kalip.tr.map((t, i) => { const [y, o] = Kalip.oku(cur, i); return el('li', {}, el('button', { onclick: () => ses(y, cur) }, el('small', { textContent: t }), el('b', { textContent: y, lang: cur, dir: 'auto' }), o ? el('i', { textContent: o }) : '')); })));
     const m = el('input', { className: 'field', placeholder: 'Başka bir cümle yaz', ariaLabel: 'Çevrilecek cümle' }), a = dis('Google Çeviri\'de aç', '#');
-    const g = () => a.href = `https://translate.google.com/?sl=tr&tl=${{ zh: 'zh-CN', he: 'iw' }[cur] || cur}&text=${enc(m.value)}&op=translate`; m.oninput = g; g();
+    const g = () => a.href = `https://translate.google.com/?sl=${DIL}&tl=${{ zh: 'zh-CN', he: 'iw' }[cur] || cur}&text=${enc(m.value)}&op=translate`; m.oninput = g; g();
     out.push(h2('Başka bir şey söylemek için'), m, a, p('Tabela ve menü çevirmek için Google Çeviri uygulamasındaki kamera düğmesini kullanabilirsin. Kalıpları anadili konuşan biri denetlemedi.', 'dip'));
     return [c && c !== '0' ? `${ad(c)}: konuşma` : 'Konuşma kalıpları', out];
   }
 
   // ---- Ülke rehberi ----
-  const fark = z => { const n = new Date(), g = t => Date.parse(n.toLocaleString('en-US', { timeZone: t })) / 6e4; return Math.round(g(z) - g('Europe/Istanbul')); };
-  const saat = m => { const a = Math.abs(m), t = [a >= 60 && Math.floor(a / 60) + ' saat', a % 60 && a % 60 + ' dakika'].filter(Boolean).join(' '); return m ? `Türkiye'den ${t} ${m > 0 ? 'ileride' : 'geride'}` : 'Türkiye ile aynı'; };
+  const fark = z => { const n = new Date(), g = t => Date.parse(n.toLocaleString('en-US', { timeZone: t })) / 6e4; return Math.round(g(z) - g(B[yurt()].z || 'Europe/Istanbul')); };
+  const saat = m => { const a = Math.abs(m), t = [a >= 60 && Math.floor(a / 60) + ' saat', a % 60 && a % 60 + ' dakika'].filter(Boolean).join(' '); return m ? `${ad(yurt())} saatinden ${t} ${m > 0 ? 'ileride' : 'geride'}` : `${ad(yurt())} ile aynı`; };
   const satir = (a, b, c) => el('div', { className: 'sat' }, el('small', { textContent: a }), el('b', { textContent: b }), c ? el('i', { textContent: c }) : '');
   const tel = (n, t) => el('a', { href: 'tel:' + n.replace(/[^\d+]/g, ''), className: 'tel' }, el('small', { textContent: t }), el('b', { textContent: n }));
+  // Hangi fiş hangi prize girer; d: gidilen ülke, e: ev. Voltaj farkı ayrıca söylenir
+  const FIS = { C: 'CEF', E: 'CEF', F: 'CEF', A: 'AB', B: 'B' };
+  function fis(d, e) { if (!d || !e) return ''; const g = new Set(e[0].split('').flatMap(x => (FIS[x] || x).split(''))), l = d[0].split(''), n = l.filter(x => g.has(x)).length, v = +d[1].split('/')[0], w = +e[1].split('/')[0]; return (n === l.length ? 'Kendi fişin çoğunlukla uyar' : n ? 'Kendi fişin bazı prizlere uyar, adaptör al' : 'Adaptör gerekir') + (v < 200 && w >= 200 ? '. Voltaj düşük, cihazın 110 V desteklemeli' : v >= 200 && w < 200 ? '. Voltaj yüksek, cihazın 220 V desteklemeli' : ''); }
   function rehber(c) {
     const q = B[c], out = [], M = A.harita(); if (!q) return [ad(c), [p('Bu bölge için hazır bilgi yok.'), btn('Haritada aç', () => nav(c))]];
-    const mine = A.fotolar().filter(x => x.c === c).length, tr = c === 'TR';
-    out.push(el('div', { className: 'kare' }, ...[['🏛️', 'Gezilecek yerler', () => nav('gez', c)], ['📍', 'Yakınımda', () => nav('yakin')], ['💬', 'Konuşma', () => nav('konus', c)], ['📶', 'İnternet', () => nav('internet', c)], ['🗓️', 'Gezi planla', () => yeniPlan(c)], ['📷', mine ? mine + ' fotoğrafım' : 'Fotoğraflarım', () => nav(c)]].map(([e, t, f]) => el('button', { onclick: f }, Ikon(e), t))));
+    const mine = A.fotolar().filter(x => x.c === c).length, tr = c === yurt();
+    out.push(el('div', { className: 'kare' }, ...[['🏛️', 'Gezilecek yerler', () => nav('gez', c)], ['📍', 'Yakınımda', () => nav('yakin')], ['💬', 'Konuşma', () => nav('konus', c)], ['📶', 'İnternet', () => nav('internet', c)], ['🛏️', 'Otelim', () => nav('otelim', c)], ['🏧', 'Nakit ve ATM', () => nav('nakit', c)], ['🗓️', 'Gezi planla', () => yeniPlan(c)], ['📷', mine ? mine + ' fotoğrafım' : 'Fotoğraflarım', () => nav(c)]].map(([e, t, f]) => el('button', { onclick: f }, Ikon(e), t))));
     if (q.a) {
       const [a, b, i] = q.a, ay = a && a === b && b === i, l = ay ? a.split('/').map(n => [n, 'Polis, ambulans, itfaiye']) : [[a, 'Polis'], [b, 'Ambulans'], [i, 'İtfaiye']].filter(x => x[0]).flatMap(([n, t]) => n.split('/').map(x => [x, t]));
       out.push(h2('Acil durum'), el('div', { className: 'teller' }, ...l.map(([n, t]) => tel(n, t)))); if (q.f) out.push(p('Kaynaklar bu ülkede birbirini tutmuyor. Varınca otelinden doğru numaraları sor.', 'uyar'));
       out.push(p('Numaralar Vikipedi\'den alındı ve değişebilir, yola çıkmadan doğrula.', 'dip'));
     } else out.push(h2('Acil durum'), p('Bu bölge için acil numara bulunamadı, varınca otelinden sor.', 'uyar'));
-    if (!tr) out.push(tel('+90 312 292 29 29', 'Dışişleri Konsolosluk Çağrı Merkezi, 7/24'), dis('Türk vatandaşları için vize durumu (Dışişleri)', 'https://www.mfa.gov.tr/turk-vatandaslarinin-tabi-oldugu-vize-uygulamalari.tr.mfa'));
+    if (!tr && yurt() !== 'TR') out.push(dis(`${ad(yurt())} temsilciliğini haritada bul`, harita(`embassy consulate of ${en(yurt())} in ${en(c)}`)), c === 'TR' ? dis('Türkiye\'ye giriş ve vize kuralları (resmî)', 'https://mfa.gov.tr/visa-information-for-foreigners.en.mfa') : dis('Giriş ve vize kurallarını ara', `https://www.google.com/search?q=${enc(`${en(c)} entry visa requirements for ${en(yurt())} citizens official government`)}`), p('Giriş kuralları pasaportuna göre değişir ve sık güncellenir. Yalnız resmî siteye güven.', 'dip'));
+    if (!tr && yurt() === 'TR') out.push(tel('+90 312 292 29 29', 'Dışişleri Konsolosluk Çağrı Merkezi, 7/24'), dis('Türk vatandaşları için vize durumu (Dışişleri)', 'https://www.mfa.gov.tr/turk-vatandaslarinin-tabi-oldugu-vize-uygulamalari.tr.mfa'));
     out.push(h2('Bilmen gerekenler')); const g = el('div', { className: 'sats' });
-    if (q.z) g.append(satir('Saat' + (q.zc ? ' (başkent)' : ''), new Date().toLocaleTimeString('tr-TR', { timeZone: q.z, hour: '2-digit', minute: '2-digit' }), tr ? '' : saat(fark(q.z)) + (q.zc ? ', ülkede birden çok saat var' : '')));
+    if (q.z) g.append(satir('Saat' + (q.zc ? ' (başkent)' : ''), new Date().toLocaleTimeString(YEREL, { timeZone: q.z, hour: '2-digit', minute: '2-digit' }), tr ? '' : saat(fark(q.z)) + (q.zc ? ', ülkede birden çok saat var' : '')));
     if (q.p.length) g.append(satir('Para', q.p.map(x => nesne('currency', x)).join(', '), q.p.join(', ')));
     const dl = [...new Set(q.l.map(l => nesne('language', l)).filter(Boolean))]; if (dl.length) g.append(satir('Dil', dl.slice(0, 4).join(', ') + (dl.length > 4 ? ` ve ${dl.length - 4} dil daha` : '')));
-    if (q.e) { const uy = /[CEF]/.test(q.e[0]), zor = +q.e[1].split('/')[0] < 200; g.append(satir('Priz', q.e[0].split('').join(', ') + ' tipi, ' + q.e[1] + ' V', tr ? '' : (uy ? q.e[0].length > 2 || /[ABGIMDHJLNO]/.test(q.e[0]) ? 'Türk fişi bazı prizlere uyar, adaptör al' : 'Türk fişi çoğunlukla uyar' : 'Adaptör gerekir') + (zor ? '. Voltaj düşük, cihazın 110 V desteklemeli' : ''))); }
+    if (q.e) g.append(satir('Priz', q.e[0].split('').join(', ') + ' tipi, ' + q.e[1] + ' V', tr ? '' : fis(q.e, B[yurt()].e)));
     g.append(satir('Trafik', q.s ? 'Soldan akar' : 'Sağdan akar', q.s ? 'Karşıya geçerken önce sağına bak' : '')); if (q.k) g.append(satir('Telefon kodu', q.k)); out.push(g);
-    if (q.p.some(x => x !== 'TRY')) out.push(h2('Para çevir'), cevirici(q.p[0]));
+    if (q.p.some(x => x !== birim())) out.push(h2('Para çevir'), cevirici(q.p[0]));
     const o = q.bk ? { lat: q.bk[0], lon: q.bk[1] } : Geo.by[c].f?.c && { lat: Geo.by[c].f.c[1], lon: Geo.by[c].f.c[0] }; if (o) out.push(h2('Hava durumu'), havaKutu(o, q.bk ? 'Başkent' : ad(c)));
-    out.push(h2('Ulaşım ve konaklama'), el('div', { className: 'two' }, dis('✈️ Uçak ara', 'https://www.google.com/travel/flights?hl=tr&q=' + enc(ad(c) + ' uçak bileti')), dis('🛏️ Otel ara', 'https://www.google.com/travel/search?hl=tr&q=' + enc(ad(c) + ' otel')), dis('🚇 Toplu taşıma', harita('toplu taşıma ' + ad(c))), dis('🚗 Araç kiralama', harita('araç kiralama ' + ad(c)))), p('Bunlar uygulamanın dışında açılır. Rezervasyon ve ödeme o sitelerde yapılır.', 'dip'));
+    out.push(h2('Ulaşım ve konaklama'), el('div', { className: 'two' }, dis('✈️ Uçak ara', 'https://www.google.com/travel/flights?hl=' + DIL + '&q=' + enc(ad(c) + ' uçak bileti')), dis('🛏️ Otel ara', 'https://www.google.com/travel/search?hl=' + DIL + '&q=' + enc(ad(c) + ' otel')), dis('🚇 Toplu taşıma', harita('toplu taşıma ' + ad(c))), dis('🚗 Araç kiralama', harita('araç kiralama ' + ad(c)))), p('Bunlar uygulamanın dışında açılır. Rezervasyon ve ödeme o sitelerde yapılır.', 'dip'));
     out.push(p('Priz bilgisi: Vikipedi (CC BY-SA). Para, dil ve telefon kodu: world-countries (ODbL).', 'dip'));
     return [ad(c) + ' rehberi', out];
   }
@@ -226,7 +273,7 @@ const Seyahat = (() => {
   const planlar = () => oku('plan', []), kaydet = l => { if (!yaz('plan', l)) A.say('Kaydedilemedi, telefonda yer kalmamış olabilir.'); }, degis = (id, f) => { const l = planlar(), x = l.find(y => y.id === id); if (x) { f(x); kaydet(l); } };
   const LISTE = ['Pasaport ve vize', 'Uçak bileti ve otel onayı', 'Seyahat sağlık sigortası', 'Banka kartı ve biraz nakit', 'Telefon şarjı ve priz adaptörü', 'İlaçlar ve reçeteler', 'Yurt dışı internet paketi'];
   const gunFark = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5), bugun = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-  function yeniPlan(c, ek) { const l = planlar(), id = Date.now().toString(36), x = { id, c, ad: ad(c) + ' gezisi', a: '', z: '', is: ek ? [ek] : [], li: (c === 'TR' ? LISTE.slice(1).filter((_, i) => i !== 1 && i !== 5) : LISTE).map(t => ({ t, ok: 0 })), h: [], b: 0, pb: B[c]?.p[0] || 'EUR' }; l.unshift(x); kaydet(l); if (!ek) nav('plan', id); return x; }
+  function yeniPlan(c, ek) { const l = planlar(), id = Date.now().toString(36), x = { id, c, ad: ad(c) + ' gezisi', a: '', z: '', is: ek ? [ek] : [], li: (c === yurt() ? LISTE.slice(1).filter((_, i) => i !== 1 && i !== 5) : LISTE).map(t => ({ t, ok: 0 })), h: [], b: 0, pb: B[c]?.p[0] || 'EUR' }; l.unshift(x); kaydet(l); if (!ek) nav('plan', id); return x; }
   function plusBtn(c, t, o) { const v = () => planlar().find(x => x.c === c && (!x.z || x.z >= bugun())), has = () => v()?.is.some(i => i.t === t), b = el('button', { className: 'mini', textContent: has() ? '✓ Planda' : '+ Plana ekle' }); b.onclick = () => { if (has()) return nav('plan', v().id); const x = v(), i = { t, g: 0, ok: 0, lat: o.lat, lon: o.lon }; x ? degis(x.id, y => y.is.push(i)) : yeniPlan(c, i); b.textContent = '✓ Planda'; }; return b; }
   function plan(id) {
     const x = planlar().find(y => y.id === id); if (!x) { setTimeout(() => nav('seyahat')); return ['Plan', []]; }
@@ -235,11 +282,11 @@ const Seyahat = (() => {
     const inp = (k, l, t = 'text') => el('label', { textContent: l }, el('input', { className: 'field', type: t, value: x[k] || '', onchange: e => yen(y => { y[k] = e.target.value; if (k === 'a' && y.z && y.z < y.a) y.z = y.a; }) }));
     out.push(el('div', { className: 'row' }, inp('ad', 'Gezinin adı')), el('div', { className: 'row' }, inp('a', 'Gidiş', 'date'), inp('z', 'Dönüş', 'date')), el('div', { className: 'two' }, btn('📖 Ülke rehberi', () => nav('rehber', x.c)), btn('🏛️ Yer bul', () => nav('gez', x.c))));
     out.push(h2('Gün gün plan'));
-    const gunAd = g => g ? (x.a ? new Date(Date.parse(x.a + 'T12:00') + (g - 1) * 864e5).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' }) : g + '. gün') : 'Günü seçilmedi';
+    const gunAd = g => g ? (x.a ? new Date(Date.parse(x.a + 'T12:00') + (g - 1) * 864e5).toLocaleDateString(YEREL, { day: 'numeric', month: 'long', weekday: 'long' }) : `${g}. gün`) : 'Günü seçilmedi';
     const N = Math.max(gun, ...x.is.map(i => i.g || 0)), sira = x.is.map((i, n) => ({ i, n })).sort((a, b) => (a.i.g || 99) - (b.i.g || 99) || (a.i.s || '99').localeCompare(b.i.s || '99'));
     let son = -1; if (!x.is.length) out.push(p('Henüz bir şey eklemedin. Aşağıya yaz ya da "Yer bul" ile listeden ekle.'));
     for (const { i, n } of sira) { if ((i.g || 0) !== son) { son = i.g || 0; out.push(el('h3', { textContent: gunAd(son) })); }
-      const s = el('select', { className: 'field', ariaLabel: 'Gün', onchange: e => yen(y => y.is[n].g = +e.target.value) }, ...Array.from({ length: Math.max(N, 1) + 1 }, (_, g) => el('option', { value: g, textContent: g ? g + '. gün' : 'Gün seç' }))); s.value = i.g || 0;
+      const s = el('select', { className: 'field', ariaLabel: 'Gün', onchange: e => yen(y => y.is[n].g = +e.target.value) }, ...Array.from({ length: Math.max(N, 1) + 1 }, (_, g) => el('option', { value: g, textContent: g ? `${g}. gün` : 'Gün seç' }))); s.value = i.g || 0;
       out.push(el('div', { className: 'is' + (i.ok ? ' ok' : '') }, el('label', {}, el('input', { type: 'checkbox', checked: !!i.ok, onchange: () => yen(y => y.is[n].ok = i.ok ? 0 : 1) }), el('span', { textContent: i.t })), s, el('input', { type: 'time', className: 'field', value: i.s || '', ariaLabel: 'Saat', onchange: e => yen(y => y.is[n].s = e.target.value) }), dis('Yol', i.lat != null ? yol(i) : harita(i.t + ' ' + ad(x.c)), 'mini'), sil(() => yen(y => y.is.splice(n, 1))))); }
     const yr = sira.filter(x => x.i.lat != null).map(({ i }) => ({ n: i.t, a: i.g ? gunAd(i.g) : '', lat: i.lat, lon: i.lon })); if (yr.length) out.push(btn('🗺️ Planı haritada gör', () => A.haritada(yr)));
     out.push(ekle('Yapılacak ekle', t => yen(y => y.is.push({ t, g: 0, ok: 0 }))));
@@ -252,13 +299,13 @@ const Seyahat = (() => {
   const sil = f => el('button', { className: 'sil', textContent: '×', ariaLabel: 'Sil', onclick: f });
   const ekle = (yer, f) => { const i = el('input', { className: 'field', placeholder: yer, ariaLabel: yer, maxLength: 200 }); return el('form', { className: 'ekle', onsubmit: e => { e.preventDefault(); if (i.value.trim()) f(i.value.trim()); } }, i, el('button', { className: 'soft', textContent: 'Ekle' })); };
   function butce(x, yen) {
-    const k = el('div'), kur = sakli('kur')?.v.r, ps = [...new Set([x.pb, ...x.h.map(h => h.p), 'TRY', 'EUR', 'USD'])], tl = h => h.p === 'TRY' ? h.m : kur?.[h.p] ? h.m / kur[h.p] : null;
+    const pb = x.b || x.h.length ? x.bk || 'TRY' : birim(), TL = kisa(pb), k = el('div'), kur = sakli('kur')?.v.r, ps = [...new Set([x.pb, ...x.h.map(h => h.p), pb, 'EUR', 'USD'])], tl = h => cev(h.m, h.p, pb, kur);
     const top = x.h.reduce((s, h) => s + (tl(h) || 0), 0), eks = x.h.filter(h => tl(h) == null).length;
-    k.append(el('label', { textContent: 'Toplam bütçem (TL)' }, el('input', { className: 'field', inputMode: 'decimal', value: x.b || '', placeholder: 'Örneğin 50000', onchange: e => yen(y => y.b = sayi(e.target.value)) })));
-    if (x.h.length || x.b) k.append(p(`Harcanan: ${say(top, 'TL')}` + (x.b ? top > x.b ? `, bütçeyi ${say(top - x.b, 'TL')} aştın.` : `, kalan: ${say(x.b - top, 'TL')}` : '') + (eks ? ` (${eks} harcamanın kuru bilinmiyor, toplama katılmadı)` : ''))); if (x.b) k.append(el('progress', { max: x.b, value: Math.min(top, x.b) }));
-    x.h.forEach((h, n) => k.append(el('div', { className: 'is kisa' }, el('span', { textContent: `${h.t || 'Harcama'}: ${say(h.m, h.p)}` + (h.p !== 'TRY' && tl(h) ? ` (${say(tl(h), 'TL')})` : '') }), sil(() => yen(y => y.h.splice(n, 1))))));
+    k.append(el('label', { textContent: `Toplam bütçem (${TL})` }, el('input', { className: 'field', inputMode: 'decimal', value: x.b || '', placeholder: pb === 'TRY' ? 'Örneğin 50000' : 'Örneğin 1000', onchange: e => yen(y => { y.b = sayi(e.target.value); y.bk = pb; }) })));
+    if (x.h.length || x.b) k.append(p(`Harcanan: ${say(top, TL)}` + (x.b ? top > x.b ? `, bütçeyi ${say(top - x.b, TL)} aştın.` : `, kalan: ${say(x.b - top, TL)}` : '') + (eks ? ` (${eks} harcamanın kuru bilinmiyor, toplama katılmadı)` : ''))); if (x.b) k.append(el('progress', { max: x.b, value: Math.min(top, x.b) }));
+    x.h.forEach((h, n) => k.append(el('div', { className: 'is kisa' }, el('span', { textContent: `${h.t || 'Harcama'}: ${say(h.m, h.p)}` + (h.p !== pb && tl(h) ? ` (${say(tl(h), TL)})` : '') }), sil(() => yen(y => y.h.splice(n, 1))))));
     const t = el('input', { className: 'field', placeholder: 'Ne için?', ariaLabel: 'Harcama açıklaması' }), m = el('input', { className: 'field', inputMode: 'decimal', placeholder: 'Tutar', ariaLabel: 'Tutar' }), s = el('select', { className: 'field', ariaLabel: 'Para birimi' }, ...ps.map(v => el('option', { value: v, textContent: v })));
-    k.append(el('form', { className: 'ekle harca', onsubmit: e => { e.preventDefault(); const v = sayi(m.value); if (v > 0) yen(y => { y.h.push({ t: t.value.trim(), m: v, p: s.value }); y.pb = s.value; }); } }, t, m, s, el('button', { className: 'soft', textContent: 'Ekle' }))); if (!kur) kurlar().then(() => k.isConnected && !k.contains(document.activeElement) && A.side(), () => {});
+    k.append(el('form', { className: 'ekle harca', onsubmit: e => { e.preventDefault(); const v = sayi(m.value); if (v > 0) yen(y => { y.h.push({ t: t.value.trim(), m: v, p: s.value }); y.pb = s.value; y.bk = pb; }); } }, t, m, s, el('button', { className: 'soft', textContent: 'Ekle' }))); if (!kur) kurlar().then(() => k.isConnected && !k.contains(document.activeElement) && A.side(), () => {});
     return k;
   }
 
@@ -271,7 +318,7 @@ const Seyahat = (() => {
     const ad = `gezi-haritam-yedek-${bugun()}.json`, yerli = window.Cihaz?.dosyaBasla, par = [], ver = s => yerli ? Cihaz.dosyaParca(s) : par.push(new Blob([s])), l = A.hepsi(); let n = 0;
     try {
       if (yerli) Cihaz.dosyaBasla(ad); let ev = ''; try { ev = localStorage.getItem('ev') || ''; } catch {}
-      ver(JSON.stringify({ gezi: 1, z: new Date().toISOString(), plan: planlar(), tur: Turum.hepsi(), ev, say: l.length }) + '\n');
+      ver(JSON.stringify({ gezi: 1, z: new Date().toISOString(), plan: planlar(), tur: Turum.hepsi(), otel: oku('otel', {}), ev, say: l.length }) + '\n');
       for (const q of l) { const o = { p: q }; if (!q.g) { o.f = await b64(await (await fetch(Store.url(q, 'full'))).blob()); o.k = await b64(await (await fetch(Store.url(q, 'thumb'))).blob()); } ver(JSON.stringify(o) + '\n'); if (++n % 10 === 0) durum(`Hazırlanıyor: ${n} / ${l.length}`); }
       if (yerli) { Cihaz.dosyaBitir(); return durum('Yedeği nereye kaydedeceğini seç. Google Drive ya da Dosyalar olabilir.'); }
       const f = new File(par, ad, { type: 'application/json' });
@@ -286,7 +333,7 @@ const Seyahat = (() => {
       const have = A.hepsi(), ids = new Set(have.map(q => q.id)), an = new Map(have.map(q => [anahtar(q), q])), bek = oku('bekle', {});
       for await (const s of satirlar(f)) {
         let o; try { o = JSON.parse(s); } catch { if (!bas) throw Error('biçim'); bozuk++; continue; }
-        if (!bas) { if (o.gezi !== 1) throw Error('biçim'); bas = 1; const l = planlar(), v = new Set(l.map(x => x.id)); kaydet([...l, ...(o.plan || []).filter(x => x.id && !v.has(x.id))]); if (!Turum.birlestir(o.tur)) bozuk++; try { if (o.ev && !localStorage.getItem('ev')) A.ev(o.ev); } catch {} continue; }
+        if (!bas) { if (o.gezi !== 1) throw Error('biçim'); bas = 1; const l = planlar(), v = new Set(l.map(x => x.id)); kaydet([...l, ...(o.plan || []).filter(x => x.id && !v.has(x.id))]); if (!Turum.birlestir(o.tur)) bozuk++; if (o.otel && typeof o.otel === 'object') yaz('otel', { ...o.otel, ...oku('otel', {}) }); try { if (o.ev && !localStorage.getItem('ev')) A.ev(o.ev); } catch {} continue; }
         const q = o.p; if (!q?.id) { bozuk++; continue; }
         if (q.g) { const el = { cap: q.cap || '', c: q.c, r: q.r, d: q.d, rn: q.rn, dn: q.dn, ...(q.hid ? { hid: 1 } : {}) }, e = an.get(anahtar(q)); if (e) { await Store.update(e, el); not++; } else { bek[anahtar(q)] = el; not++; } continue; }
         if (ids.has(q.id)) { var_++; continue; } if (!o.f || !o.k) { bozuk++; continue; }
@@ -299,29 +346,29 @@ const Seyahat = (() => {
   const durum = t => { yb = t; const n = document.getElementById('yb'); if (n) n.textContent = t; };
   function yedek() {
     const f = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: e => { const x = e.target.files[0]; e.target.value = ''; if (x) geriYukle(x); } });
-    return ['Yedekle', [p('Uygulama silinirse ya da telefon değişirse haritan kaybolmasın. Yedek dosyasında eklediğin fotoğraflar, notların, planların ve turların bulunur.'), ...(window.Cihaz ? [p('Galeriden kendiliğinden gelen fotoğrafların kendisi yedeğe girmez, yalnız yerleri ve notları girer. Onlar zaten galerinde.')] : []), btn('Yedek al', yedekle, 'main'), btn('Yedekten geri yükle', () => f.click()), f, el('div', { id: 'yb', className: 'not', textContent: yb })]];
+    return ['Yedekle', [p('Uygulama silinirse ya da telefon değişirse haritan kaybolmasın. Yedek dosyasında eklediğin fotoğraflar, notların, planların, turların ve otellerin bulunur.'), ...(window.Cihaz ? [p('Galeriden kendiliğinden gelen fotoğrafların kendisi yedeğe girmez, yalnız yerleri ve notları girer. Onlar zaten galerinde.')] : []), btn('Yedek al', yedekle, 'main'), btn('Yedekten geri yükle', () => f.click()), f, el('div', { id: 'yb', className: 'not', textContent: yb })]];
   }
 
   // ---- Ana sayfa ----
   function ana() {
     const out = [], l = planlar().sort((a, b) => (a.z && a.z < bugun()) - (b.z && b.z < bugun()) || (a.a || '9').localeCompare(b.a || '9'));
-    out.push(Turum.onde(), el('div', { className: 'kare' }, ...[['📍', 'Yakınımda', 'yakin'], ['💱', 'Para çevir', 'para'], ['💬', 'Konuşma', 'konus'], ['🎫', 'Turlarım', 'turlar'], ['💾', 'Yedekle', 'yedek']].map(([e, t, k]) => el('button', { onclick: () => nav(k) }, Ikon(e), t))));
+    out.push(Turum.onde(), el('div', { className: 'kare' }, ...[['📍', 'Yakınımda', 'yakin'], ['💱', 'Para çevir', 'para'], ['💬', 'Konuşma', 'konus'], ['🎫', 'Turlarım', 'turlar'], ['💾', 'Yedekle', 'yedek'], ['🌐', DIL === 'tr' ? 'English' : 'T\u00fcrk' + '\u00e7e', 'ayar']].map(([e, t, k]) => el('button', { onclick: () => nav(k) }, Ikon(e), t))));
     if (l.length) out.push(h2('Planlarım'), el('ul', { className: 'list' }, ...l.map(x => el('li', {}, el('button', { onclick: () => nav('plan', x.id) }, el('span', { textContent: x.ad }), el('em', { textContent: x.a ? tarih(x.a + 'T12:00') : 'tarihsiz' }))))));
     out.push(h2('Nereye gidiyorsun?'), p('Ülkeyi seç: acil numaralar, para, priz, hava, gezilecek yerler ve plan burada.'), secici(Geo.countries.filter(x => B[x.c]).map(x => ({ id: x.c, n: x.n, e: x.e, a: x.a })), x => nav('rehber', x.id)));
     return ['Seyahat', out];
   }
-  const EKRAN = { seyahat: ana, yakin: yakinimda, gez, konus, internet, rehber, plan, yedek, para: () => ['Para çevir', [cevirici()]], ...Turum.ekran };
+  const EKRAN = { seyahat: ana, yakin: yakinimda, gez, konus, internet, otelim, nakit, ayar, rehber, plan, yedek, para: () => ['Para çevir', [cevirici()]], ...Turum.ekran };
   return {
     konum,
     varMi: k => Object.hasOwn(EKRAN, k),
-    ulke: (k, a) => ({ rehber: a, internet: a, gez: a, konus: a, plan: planlar().find(x => x.id === a)?.c, tur: Turum.ulke(a) })[k],
-    async kur(a) { A = a; Turum.kur({ el, nav, p, h2, btn, dis, oku, yaz, sakli, kurlar, say, sayi, tarih, konum, yol, harita, ad, planlar, planDegis: degis, side: () => A.side(), bilgi: c => B[c], ulkeler: () => Geo.countries.filter(x => B[x.c]).sort((a, b) => a.n.localeCompare(b.n, 'tr')) }); B = await fetch('bilgi.json').then(r => r.json()); },
+    ulke: (k, a) => ({ rehber: a, internet: a, otelim: a, nakit: a, gez: a, konus: a, plan: planlar().find(x => x.id === a)?.c, tur: Turum.ulke(a) })[k],
+    async kur(a) { A = a; Turum.kur({ cev, birim, kisa, el, nav, p, h2, btn, dis, oku, yaz, sakli, kurlar, say, sayi, tarih, konum, yol, harita, ad, planlar, planDegis: degis, side: () => A.side(), bilgi: c => B[c], ulkeler: () => Geo.countries.filter(x => B[x.c]).sort((a, b) => a.n.localeCompare(b.n, DIL)) }); B = await fetch('bilgi.json').then(r => r.json()); },
     ciz(k, ...a) {
       const [t, out] = EKRAN[k](...a); document.getElementById('title').textContent = t; const c = this.ulke(k, a[0]), M = c && Geo.by[c];
       document.getElementById('crumbs').replaceChildren(...[['Dünya', []], ['Seyahat', ['seyahat']], M && k !== 'tur' && [M.n, ['rehber', c]], k === 'gez' && M && a[1] && ['Yerler', ['gez', c]], (k === 'tur' || k === 'turyeni') && ['Turlarım', ['turlar']]].filter(Boolean).map(([t, h]) => btn(t, () => nav(...h), '')));
       document.getElementById('body').replaceChildren(...out);
     },
-    geri(k, a) { const c = this.ulke(k, a[0]); return k === 'seyahat' ? [] : k === 'gez' && a[1] ? ['gez', c, a[2] ? a[1] : null] : (k === 'gez' || k === 'konus' || k === 'internet') && Geo.by[c] ? ['rehber', c] : k === 'yakin' && a[0] ? ['yakin'] : k === 'tur' || k === 'turyeni' ? ['turlar'] : ['seyahat']; },
+    geri(k, a) { const c = this.ulke(k, a[0]); return k === 'seyahat' ? [] : k === 'gez' && a[1] ? ['gez', c, a[2] ? a[1] : null] : /^(gez|konus|internet|otelim|nakit)$/.test(k) && Geo.by[c] ? ['rehber', c] : k === 'yakin' && a[0] ? ['yakin'] : k === 'tur' || k === 'turyeni' ? ['turlar'] : ['seyahat']; },
     // Yeni telefonda galeri taranırken yedekteki not ve yer bilgisini fotoğrafa bağla
     bekleyen(l) { const b = oku('bekle', null); if (!b || !Object.keys(b).length) return l; let n = 0; const o = l.map(q => { const k = anahtar(q), e = b[k]; if (!e) return q; delete b[k]; n++; return { ...q, ...e }; }); if (n) yaz('bekle', b); return o; }
   };

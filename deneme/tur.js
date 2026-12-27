@@ -58,13 +58,13 @@ const Turum = (() => {
   const bugun = x => { const z = dilim(x); return new Date().toLocaleDateString('sv-SE', z ? { timeZone: z } : {}); };
   const sonGun = x => { const b = bitis(x); return b && x.don && x.s && x.don <= x.s && !(x.dz > x.d) ? ertesi(x.d) : x.dz && x.dz > x.d ? x.dz : x.d; };
   const bitti = x => !!x.d && (sonGun(x) < bugun(x) || (bitis(x) || Infinity) < Date.now() - 36e5);
-  const gunAd = g => new Date(g + 'T12:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
+  const gunAd = g => new Date(g + 'T12:00').toLocaleDateString(YEREL, { day: 'numeric', month: 'long', weekday: 'long' });
   const sure = ms => { const d = Math.max(1, Math.ceil(ms / 6e4)), g = Math.floor(d / 1440), s = Math.floor(d % 1440 / 60), k = d % 60; return [g && g + ' gün', s && s + ' saat', !g && k && k + ' dakika'].filter(Boolean).join(' '); };
 
   // ---- 1. Tur almadan sor ----
   const cevapsiz = x => sorular(x).filter(([k]) => !x.so[k]?.trim());
   function mesaj(x, dil) {
-    const l = cevapsiz(x), en = dil === 'en', ad = x.ad && x.ad !== tur(x)[2] ? x.ad : '', g = x.d && new Date(x.d + 'T12:00').toLocaleDateString(en ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+    const l = cevapsiz(x), en = dil === 'en', ad = x.ad && x.ad !== tur(x)[2] ? x.ad : '', g = x.d && new Date(x.d + 'T12:00').toLocaleDateString(en ? 'en-GB' : 'tr', { day: 'numeric', month: 'long', year: 'numeric' });
     const bas = en ? `Hello, before I book ${ad ? `the tour "${ad}"` : 'this tour'}${g ? ` for ${g}` : ''}, I have a few questions:` : `Merhaba, ${ad ? `"${ad}" turunu` : 'turunuzu'}${g ? ` ${g} tarihi için` : ''} almadan önce birkaç sorum var:`;
     return [bas, '', ...l.map(([, s], i) => `${i + 1}. ${s[en ? 2 : 1]}`), '', en ? 'Could you please reply in writing? Thank you.' : 'Cevapları yazılı gönderirseniz sevinirim. Teşekkür ederim.'].join('\n');
   }
@@ -73,7 +73,7 @@ const Turum = (() => {
     const a = el('textarea', { value: t, readOnly: true }); a.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { } a.remove(); return ok;
   }
   function sor(x) {
-    const out = []; let dil = x.dil || (x.c === 'TR' ? 'tr' : 'en');
+    const out = []; let dil = x.dil || (x.c === 'TR' && DIL === 'tr' ? 'tr' : 'en');
     const say = el('p', { className: 'durum' }), kop = el('button', { className: 'main' }), wa = Y.dis('📨 WhatsApp ile gönder', '#'), not = el('p', { className: 'dip' }), oniz = el('div', { className: 'mesaj' }), rozet = {}, L = el('div', { className: 'ikili' });
     not.setAttribute('role', 'status');
     const tazele = () => {
@@ -94,20 +94,20 @@ const Turum = (() => {
     for (const [k, s] of sorular(x)) {
       rozet[k] = el('em', {}); const a = el('textarea', { className: 'field', rows: 1, maxLength: 600, value: x.so[k] || '', placeholder: 'Gelen cevabı yaz', ariaLabel: s[0] + ' cevabı' });
       const boy = () => { a.style.height = 'auto'; a.style.height = Math.max(48, a.scrollHeight + 2) + 'px'; }; a.oninput = () => { boy(); yaz(x, y => y.so[k] = a.value); tazele(); }; if (x.so[k]) requestAnimationFrame(boy);
-      ul.append(el('li', {}, el('div', {}, el('b', { textContent: s[0] }), rozet[k]), el('p', { textContent: s[1] }), a));
+      ul.append(el('li', {}, el('div', {}, el('b', { textContent: s[0] }), rozet[k]), el('p', { textContent: s[DIL === 'en' ? 2 : 1] }), a));
     }
     out.push(ul, p('Cevabı telefonda değil, yazılı al. Uygulama bir turun iyi ya da kötü olduğuna karar vermez.', 'dip')); tazele(); return out;
   }
 
   // ---- 2. Turun gerçek fiyatı ----
   function hesap(x, r) {
-    const pb = x.pb || 'TRY', tl = (m, b) => b === 'TRY' ? m : r?.[b] ? m / r[b] : null, o = { ana: tl(x.fi || 0, pb), ek: 0, sorulmadi: 0, tutarsiz: 0, kursuz: [] };
+    const pb = x.pb || 'TRY', tl = (m, b) => Y.cev(m, b, Y.birim(), r), o = { ana: tl(x.fi || 0, pb), ek: 0, sorulmadi: 0, tutarsiz: 0, kursuz: [] };
     if (o.ana == null) o.kursuz.push(pb);
     for (const [k] of kalemler(x)) { const i = x.k[k] || {}; if (!i.d) o.sorulmadi++; else if (i.d === 'ek') { if (!i.m) o.tutarsiz++; else { const t = tl(i.m, i.p || pb); t == null ? o.kursuz.push(i.p || pb) : o.ek += t; } } }
     return o;
   }
   function fiyat(x) {
-    const out = [], ozet = el('div', { className: 'hava toplam' }), pbs = [...new Set([x.pb || 'TRY', Y.bilgi(x.c)?.p?.[0], 'TRY', 'EUR', 'USD', ...Object.values(x.k).map(i => i.p)].filter(Boolean))];
+    const out = [], ozet = el('div', { className: 'hava toplam' }), pbs = [...new Set([x.pb || 'TRY', Y.bilgi(x.c)?.p?.[0], Y.birim(), 'EUR', 'USD', ...Object.values(x.k).map(i => i.p)].filter(Boolean))];
     let kur = Y.sakli('kur')?.v || null;
     const secp = (v, f, ad) => { const s = el('select', { className: 'field', ariaLabel: ad, onchange: e => f(e.target.value) }, ...pbs.map(b => el('option', { value: b, textContent: b }))); s.value = v; return s; };
     const goster = n => n ? String(n).replace('.', ',') : '';
@@ -118,14 +118,14 @@ const Turum = (() => {
       if (o.kursuz.length) L.push(p(`${[...new Set(o.kursuz)].join(', ')} kuru telefonda yok, toplam çıkarılamadı. İnternete bağlanınca hesaplanır.`));
       else if (!x.fi && !o.ek) L.push(p('İlandaki fiyatı yaz, gerisini birlikte toplayalım.'));
       else {
-        L.push(el('small', { textContent: (ki > 1 ? `${ki} kişi için ` : '') + (acik ? 'en az' : 'gerçek fiyat') }), el('b', { className: 'buyuk', textContent: Y.say(bir * ki, 'TL') }));
-        if (ki > 1) L.push(p(`Kişi başı ${Y.say(bir, 'TL')}`));
-        if (o.ek) L.push(p(`Yanında ayrıca ${Y.say(o.ek * ki, 'TL')} olsun.` + (o.ana ? ` İlan fiyatının üstüne %${Math.round(o.ek / o.ana * 100)} ekleniyor.` : ''), 'uyar'));
+        L.push(el('small', { textContent: (ki > 1 ? `${ki} kişi için ` : '') + (acik ? 'en az' : 'gerçek fiyat') }), el('b', { className: 'buyuk', textContent: Y.say(bir * ki, Y.kisa(Y.birim())) }));
+        if (ki > 1) L.push(p(`Kişi başı ${Y.say(bir, Y.kisa(Y.birim()))}`));
+        if (o.ek) L.push(p(`Yanında ayrıca ${Y.say(o.ek * ki, Y.kisa(Y.birim()))} olsun.` + (o.ana ? ` İlan fiyatının üstüne %${Math.round(o.ek / o.ana * 100)} ekleniyor.` : ''), 'uyar'));
       }
       if (not) L.push(p(not + '. Gerçek tutar daha yüksek çıkabilir.'));
       ozet.replaceChildren(...L);
       const pl = Y.planlar().filter(q => q.c === x.c && (!q.z || q.z >= bugun(x))), tam = !o.kursuz.length && bir > 0;
-      butce.replaceChildren(...(tam && pl.length ? pl.slice(0, 3).map(q => { const var_ = q.h.find(h => h.tur === x.id), ayni = var_ && Math.abs(var_.m - bir * ki) < 1; return btn(ayni ? `✓ ${q.ad} bütçesinde` : var_ ? `${q.ad} bütçesindeki tutarı güncelle` : `${q.ad} bütçesine ekle`, () => { Y.planDegis(q.id, y => { y.h = y.h.filter(h => h.tur !== x.id); y.h.push({ t: x.ad, m: Math.round(bir * ki), p: 'TRY', tur: x.id }); }); tazele(); }); }) : []));
+      butce.replaceChildren(...(tam && pl.length ? pl.slice(0, 3).map(q => { const var_ = q.h.find(h => h.tur === x.id), ayni = var_ && Math.abs(var_.m - bir * ki) < 1; return btn(ayni ? `✓ ${q.ad} bütçesinde` : var_ ? `${q.ad} bütçesindeki tutarı güncelle` : `${q.ad} bütçesine ekle`, () => { Y.planDegis(q.id, y => { y.h = y.h.filter(h => h.tur !== x.id); y.h.push({ t: x.ad, m: Math.round(bir * ki), p: Y.birim(), tur: x.id }); }); tazele(); }); }) : []));
     };
     const m = el('input', { className: 'field', inputMode: 'decimal', value: goster(x.fi), placeholder: 'Örneğin 45', oninput: e => { yaz(x, y => y.fi = Y.sayi(e.target.value)); tazele(); } });
     const ki = el('input', { className: 'field', type: 'number', inputMode: 'numeric', min: 1, max: 60, value: x.ki || 1, oninput: e => { yaz(x, y => y.ki = Math.min(60, Math.max(1, Math.round(+e.target.value) || 1))); tazele(); } });
@@ -201,7 +201,7 @@ const Turum = (() => {
       const c = s.value, l = hepsi(), x = { id: Date.now().toString(36), tu: t[0], ad: t[2], c, d: '', s: '', don: '', by: '', tel: '', fi: 0, pb: Y.bilgi(c)?.p?.[0] || 'EUR', ki: 1, k: {}, so: {} }; l.unshift(x); if (kaydet(l)) nav('tur', x.id, 'sor'); else document.getElementById('body').prepend(p('Kaydedilemedi, telefonda yer kalmamış olabilir.', 'uyar'));
     } }, Ikon(t[1]), t[2])))]];
   }
-  const satir = x => el('li', {}, el('button', { onclick: () => nav('tur', x.id) }, Ikon(tur(x)[1]), el('span', { textContent: x.ad }), el('em', { textContent: x.d ? new Date(x.d + 'T12:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) : cevapsiz({ ...x, so: x.so || {} }).length + ' soru açık' })));
+  const satir = x => el('li', {}, el('button', { onclick: () => nav('tur', x.id) }, Ikon(tur(x)[1]), el('span', { textContent: x.ad }), el('em', { textContent: x.d ? new Date(x.d + 'T12:00').toLocaleDateString(YEREL, { day: 'numeric', month: 'long' }) : cevapsiz({ ...x, so: x.so || {} }).length + ' soru açık' })));
   function liste() {
     const l = hepsi().sort((a, b) => (a.d || '9').localeCompare(b.d || '9')), a = l.filter(x => !bitti(x)), g = l.filter(bitti).reverse(), out = [];
     if (!l.length) out.push(p('Tur almadan önce ne soracağını, gerçekte ne ödeyeceğini ve tur günü nerede buluşacağını burada tut.'));

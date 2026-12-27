@@ -1,6 +1,6 @@
 // Harita verisi: TopoJSON çözme, "bu nokta nerede" sorgusu
 const Geo = (() => {
-  const files = new Map();
+  const files = new Map(); let BOLGE_AD = {}; // İngilizce il ve ilçe adları
   const getJSON = async u => { const r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status); return r.json(); };
 
   // Küçük ülkeler ortak dosyada durur; son birkaç dosya bellekte tutulur
@@ -53,16 +53,16 @@ const Geo = (() => {
   const G = {
     countries: [], by: {}, world: [], has,
     async init() {
-      const [c, w] = await Promise.all([getJSON('countries.json'), getJSON('world.json')]);
-      G.countries = c; for (const x of c) G.by[x.c] = x;
+      const [c, w, b] = await Promise.all([getJSON('countries.json'), getJSON('world.json'), DIL === 'en' ? getJSON('bolge-en.json').catch(() => ({})) : {}]); BOLGE_AD = b;
+      G.countries = c; for (const x of c) { if (DIL === 'en' && x.e) { x.a = [x.n, ...x.a || []]; x.n = x.c === 'TR' ? x.e = 'Türkiye' : x.e; } G.by[x.c] = x; }
       G.world = decode(w).c.filter(f => G.by[f.id]); for (const f of G.world) { f.n = G.by[f.id].n; G.by[f.id].f = f; }
     },
     load(c) {
       if (!files.has(c)) files.set(c, shard(G.by[c].s || c).then(all => {
         const t = all[c] || all;
-        const o = decode(t), r = o.r, d = o.d || [], kids = {}, by = {};
+        const o = decode(t), r = o.r, d = o.d || [], kids = {}, by = {}; for (const f of [...r, ...d]) if (BOLGE_AD[f.id]) { f.a = [f.n]; f.n = BOLGE_AD[f.id]; }
         for (const f of r) by[f.id] = f; for (const f of d) { by[f.id] = f; (kids[f.p] ||= []).push(f); }
-        const s = (a, b) => a.n.localeCompare(b.n, 'tr'); r.sort(s); for (const k in kids) kids[k].sort(s);
+        const s = (a, b) => a.n.localeCompare(b.n, DIL); r.sort(s); for (const k in kids) kids[k].sort(s);
         return { r, kids, by, flat: !G.by[c].r }; // flat: ülkenin il düzeyi yok
       }).catch(e => { files.delete(c); throw e; }));
       return files.get(c);
