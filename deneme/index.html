@@ -135,6 +135,25 @@ label{font-size:14px;color:var(--soft)}
 .not{background:var(--fill);border-radius:14px;padding:12px 14px;margin-top:12px}.not:empty{display:none}
 #body>.row,#body>select{margin-top:10px}
 @media(max-width:859px){#crumbs button:first-child:nth-last-child(n+4){display:none}#crumbs button:nth-child(2):nth-last-child(n+3)::before{display:none}}
+/* Turlarım */
+.ikili{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;padding:4px;border-radius:17px;background:var(--fill);margin:10px 0}
+.ikili button{min-height:44px;border-radius:13px;font-size:15px;font-weight:600;color:var(--soft);transition:background-color 180ms ease,color 180ms ease,transform 160ms var(--cik)}.ikili button:active{transform:scale(.97)}
+.ikili [aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 1px 3px #0a0f2a1f}
+.sekme{margin:14px 0 16px}.sekme button{font-size:16px}
+a.main{text-decoration:none}a.soft.dis{display:flex}a[hidden],.ekle[hidden],details[hidden]{display:none}
+.durum{font-size:17px;color:var(--ink);font-weight:600}
+.acilir summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:600;list-style:none;gap:10px}.acilir summary::-webkit-details-marker{display:none}.acilir summary::after{content:"";width:8px;height:8px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}.acilir[open] summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+.acilir label,.row.uclu label{display:block;margin-top:10px}.acilir label .field,.row.uclu .field{margin-top:4px}
+.mesaj{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--fill);border-radius:16px;padding:14px 16px;font-size:15px;user-select:text;-webkit-user-select:text}
+.soru{list-style:none;margin:0;padding:0}.soru li{padding:16px 0}.soru li+li{border-top:1px solid var(--line)}.soru li>div:first-child{display:flex;gap:12px;align-items:baseline;justify-content:space-between}.soru b{font-size:17px}.soru p{margin:2px 0 10px;font-size:15px}.soru textarea{display:block;resize:none;line-height:1.4;overflow:hidden}
+.rozet{font-style:normal;font-size:14px;color:var(--soft);flex:none}.rozet.var{color:var(--i2);font-weight:700}
+.row.uclu{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,.7fr);align-items:end}.tutar{grid-template-columns:minmax(0,1fr) 104px}
+.toplam small{display:block;color:var(--soft);font-size:15px}.buyuk{display:block!important;font-size:34px!important;line-height:1.15;letter-spacing:-.025em;font-weight:800;font-variant-numeric:tabular-nums}
+.tkart{display:block;width:100%;text-align:left;background:var(--t6);color:var(--ink);border-radius:24px;padding:20px}.tkart small{display:block;font-size:15px;color:var(--ink);opacity:.8}.tkart .say{color:var(--ink);font-size:18px;margin:4px 0 0}.tkart .say b{font-size:26px;letter-spacing:-.02em;font-weight:800}
+.saatler{display:grid;grid-template-columns:repeat(2,auto);justify-content:start;gap:0 36px;margin-top:14px}.saatler:empty{display:none}.saatler b{font-size:42px;line-height:1.1;letter-spacing:-.03em;font-weight:800;font-variant-numeric:tabular-nums}
+.tkart .sat{margin-top:14px}.tkart .sat b{font-size:20px;overflow-wrap:anywhere}.ara{min-height:62px;font-size:19px}
+.onde{margin:14px 0 2px;transition:transform 160ms var(--cik)}.onde:active{transform:scale(.98)}.onde b{display:block;font-size:22px;line-height:1.2;letter-spacing:-.015em}.onde span{display:block;margin-top:3px}
+.kare.uc{grid-template-columns:repeat(3,1fr)}.kare .ik svg{width:1.25em}.list .ik{flex:none;font-size:20px;color:var(--soft)}label .field{color:var(--ink)}.tam .soft{width:100%}#body>.hava small:first-child::first-letter{text-transform:uppercase}
 @media(max-width:350px){.kare{grid-template-columns:repeat(3,1fr)!important}.gunler{gap:1px}h1{font-size:26px}#crumbs button:first-child:nth-last-child(n+3){display:none}#crumbs button:nth-child(2):nth-last-child(n+2)::before{display:none}}
 
 /* Fotoğraf görüntüleyici: her zaman koyu zemin */
@@ -174,6 +193,6 @@ dialog::backdrop{background:#070917}
 <button id="del">Fotoğrafı sil</button></div></div></dialog>
 <!-- accept verilmiyor: Android'in fotoğraf seçicisi konum etiketini siliyor, dosya seçicisi silmiyor -->
 <input type="file" id="file" multiple hidden>
-<script src="exifr.js"></script><script src="geo.js"></script><script src="ornek.js"></script><script src="store.js"></script><script src="ikon.js"></script><script src="sayfa.js"></script><script src="gercek.js"></script><script src="kalip.js"></script><script src="rehber.js"></script><script src="app.js"></script>
+<script src="exifr.js"></script><script src="geo.js"></script><script src="ornek.js"></script><script src="store.js"></script><script src="ikon.js"></script><script src="sayfa.js"></script><script src="gercek.js"></script><script src="kalip.js"></script><script src="tur.js"></script><script src="rehber.js"></script><script src="app.js"></script>
 <script>if(!window.Cihaz&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body></html>

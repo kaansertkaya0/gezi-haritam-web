@@ -250,7 +250,7 @@ const Seyahat = (() => {
     const ad = `gezi-haritam-yedek-${bugun()}.json`, yerli = window.Cihaz?.dosyaBasla, par = [], ver = s => yerli ? Cihaz.dosyaParca(s) : par.push(new Blob([s])), l = A.hepsi(); let n = 0;
     try {
       if (yerli) Cihaz.dosyaBasla(ad); let ev = ''; try { ev = localStorage.getItem('ev') || ''; } catch {}
-      ver(JSON.stringify({ gezi: 1, z: new Date().toISOString(), plan: planlar(), ev, say: l.length }) + '\n');
+      ver(JSON.stringify({ gezi: 1, z: new Date().toISOString(), plan: planlar(), tur: Turum.hepsi(), ev, say: l.length }) + '\n');
       for (const q of l) { const o = { p: q }; if (!q.g) { o.f = await b64(await (await fetch(Store.url(q, 'full'))).blob()); o.k = await b64(await (await fetch(Store.url(q, 'thumb'))).blob()); } ver(JSON.stringify(o) + '\n'); if (++n % 10 === 0) durum(`Hazırlanıyor: ${n} / ${l.length}`); }
       if (yerli) { Cihaz.dosyaBitir(); return durum('Yedeği nereye kaydedeceğini seç. Google Drive ya da Dosyalar olabilir.'); }
       const f = new File(par, ad, { type: 'application/json' });
@@ -265,7 +265,7 @@ const Seyahat = (() => {
       const have = A.hepsi(), ids = new Set(have.map(q => q.id)), an = new Map(have.map(q => [anahtar(q), q])), bek = oku('bekle', {});
       for await (const s of satirlar(f)) {
         let o; try { o = JSON.parse(s); } catch { if (!bas) throw Error('biçim'); bozuk++; continue; }
-        if (!bas) { if (o.gezi !== 1) throw Error('biçim'); bas = 1; const l = planlar(), v = new Set(l.map(x => x.id)); kaydet([...l, ...(o.plan || []).filter(x => x.id && !v.has(x.id))]); try { if (o.ev && !localStorage.getItem('ev')) A.ev(o.ev); } catch {} continue; }
+        if (!bas) { if (o.gezi !== 1) throw Error('biçim'); bas = 1; const l = planlar(), v = new Set(l.map(x => x.id)); kaydet([...l, ...(o.plan || []).filter(x => x.id && !v.has(x.id))]); if (!Turum.birlestir(o.tur)) bozuk++; try { if (o.ev && !localStorage.getItem('ev')) A.ev(o.ev); } catch {} continue; }
         const q = o.p; if (!q?.id) { bozuk++; continue; }
         if (q.g) { const el = { cap: q.cap || '', c: q.c, r: q.r, d: q.d, rn: q.rn, dn: q.dn, ...(q.hid ? { hid: 1 } : {}) }, e = an.get(anahtar(q)); if (e) { await Store.update(e, el); not++; } else { bek[anahtar(q)] = el; not++; } continue; }
         if (ids.has(q.id)) { var_++; continue; } if (!o.f || !o.k) { bozuk++; continue; }
@@ -278,29 +278,29 @@ const Seyahat = (() => {
   const durum = t => { yb = t; const n = document.getElementById('yb'); if (n) n.textContent = t; };
   function yedek() {
     const f = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: e => { const x = e.target.files[0]; e.target.value = ''; if (x) geriYukle(x); } });
-    return ['Yedekle', [p('Uygulama silinirse ya da telefon değişirse haritan kaybolmasın. Yedek dosyasında eklediğin fotoğraflar, notların ve planların bulunur.'), ...(window.Cihaz ? [p('Galeriden kendiliğinden gelen fotoğrafların kendisi yedeğe girmez, yalnız yerleri ve notları girer. Onlar zaten galerinde.')] : []), btn('Yedek al', yedekle, 'main'), btn('Yedekten geri yükle', () => f.click()), f, el('div', { id: 'yb', className: 'not', textContent: yb })]];
+    return ['Yedekle', [p('Uygulama silinirse ya da telefon değişirse haritan kaybolmasın. Yedek dosyasında eklediğin fotoğraflar, notların, planların ve turların bulunur.'), ...(window.Cihaz ? [p('Galeriden kendiliğinden gelen fotoğrafların kendisi yedeğe girmez, yalnız yerleri ve notları girer. Onlar zaten galerinde.')] : []), btn('Yedek al', yedekle, 'main'), btn('Yedekten geri yükle', () => f.click()), f, el('div', { id: 'yb', className: 'not', textContent: yb })]];
   }
 
   // ---- Ana sayfa ----
   function ana() {
     const out = [], l = planlar().sort((a, b) => (a.z && a.z < bugun()) - (b.z && b.z < bugun()) || (a.a || '9').localeCompare(b.a || '9'));
-    out.push(el('div', { className: 'kare' }, ...[['📍', 'Yakınımda', 'yakin'], ['💱', 'Para çevir', 'para'], ['💬', 'Konuşma', 'konus'], ['💾', 'Yedekle', 'yedek']].map(([e, t, k]) => el('button', { onclick: () => nav(k) }, Ikon(e), t))));
+    out.push(Turum.onde(), el('div', { className: 'kare' }, ...[['📍', 'Yakınımda', 'yakin'], ['💱', 'Para çevir', 'para'], ['💬', 'Konuşma', 'konus'], ['🎫', 'Turlarım', 'turlar'], ['💾', 'Yedekle', 'yedek']].map(([e, t, k]) => el('button', { onclick: () => nav(k) }, Ikon(e), t))));
     if (l.length) out.push(h2('Planlarım'), el('ul', { className: 'list' }, ...l.map(x => el('li', {}, el('button', { onclick: () => nav('plan', x.id) }, el('span', { textContent: x.ad }), el('em', { textContent: x.a ? tarih(x.a + 'T12:00') : 'tarihsiz' }))))));
     out.push(h2('Nereye gidiyorsun?'), p('Ülkeyi seç: acil numaralar, para, priz, hava, gezilecek yerler ve plan burada.'), secici(Geo.countries.filter(x => B[x.c]).map(x => ({ id: x.c, n: x.n, e: x.e, a: x.a })), x => nav('rehber', x.id)));
     return ['Seyahat', out];
   }
-  const EKRAN = { seyahat: ana, yakin: yakinimda, gez, konus, rehber, plan, yedek, para: () => ['Para çevir', [cevirici()]] };
+  const EKRAN = { seyahat: ana, yakin: yakinimda, gez, konus, rehber, plan, yedek, para: () => ['Para çevir', [cevirici()]], ...Turum.ekran };
   return {
     konum,
     varMi: k => Object.hasOwn(EKRAN, k),
-    ulke: (k, a) => ({ rehber: a, gez: a, konus: a, plan: planlar().find(x => x.id === a)?.c })[k],
-    async kur(a) { A = a; B = await fetch('bilgi.json').then(r => r.json()); },
+    ulke: (k, a) => ({ rehber: a, gez: a, konus: a, plan: planlar().find(x => x.id === a)?.c, tur: Turum.ulke(a) })[k],
+    async kur(a) { A = a; Turum.kur({ el, nav, p, h2, btn, dis, oku, yaz, sakli, kurlar, say, sayi, tarih, konum, yol, harita, ad, planlar, planDegis: degis, side: () => A.side(), bilgi: c => B[c], ulkeler: () => Geo.countries.filter(x => B[x.c]).sort((a, b) => a.n.localeCompare(b.n, 'tr')) }); B = await fetch('bilgi.json').then(r => r.json()); },
     ciz(k, ...a) {
       const [t, out] = EKRAN[k](...a); document.getElementById('title').textContent = t; const c = this.ulke(k, a[0]), M = c && Geo.by[c];
-      document.getElementById('crumbs').replaceChildren(...[['Dünya', []], ['Seyahat', ['seyahat']], M && [M.n, ['rehber', c]], k === 'gez' && M && a[1] && ['Yerler', ['gez', c]]].filter(Boolean).map(([t, h]) => btn(t, () => nav(...h), '')));
+      document.getElementById('crumbs').replaceChildren(...[['Dünya', []], ['Seyahat', ['seyahat']], M && k !== 'tur' && [M.n, ['rehber', c]], k === 'gez' && M && a[1] && ['Yerler', ['gez', c]], (k === 'tur' || k === 'turyeni') && ['Turlarım', ['turlar']]].filter(Boolean).map(([t, h]) => btn(t, () => nav(...h), '')));
       document.getElementById('body').replaceChildren(...out);
     },
-    geri(k, a) { const c = this.ulke(k, a[0]); return k === 'seyahat' ? [] : k === 'gez' && a[1] ? ['gez', c, a[2] ? a[1] : null] : (k === 'gez' || k === 'konus') && Geo.by[c] ? ['rehber', c] : k === 'yakin' && a[0] ? ['yakin'] : ['seyahat']; },
+    geri(k, a) { const c = this.ulke(k, a[0]); return k === 'seyahat' ? [] : k === 'gez' && a[1] ? ['gez', c, a[2] ? a[1] : null] : (k === 'gez' || k === 'konus') && Geo.by[c] ? ['rehber', c] : k === 'yakin' && a[0] ? ['yakin'] : k === 'tur' || k === 'turyeni' ? ['turlar'] : ['seyahat']; },
     // Yeni telefonda galeri taranırken yedekteki not ve yer bilgisini fotoğrafa bağla
     bekleyen(l) { const b = oku('bekle', null); if (!b || !Object.keys(b).length) return l; let n = 0; const o = l.map(q => { const k = anahtar(q), e = b[k]; if (!e) return q; delete b[k]; n++; return { ...q, ...e }; }); if (n) yaz('bekle', b); return o; }
   };
