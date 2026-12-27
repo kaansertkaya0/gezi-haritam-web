@@ -1,5 +1,5 @@
 // Havalimanından şehre: elle araştırıldı, her satırın kaynağı altında. Fiyat bulunamayan yere tahmin yazılmaz.
-// y: yollar [simge, ad, nereye, [en az, en çok] fiyat | null, [en az, en çok] dakika | null, [tr, en] not, ['tarih', yeni fiyat] ]; k: kaynaklar [ad, adres, resmî mi]
+// y: yollar [simge, ad, nereye, [en az, en çok] fiyat | null (bilinmiyor, takside taksimetre) | 's' sabit fiyat | 0 ücretsiz, [en az, en çok] dakika | null, [tr, en] not, ['tarih', yeni fiyat] ]; k: kaynaklar [ad, adres, resmî mi]
 const Havalimani = { bakildi: '2026-12-27', l: {
   TR: [
     { a: ['İstanbul Havalimanı (IST)', 'Istanbul Airport (IST)'], p: 'TRY', y: [
@@ -97,5 +97,75 @@ const Havalimani = { bakildi: '2026-12-27', l: {
   US: [{ a: ['New York JFK', 'New York JFK'], p: 'USD', y: [
       ['🚇', 'AirTrain + Subway', 'Manhattan', [11.75, 11.75], null, ['AirTrain 8,75 ve metro 3 dolar. Jamaica\'dan sonra metro 35-40 dakika. 2027\'de zam planlanıyor.', 'AirTrain 8.75 plus subway 3 dollars. 35-40 minutes by subway from Jamaica. A rise is planned for 2027.']],
       ['🚕', 'Taksi|Taxi', 'Manhattan', [70, 70], null, ['Sabit fiyat. Üstüne geçiş ücreti, 2,75-8,50 dolar ek ve bahşiş gelir.', 'Fixed fare. Tolls, 2.75-8.50 dollars in fees and a tip are added.']]],
-      k: [['JFK Airport', 'https://www.jfkairport.com/transportation/taxi-service', 1], ['Your Mileage May Vary', 'https://yourmileagemayvary.com/2026/06/13/jfk-airport-manhattan-airtrain-subway/']] }]
+      k: [['JFK Airport', 'https://www.jfkairport.com/transportation/taxi-service', 1], ['Your Mileage May Vary', 'https://yourmileagemayvary.com/2026/06/13/jfk-airport-manhattan-airtrain-subway/']] }],
+  GE: [{ a: ['Tiflis (TBS)', 'Tbilisi (TBS)'], p: 'GEL', y: [
+      ['🚌', '337', 'Rustaveli, Station Square', [1, 1], [45, 60], ['Metro Money kartı (2 lari) ya da bazı banka kartları geçer. 06.59-22.59.', 'Pay with a Metro Money card (2 GEL) or some bank cards. 06:59-22:59.']],
+      ['🚕', 'Bolt, Yandex Go', 'Merkez|Centre', [15, 35], [20, 30]],
+      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', [40, 60], [20, 30], ['Duraktaki taksi uygulamadan pahalıdır.', 'The rank costs more than an app.']]],
+      k: [['Tbilisi Airport', 'https://www.tbilisiairport.com/en-EN/bus/page/bus', 1], ['Wego', 'https://blog.wego.com/tbilisi-airport-transfer/']] }],
+  BA: [{ a: ['Saraybosna (SJJ)', 'Sarajevo (SJJ)'], p: 'BAM', y: [
+      ['🚌', 'Centrotrans', 'Baščaršija', [5, 5], [35, 35], ['Şoföre nakit ödenir. Günde 8-9 sefer, son sefer 20.30. Fiyat Ağustos 2025\'ten.', 'Pay the driver in cash. 8-9 a day, the last at 20:30. Price from August 2025.']],
+      ['🚕', 'Taksi|Taxi', 'Baščaršija', null, null, ['Taksimetreyle 30-35 KM tutar, 40-60 KM sabit fiyat isteyen olur.', 'About 30-35 KM on the meter; some ask a flat 40-60 KM.']]],
+      k: [['Cestee', 'https://www.cestee.fr/aeroport/sarajevo-sjj/acces'], ['TripProf', 'https://tripprof.com/da/blog/avoid-balkan-taxi-booking-scams/']] }],
+  RS: [{ a: ['Belgrad (BEG)', 'Belgrade (BEG)'], p: 'RSD', y: [
+      ['🚌', '72', 'Zeleni Venac', 0, [45, 60], ['Şehir otobüsü, ücretsiz (Nisan 2025 bilgisi). 04.00-24.00.', 'City bus, free (as of April 2025). 04:00-24:00.']],
+      ['🚌', 'A1', 'Trg Slavija', [300, 400], [30, 35], ['Kaynaklar 300 ve 400 dinar diyor.', 'Sources say 300 and 400 dinars.']],
+      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', 's', [20, 30], ['Sabit fiyat. Bavul salonundaki makineden fiş al, şoför yalnız fişteki tutarı isteyebilir.', 'Fixed fare. Take a voucher from a kiosk in baggage claim; the driver may only charge that amount.']]],
+      k: [['Belgrade Airport', 'https://beg.aero/eng/practical-informations/taxi-service', 1], ['Cestee', 'https://www.cestee.com/airport/belgrade-beg/transport'], ['AirConnect', 'https://airconnect.live/en/airports/belgrade-airport-transport-guide']] }],
+  MK: [{ a: ['Üsküp (SKP)', 'Skopje (SKP)'], p: 'MKD', y: [
+      ['🚌', 'Vardar Ekspres', 'Holiday Inn', [175, 175], [30, 40], ['Günde yaklaşık 8 sefer. Nakit öde, fiyatı binerken sor.', 'About 8 a day. Pay in cash and check the fare when you board.']],
+      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', null, null, ['600-900 dinar tutar. Fazlasını isteyene binme.', 'It should cost 600-900 denars. Do not pay more.']]],
+      k: [['In Your Pocket', 'https://www.inyourpocket.com/north-macedonia/skopje/venues/skopje-airport'], ['Airport Transfer Portal', 'https://www.airporttransferportal.com/en/airport-guides/skp/cost-to-city'], ['TripProf', 'https://tripprof.com/da/blog/avoid-balkan-taxi-booking-scams/']] }],
+  ME: [{ a: ['Podgorica (TGD)', 'Podgorica (TGD)'], p: 'EUR', y: [
+      ['🚌', 'Otobüs|Bus', 'Otogar|Bus station', [1.5, 2.7], [15, 25], ['Saatte 1-2 sefer, düzensiz.', '1-2 an hour, irregular.']],
+      ['🚕', 'Taksi|Taxi', 'Podgorica', [12, 15], null, ['Havalimanının listesinde 15 avro. Nakit öde.', '15 euros on the airport\'s own list. Pay in cash.']],
+      ['🚕', 'Taksi|Taxi', 'Tivat', [80, 80], [90, 90]]],
+      k: [['Airports of Montenegro', 'https://montenegroairports.com/en/?p=9304', 1], ['Cestee', 'https://www.cestee.com/airport/podgorica-tgd/transport']] }],
+  AL: [{ a: ['Tiran (TIA)', 'Tirana (TIA)'], p: 'ALL', y: [
+      ['🚌', 'Otobüs|Bus', 'Tiran merkez|Tirana centre', [400, 400], [30, 40], ['24 saat, her saat başı. Nakit öde.', '24 hours a day, on the hour. Pay in cash.']],
+      ['🚌', 'Otobüs|Bus', 'Durrës', [600, 600], null],
+      ['🚕', 'Taksi|Taxi', 'Tiran merkez|Tirana centre', 's', [20, 20], ['Resmî durak sabit 23 avro.', 'The official stand charges a fixed 23 euros.']]],
+      k: [['Tirana Airport', 'https://tirana-airport.com/en/transport-and-directions/15/By-Bus', 1], ['Wander-Lush', 'https://wander-lush.org/tirana-airport-to-city/']] }],
+  AZ: [{ a: ['Bakü (GYD)', 'Baku (GYD)'], p: 'AZN', y: [
+      ['🚌', 'Aeroexpress', '28 May', [1.3, 1.3], [30, 30], ['24 saat. Önce makineden 2 manatlık BAKU CARD al, bir kart birkaç kişiye yeter.', '24 hours. First buy a 2 AZN BAKU CARD at the machine; one card works for a group.']],
+      ['🚕', 'Bolt', 'Merkez|Centre', [10, 25], [30, 40]]],
+      k: [['Baku Airport', 'https://www.airport.az/en/transport/aero-express/', 1], ['Wego', 'https://blog.wego.com/baku-airport-to-city-center/']] }],
+  EG: [{ a: ['Kahire (CAI)', 'Cairo (CAI)'], p: 'EGP', y: [
+      ['🚌', 'Otobüs|Bus', 'Merkez|Centre', [5, 15], [50, 75], ['Önce ücretsiz servisle otogara gidilir.', 'Take the airport shuttle to the bus station first.']],
+      ['🚕', 'Uber, Careem', 'Merkez|Centre', [150, 300], [25, 45]],
+      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', [150, 200], [25, 45], ['Taksimetreyle. 300 ve üstü isteyen olur, kabul etme.', 'On the meter. Some ask 300 or more; refuse.']]],
+      k: [['Wego', 'https://blog.wego.com/cairo-airport-transfer/']] }],
+  PT: [{ a: ['Lizbon (LIS)', 'Lisbon (LIS)'], p: 'EUR', y: [
+      ['🚇', 'Metro', 'Baixa-Chiado', [1.9, 1.92], [35, 35], ['Temassız banka kartınla geç: 1,92 avro. Kâğıt bilette 0,50 avro kart ücreti eklenir. 06.30-01.00.', 'Tap your bank card: 1.92 euros. A paper ticket adds 0.50 for the card. 06:30-01:00.']],
+      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', [16, 20], [15, 25], ['Sabit fiyat: hafta içi gündüz 16, gece ve hafta sonu 20 avro. Bavul dahil.', 'Fixed fare: 16 euros on weekdays by day, 20 at night and weekends. Bags included.']]],
+      k: [['Hostelworld', 'https://www.hostelworld.com/blog/lisbon-airport-to-city-centre/']] }],
+  BE: [{ a: ['Brüksel (BRU)', 'Brussels (BRU)'], p: 'EUR', y: [
+      ['🚆', 'Tren|Train', 'Brussels-Central', null, [11, 17], ['Bilete 7,10 avro havalimanı eki kendiliğinden eklenir. Toplamı gişede ya da uygulamada gör.', 'A 7.10 euro airport supplement is built into the ticket. See the total at the machine or in the app.']],
+      ['🚌', 'Airport Line', 'Avrupa Mahallesi|European Quarter', null, [30, 40]]],
+      k: [['SNCB', 'https://www.belgiantrain.be/en/products/supplements/airports/brussels-airport', 1], ['Airport Transfer Portal', 'https://www.airporttransferportal.com/en/airport-guides/bru']] }],
+  CH: [{ a: ['Zürih (ZRH)', 'Zurich (ZRH)'], p: 'CHF', y: [
+      ['🚆', 'Tren|Train', 'Zürich HB', [4.8, 4.8], [10, 13], ['1-2 bölge bileti, 1 saat geçerli.', '1-2 zone ticket, valid for 1 hour.']]],
+      k: [['ZVV', 'https://www.zvv.ch/en/travelcards-and-tickets/tickets/single-tickets.html', 1], ['The Traveler', 'https://www.thetraveler.org/zurich-airport-train-to-city-centre-complete-guide.md']] }],
+  BG: [{ a: ['Sofya (SOF)', 'Sofia (SOF)'], p: 'EUR', y: [
+      ['🚇', 'Metro', 'Serdika', [0.8, 0.8], [20, 20]],
+      ['🚕', 'OK Supertrans', 'Merkez|Centre', [5, 8], [15, 20], ['Yoğun saatte 10-15 dakika fazla sürer.', 'Add 10-15 minutes at rush hour.']]],
+      k: [['Novinite', 'https://www.novinite.com/articles/236189/Public+Transport+in+Sofia%3A+Tickets+Now+%E2%82%AC0.80%2C+Annual+Pass+%E2%82%AC185'], ['Airport Transfer Portal', 'https://www.airporttransferportal.com/en/airport-guides/sof']] }],
+  HR: [{ a: ['Zagreb (ZAG)', 'Zagreb (ZAG)'], p: 'EUR', y: [
+      ['🚌', 'Pleso Prijevoz', 'Otogar|Bus station', [8, 8], [35, 45]],
+      ['🚌', 'ZET 290', 'Kvaternikov trg', [1.33, 1.33], [50, 65]],
+      ['🚕', 'Uber, Bolt', 'Merkez|Centre', [25, 35], [25, 35]],
+      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', [35, 45], [25, 35]]],
+      k: [['BookiScout', 'https://bookiscout.com/en/guides/zagreb-airport-access']] }],
+  SA: [{ a: ['Riyad (RUH)', 'Riyadh (RUH)'], p: 'SAR', y: [
+      ['🚇', 'Metro 4', 'Şehir ağı|City network', [4, 4], null, ['Sarı hat, bilet 2 saat geçerli. 06.00-24.00.', 'Yellow Line, ticket valid for 2 hours. 06:00-24:00.']]],
+      k: [['King Khalid Airport', 'https://www.kkia.sa/en/Parking-And-Transport/Metro', 1]] }],
+  SG: [{ a: ['Changi (SIN)', 'Changi (SIN)'], p: 'SGD', y: [
+      ['🚇', 'MRT', 'Merkez|Centre', [2, 2], [35, 40], ['Tanah Merah ya da Expo\'da aktarma. Yaklaşık 05.30-23.18.', 'Change at Tanah Merah or Expo. About 05:30-23:18.']],
+      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', [25, 45], [30, 30], ['Üstüne havalimanı eki 6-8 dolar gelir, gece yarısından sonra %50 zam.', 'Plus a 6-8 dollar airport surcharge, and 50% after midnight.']]],
+      k: [['Changi Airport', 'https://www.changiairport.com/en/airport-guide/transport/leaving-the-airport.html', 1], ['Miss Tourist', 'https://misstourist.com/singapore-airport-transfer/']] }],
+  ID: [{ a: ['Bali Denpasar (DPS)', 'Bali Denpasar (DPS)'], p: 'IDR', y: [
+      ['🚕', 'Taksi|Taxi', 'Kuta', [150000, 200000], [10, 15], ['Yaklaşık fiyat. Ödemeden önce gişede kesin tutarı sor.', 'Approximate. Ask for the exact fare at the counter before you pay.']],
+      ['🚕', 'Taksi|Taxi', 'Seminyak', [200000, 300000], [15, 25]],
+      ['🚕', 'Taksi|Taxi', 'Ubud', [450000, 650000], [60, 90]]],
+      k: [['Wego', 'https://blog.wego.com/bali-airport-transfer/']] }]
 } };
