@@ -195,7 +195,7 @@ const Seyahat = (() => {
     const L = Havalimani.l[c] || [], ev = birim(), iki = x => { const [a, b] = Array.isArray(x) ? x : x.split('|'); return DIL === 'en' ? b || a : a; }, out = [], ucret = []; let kur = sakli('kur')?.v.r;
     const aralik = ([a, b], k) => a === b ? say(a, k) : say(a, '').trim() + '-' + say(b, k);
     for (const h of L) {
-      const f = y => y[6] && bugun() >= y[6][0] ? [y[6][1], y[6][1]] : Array.isArray(y[3]) ? y[3] : null, ucuz = Math.min(...h.y.filter(f).map(y => f(y)[0]));
+      const f = y => y[6] && bugun() >= y[6][0] ? [y[6][1], y[6][1]] : Array.isArray(y[3]) ? y[3] : null, ucuz = h.y.some(y => y[3] === 0) ? -1 : Math.min(...h.y.filter(f).map(y => f(y)[0]));
       out.push(h2(iki(h.a)), el('ul', { className: 'soru varis' }, ...h.y.map(y => {
         const u = f(y), t = y[4], e = el('i', {}); if (u && h.p !== ev) ucret.push(() => { const a = cev(u[0], h.p, ev, kur), b = cev(u[1], h.p, ev, kur); e.textContent = a ? ' ≈ ' + aralik(a === b ? [a, a] : [a, b], kisa(ev)) : ''; });
         return el('li', {}, el('div', {}, el('b', {}, Ikon(y[0]), iki(y[1])), u && u[0] === ucuz && h.y.length > 1 ? el('em', { className: 'rozet var', textContent: "Cheapest" }) : ''), el('p', { className: 'fiyat' }, el('b', { textContent: u ? aralik(u, kisa(h.p)) : y[3] === 0 ? "Free" : y[3] === 's' ? "Fixed fare" : y[0] === '🚕' ? "Metered" : "Price unknown" }), e), p([iki(y[2]), t && (t[0] === t[1] ? `about ${t[0]} minutes` : `${t[0]}-${t[1]} minutes`)].filter(Boolean).join(' · ')), y[5] ? p(iki(y[5])) : '', y[6] && bugun() < y[6][0] ? p(`From ${tarih(y[6][0] + 'T12:00')}: ${say(y[6][1], h.p)}.`, 'uyar') : '');
@@ -363,6 +363,7 @@ const Seyahat = (() => {
     return out;
   }
   // Sıradaki gezi: ana ekranın en üstünde, gezinin hangi gününde olduğuna göre
+  const onumde = () => planlar().filter(x => x.a && (x.z || x.a) >= bugun()).sort((a, b) => a.a.localeCompare(b.a)).map(siradaki);
   function siradaki(x) {
     const k = x.a ? gunFark(bugun(), x.a) : null, g = k != null && k <= 0 ? 1 - k : 0;
     return el('div', { className: 'siradaki' }, el('button', { className: 'ustu', onclick: () => nav('plan', x.id) }, A.bayrak({ id: x.c }), el('span', {}, el('b', { textContent: x.ad }), el('i', { textContent: k == null ? "Choose the dates" : k > 0 ? `${k} days to go` : `Day ${g} of your trip` }))), el('div', { className: 'mini2' }, ...[g ? ["Day plan", () => nav('gun', x.id, g)] : ["Before you go", () => nav('hazir', x.c)], ["Country guide", () => nav('rehber', x.c)], g ? ["Add spending", () => { nav('plan', x.id); setTimeout(() => { const h = document.querySelector('.harca'); h?.scrollIntoView({ block: 'center' }); h?.querySelector('[inputmode=decimal]')?.focus({ preventScroll: true }); }, 350); }] : ["Packing list", () => nav('bavul', x.c)], g && ["I need help", () => nav('dert', x.c)]].filter(Boolean).map(([t, f]) => el('button', { className: 'mini', textContent: t, onclick: f }))));
@@ -503,7 +504,7 @@ const Seyahat = (() => {
   const EKRAN = { seyahat: ana, yakin: yakinimda, gez, konus, internet, varis, dikkat, hazir, dert, otelim, nakit, ayar, rehber, plan, yedek, para: () => ["Convert money", [cevirici()]], ...Turum.ekran, ...Arac.ekran, ...Ek.ekran };
   return {
     konum,
-    varMi: k => Object.hasOwn(EKRAN, k),
+    varMi: k => Object.hasOwn(EKRAN, k), onumde, ulkeler: () => Geo.countries.filter(x => B?.[x.c]),
     ulke: (k, a) => ({ rehber: a, internet: a, varis: a, dikkat: a, hazir: a, dert: a, otelim: a, nakit: a, bavul: a, tatil: a, yemek: a, kural: a, vergi: a, donus: a, kimle: a, gez: a, konus: a, plan: planlar().find(x => x.id === a)?.c, gun: planlar().find(x => x.id === a)?.c, ozet: planlar().find(x => x.id === a)?.c, tur: Turum.ulke(a) })[k],
     async kur(a) { A = a; const Y = { cev, birim, kisa, el, nav, p, h2, btn, dis, oku, yaz, sakli, kurlar, say, sayi, tarih, konum, yol, harita, ad, planlar, planDegis: degis, side: () => A.side(), bilgi: c => B[c], ulkeler: () => Geo.countries.filter(x => B[x.c]).sort((a, b) => a.n.localeCompare(b.n, DIL)), hava: havaAl, diller: c => dilOf(c), ses, nesne, al, getir, yurt, fotolar: () => A.fotolar(), sade: A.sade, bayrak: A.bayrak, geziler: () => A.geziler(), haritada: l => A.haritada(l), orta: c => { const f = Geo.by[c]?.f?.c; return f && { lat: f[1], lon: f[0] }; }, uyar: t => A.say(t), metre, uzak }; Turum.kur(Y); Arac.kur(Y); Ek.kur(Y); B = await fetch('bilgi.json').then(r => r.json()); },
     ciz(k, ...a) {

@@ -173,7 +173,7 @@ async function route(quick) {
   const s = ++seq, h = location.hash.slice(1).split('-'), tool = Seyahat.varMi(h[0]) ? h : null, [c, r, d] = tool ? [Seyahat.ulke(...h), ...h[0] === 'gez' ? h.slice(2) : []] : h, prev = at.c, was = trip; note = '';
   trip = c === 'gezi' && trips().find(t => t.id === r) || null; const list = !trip && /^gezi/.test(c);
   at = { c: trip ? trip.cs.length === 1 ? trip.cs[0] : null : Geo.by[c] ? c : null, r: null, d: null, list, tool };
-  bolum(); Sayfa.git(tool && h[0] !== 'gez' ? 'tam' : Sayfa.yer === 'tam' ? 'yari' : Sayfa.yer, { sessiz: true }); // yazı ağırlıklı ekranlarda sayfa tam açılır
+  bolum(); Sayfa.git(tool && h[0] !== 'gez' || list && !trips().length ? 'tam' : Sayfa.yer === 'tam' ? 'yari' : Sayfa.yer, { sessiz: true }); // yazı ağırlıklı ekranlarda sayfa tam açılır
   if (at.c !== prev) m = null;
   if (at.c) {
     if (!m) { $('wait').textContent = Geo.by[at.c].n + ": loading map…"; $('wait').hidden = false; mid = center([Geo.by[at.c].f]); if (!prev) { v = home = fit([Geo.by[at.c].f]); } side(); draw(); }
@@ -197,7 +197,10 @@ Sayfa.dinle(() => { if (!Geo.world.length) return; const e = evde; home = view()
 const bayrak = x => /^[A-Z]{2}$/.test(x.id) && Geo.by[x.id] ? el('i', { className: 'bayrak', textContent: String.fromCodePoint(...[...x.id].map(c => 127397 + c.charCodeAt())) }) : '';
 
 // ---- Yan panel ----
-let term = '', shown = 0;
+let term = '', shown = 0, kita = '';
+const gittim = () => { try { return JSON.parse(localStorage.getItem('sy-gittim')) || []; } catch { return []; } };
+// Boş ekran: ne işe yaradığını söyler, yapılacak ilk işi önüne koyar
+const bosluk = (i, t, a, ...d) => el('div', { className: 'bosluk' }, Ikon(i), el('b', { textContent: t }), el('p', { textContent: a }), ...d);
 const thumb = (p, set) => { const i = el('img', { loading: 'lazy', alt: where(p), src: Store.url(p, 'thumb') }); return el('button', { onclick: () => show(p, set) }, i); };
 const grid = (ps, max = 60) => { const b = el('div', { className: 'grid' }, ...ps.slice(0, max).map(p => thumb(p, ps))); if (ps.length > max) b.append(el('button', { textContent: '+' + (ps.length - max), onclick: () => b.replaceWith(grid(ps, max + 120)) })); return b; };
 // Aramada büyük/küçük harf, şapka ve aksan fark etmesin (Cancún = cancun, Şili = sili)
@@ -222,7 +225,9 @@ function side() {
   const kids = at.d ? 0 : at.r && m?.kids[at.r]?.length, out = [];
   if (!C) {
     const u = k => new Set(photos.map(p => p[k]).filter(Boolean)).size;
-    out.push(el('div', { className: 'stats' }, ...[[u('c'), "countries"], [u('r'), "regions"], [photos.length, "photos"]].map(([x, t]) => el('span', {}, el('b', { textContent: x }), t))));
+    if (photos.length) out.push(el('div', { className: 'stats' }, ...[[u('c'), "countries"], [u('r'), "regions"], [photos.length, "photos"]].map(([x, t]) => el('span', {}, el('b', { textContent: x }), t))));
+    const say = Seyahat.ulkeler().map(x => x.c), gz = new Set([...gittim(), ...photos.map(p => p.c)].filter(c => say.includes(c))).size; // fotoğraftan ya da elle işaretlenen
+    if (gz) out.push(el('button', { className: 'karnem', onclick: () => nav('karne') }, el('span', {}, el('b', { textContent: "My world map" }), el('em', { textContent: `${gz} / ${say.length}` })), el('progress', { max: say.length, value: gz, ariaLabel: "My world map" })));
   } else if (m) out.push(el('p', { textContent: at.d || (at.r && !kids) ? [at.d && !m.flat && m.by[at.r].n, C.n].filter(Boolean).join(', ') + ' · ' + mine.length + " photos" : [at.r ? kids + ' ' + n2 : C.r ? C.r + ' ' + n1 : "One area", !at.r && C.r && C.d ? C.d + ' ' + n2 : '', mine.length + " photos"].filter(Boolean).join(' · ') }));
   if (C && m) out.push(el('div', { className: 'two ust' }, el('button', { className: 'soft', onclick: () => nav('rehber', at.c) }, Ikon('book-open'), "Guide"), el('button', { className: 'soft', onclick: () => nav('gez', at.c, !m.flat || at.d ? at.r : null, at.d) }, Ikon('landmark'), "Sights")));
   const gb = galBox(); if (gb && !C) out.push(gb);
@@ -235,8 +240,9 @@ function side() {
   const L = !C ? Geo.countries.map(x => ({ id: x.c, n: x.n, e: x.e, a: x.a })) : at.d || (at.r && !kids) ? [] : m && !(m.flat && !m.kids[m.r[0].id]) ? layer() : [];
   if (L.length) {
     out.push(el('h2', { textContent: !C ? "Countries and regions" : (K === 'd' ? n2 : n1)[0].toLocaleUpperCase(DIL) + (K === 'd' ? n2 : n1).slice(1) + "" }));
-    const h = el('div', {}, rows(L, n, K));
-    if (L.length > 12) out.push(el('input', { id: 'q', className: 'field', type: 'search', placeholder: !C ? "Search countries" : "Search", value: term, ariaLabel: "Search places", oninput: e => { term = e.target.value; h.replaceChildren(rows(L, n, K)); } })); else term = '';
+    const kt = C ? [] : Ek.kitalar(), gt = new Set([...gittim(), ...Object.keys(n)]), sec = () => C || !kita ? L : kita === '*' ? L.filter(x => gt.has(x.id)) : L.filter(x => kt.find(k => k[0] === kita)?.[1].includes(x.id)), h = el('div', {}, rows(sec(), n, K));
+    if (L.length > 12) out.push(el('input', { id: 'q', className: 'field', type: 'search', placeholder: !C ? "Search countries" : "Search", value: term, ariaLabel: "Search places", oninput: e => { term = e.target.value; h.replaceChildren(rows(term.trim() ? L : sec(), n, K)); } })); else term = '';
+    if (!C) { if (kita === '*' && !gt.size) kita = ''; const ch = el('div', { className: 'kaydir cip', role: 'group', ariaLabel: "Choose a continent" }, ...[['', "All"], gt.size && ['*', "Visited"], ...kt.map(k => [k[0], k[0]])].filter(Boolean).map(([k, t]) => el('button', { textContent: t, ariaPressed: kita === k, onclick: e => { kita = k; term = ''; if ($('q')) $('q').value = ''; [...ch.children].forEach(b => b.ariaPressed = b === e.currentTarget); h.replaceChildren(rows(sec(), n, K)); } }))); out.push(ch); }
     out.push(h);
   }
   if (!C) out.push(el('p', {}, "Borders: © OpenStreetMap contributors (ODbL), Overture Maps Foundation. Disputed areas are shown separately, as in the data."));
@@ -295,7 +301,8 @@ function tripSide() {
   } else {
     $('title').textContent = "Trips";
     if (!loaded) out.push(el('p', { textContent: "Opening your album…" }));
-    else if (!P.list.length) out.push(el('p', { textContent: P.home ? "No photos taken away from home." : "Your trips appear here once you add photos with a date and place." }));
+    const on = Store.demo ? [] : Seyahat.onumde(); if (on.length) out.push(el('h2', { textContent: "Upcoming trips" }), ...on);
+    if (loaded && !P.list.length) out.push(bosluk('images', "Your trips collect here", P.home ? "No photos taken away from home." : "Add your photos and the app sorts them into trips by date and place.", el('button', { className: 'main', disabled: !!busy || !Store.canAdd, onclick: () => $('file').click() }, Ikon('image-plus'), "Add photos"), el('button', { className: 'soft', onclick: () => nav('seyahat') }, Ikon('plane'), "Plan a new trip")));
     let y = '';
     for (const t of P.list) {
       if (t.a.slice(0, 4) !== y) { y = t.a.slice(0, 4); out.push(el('h2', { className: 'yil', textContent: y }), el('ol', { className: 'gezi' })); }
