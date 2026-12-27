@@ -17,6 +17,13 @@ const Secim = (() => {
   // Art arda gelen aylar kısaltılır; yıl sonundan başına da bağlanır
   function aylar(l) { if (l.length === 12) return L('Bütün yıl', 'All year'); const v = new Set(l), o = []; for (const i of l) if (!v.has((i + 11) % 12)) { let j = i; while (v.has((j + 1) % 12)) j = (j + 1) % 12; o.push(i === j ? ay(i) : `${ay(i)}-${ay(j)}`); } return o.join(', '); }
   const bk = c => { const q = Y.bilgi(c); return q?.bk ? { lat: q.bk[0], lon: q.bk[1], ad: L('Başkent', 'Capital') } : (o => o && { ...o, ad: Y.ad(c) })(Y.orta(c)); };
+  // Şehir adıyla nokta bulma; c varsa o ülkedekiler öne geçer
+  function sehirAra(c, sec) {
+    const g = el('input', { className: 'field', placeholder: L('Örneğin Antalya', 'For example Sydney'), maxLength: 80, ariaLabel: L('Şehir', 'City') }), l0 = el('div');
+    return [el('form', { className: 'ekle', onsubmit: async e => { e.preventDefault(); const q = g.value.trim(); if (!q) return; l0.replaceChildren(p(L('Aranıyor…', 'Searching…')));
+      try { const j = await Y.getir(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=10&layer=city&layer=district&layer=county`), l = j.features.filter(x => x.properties.name).sort((a, b) => (b.properties.countrycode === c) - (a.properties.countrycode === c)).slice(0, 5); l0.replaceChildren(...l.length ? l.map(x => { const t = [x.properties.name, x.properties.country].filter(Boolean).join(', '); return Y.btn(t, () => { l0.replaceChildren(); sec({ lat: x.geometry.coordinates[1], lon: x.geometry.coordinates[0], ad: t, c: x.properties.countrycode }); }); }) : [p(L('Şehir bulunamadı, İngilizce adını dene.', 'City not found. Try its English name.'))]); }
+      catch { l0.replaceChildren(p(L('Aranamadı, internet gerekiyor.', 'Could not search. You need a connection.'), 'uyar')); } } }, g, el('button', { className: 'soft', textContent: L('Ara', 'Search') })), l0];
+  }
   let tarz = 'g';
   function iklim(c) {
     const kutu = el('div'), out = [kutu], ciz = async o => {
@@ -29,11 +36,32 @@ const Secim = (() => {
           el('p', { className: 'dip' }, L(`${v.y[0]}-${v.y[1]} ortalaması: gece ve gündüz sıcaklığı, en az 1 mm yağan gün. Gideceğin hafta farklı olabilir. Kaynak: `, `Average of ${v.y[0]}-${v.y[1]}: night and day temperature, days with at least 1 mm of rain. Your week may differ. Source: `), el('a', { href: 'https://open-meteo.com/en/docs/historical-weather-api', target: '_blank', rel: 'noopener', textContent: 'Open-Meteo, CC BY 4.0' })));
       } catch (e) { console.warn('iklim', e.message); if (kutu.isConnected) kutu.replaceChildren(p(L('Hava kayıtları alınamadı. İnternetini kontrol et.', 'Could not load weather records. Check your connection.')), Y.btn(L('Yeniden dene', 'Try again'), () => ciz(o))); }
     }, o = bk(c); if (o) setTimeout(() => ciz(o)); else kutu.append(p(L('Aşağıdan bir şehir ara.', 'Search for a city below.')));
-    const g = el('input', { className: 'field', placeholder: L('Örneğin Antalya', 'For example Sydney'), maxLength: 80, ariaLabel: L('Şehir', 'City') }), sec = el('div');
-    out.push(h2(L('Başka bir şehir', 'Another city')), p(L('Büyük ülkelerde hava şehirden şehre çok değişir.', 'In large countries the weather differs a lot between cities.')), el('form', { className: 'ekle', onsubmit: async e => { e.preventDefault(); const q = g.value.trim(); if (!q) return; sec.replaceChildren(p(L('Aranıyor…', 'Searching…')));
-      try { const j = await Y.getir(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=10&layer=city&layer=district&layer=county`), l = j.features.filter(x => x.properties.name).sort((a, b) => (b.properties.countrycode === c) - (a.properties.countrycode === c)).slice(0, 5); sec.replaceChildren(...l.length ? l.map(x => { const t = [x.properties.name, x.properties.country].filter(Boolean).join(', '); return Y.btn(t, () => { sec.replaceChildren(); ciz({ lat: x.geometry.coordinates[1], lon: x.geometry.coordinates[0], ad: t }); kutu.scrollIntoView({ block: 'start' }); }); }) : [p(L('Şehir bulunamadı, İngilizce adını dene.', 'City not found. Try its English name.'))]); }
-      catch { sec.replaceChildren(p(L('Aranamadı, internet gerekiyor.', 'Could not search. You need a connection.'), 'uyar')); } } }, g, el('button', { className: 'soft', textContent: L('Ara', 'Search') })), sec);
+    out.push(h2(L('Başka bir şehir', 'Another city')), p(L('Büyük ülkelerde hava şehirden şehre çok değişir.', 'In large countries the weather differs a lot between cities.')), ...sehirAra(c, o => { ciz(o); kutu.scrollIntoView({ block: 'start' }); }));
     return [L(`${Y.ad(c)}: ne zaman gidilir?`, `${Y.ad(c)}: when to go`), out];
+  }
+
+  // ---- Bugün ne yapsam: günün havası ve gün batımına göre yakındaki bilinen yerler. Güneş battıysa yarına bakar ----
+  const KAPALI = [0, 1, 2, 4], PLAJ = 7, YAR = 6000; let bnYer = null;
+  // g: havaAl'ın gün satırı. Yağmurda ve aşırı sıcakta kapalı yer önce; plaj yalnız ılık ve kuru günde
+  function bugunSec(l, g) {
+    const yagis = g[1] >= 51 || g[4] >= 50, sicak = g[2] >= 34, soguk = g[2] < 3, k = yagis || sicak || soguk, uy = l.filter(x => x.no !== PLAJ || !k && g[2] >= 24), a = uy.filter(x => KAPALI.includes(x.no)), b = uy.filter(x => !KAPALI.includes(x.no));
+    const [once, sonra] = k ? [a, b] : [b, a], sec = [...once.slice(0, 3), ...sonra.slice(0, 2)]; for (const x of uy) { if (sec.length >= 5) break; if (!sec.includes(x)) sec.push(x); }
+    return { neden: yagis ? 'y' : sicak ? 's' : soguk ? 'k' : '', sec };
+  }
+  function bugunne() {
+    const kutu = el('div'), out = [kutu], ciz = async o => {
+      bnYer = o; kutu.replaceChildren(p(L('Havaya ve çevrene bakılıyor…', 'Checking the weather and what is around you…')));
+      try {
+        const [H, l] = await Promise.all([Y.hava(o), Y.cevrem(o, YAR)]), [yy, aa, gg] = H.v.g[0][0].split('-').map(Number), v = Arac.vakit(yy, aa - 1, gg, o.lat, o.lon); if (!kutu.isConnected) return;
+        const yarin = v.batis && Date.now() > +v.batis ? 1 : 0, g = H.v.g[yarin]; if (!g || H.eski) throw Error('hava eski'); const { neden, sec } = bugunSec(l, g), kal = v.batis ? Math.round((v.batis - Date.now()) / 6e4) : 0;
+        const bas = neden === 'y' ? L('Yağış bekleniyor, kapalı yerlerle başla', 'Rain or snow expected, start indoors') : neden === 's' ? L('Çok sıcak, öğle saatini içeride geçir', 'Very hot, spend midday indoors') : neden === 'k' ? L('Hava çok soğuk, kapalı yerlerle başla', 'Very cold, start indoors') : L('Hava uygun, açık havada başla', 'Good weather, start outdoors');
+        kutu.replaceChildren(el('div', { className: 'hava toplam' }, el('small', { textContent: `${o.ad}, ${yarin ? L('yarın', 'tomorrow') : L('bugün', 'today')}` }), el('b', { className: 'buyuk', textContent: bas }), p([Y.havaAdi(g[1])[2], `${Math.round(g[3])}° / ${Math.round(g[2])}°`, g[4] != null && L(`yağış olasılığı %${g[4]}`, `${g[4]}% chance of rain`)].filter(Boolean).join(', ')), !yarin && kal > 0 && kal < 900 ? p(L(`Hava ${kal >= 60 ? Math.floor(kal / 60) + ' saat ' : ''}${kal % 60} dakika sonra kararıyor.`, `Sunset in ${kal >= 60 ? Math.floor(kal / 60) + ' h ' : ''}${kal % 60} min.`)) : ''),
+          ...sec.length ? [el('ul', { className: 'gezi yerler' }, ...sec.map(x => el('li', {}, x.r ? el('img', { src: x.r, alt: '', loading: 'lazy' }) : el('span', { className: 'bos' }, Ikon('map-pin')), el('div', {}, el('b', { textContent: x.n }), el('i', { textContent: `${x.t}, ${Y.metre(x.m)}` }), el('div', { className: 'mini2' }, Y.dis(L('Yol tarifi', 'Directions'), Y.yol(x), 'mini'), o.c && Y.bilgi(o.c) ? Y.plusBtn(o.c, x.n, x) : '', Y.dis(L('Bilgi', 'Info'), `https://${x.d}.wikipedia.org/wiki/${encodeURIComponent(x.w)}`, 'mini')))))), sec.length > 1 ? Y.btn('🗺️ ' + L('Hepsini haritada gör', 'See all on the map'), () => Y.haritada(sec.map(x => ({ n: x.n, a: x.t, lat: x.lat, lon: x.lon })))) : '', p(L('Açık olup olmadığını gitmeden haritadan kontrol et. Uzaklık kuş uçuşudur. Yerler Vikipedi\'den, hava Open-Meteo\'dan.', 'Check opening hours on the map before you go. Distances are in a straight line. Places from Wikipedia, weather from Open-Meteo.'), 'dip')] : [p(L('6 km içinde bilinen bir yer bulunamadı. Aşağıdan yakındaki bir şehri ara.', 'No well-known place found within 6 km. Search for a nearby city below.'))]);
+      } catch (e) { console.warn('bugün', e.message); if (kutu.isConnected) kutu.replaceChildren(p(L('Bilgi alınamadı. İnternetini kontrol et.', 'Could not load this. Check your connection.')), Y.btn(L('Yeniden dene', 'Try again'), () => ciz(o))); }
+    };
+    const bul = async () => { kutu.replaceChildren(p(L('Konumun bulunuyor…', 'Finding your location…'))); try { const o = await Y.konum(); if (kutu.isConnected) ciz({ lat: o.lat, lon: o.lon, ad: L('Bulunduğun yer', 'Where you are') }); } catch { if (kutu.isConnected) kutu.replaceChildren(p(L('Konumuna ulaşamadım. İzin ver ya da aşağıdan bir şehir yaz.', 'Could not get your location. Allow it, or type a city below.')), Y.btn(L('Yeniden dene', 'Try again'), bul)); } };
+    if (bnYer) setTimeout(() => ciz(bnYer)); else kutu.append(p(L('Havaya göre çevrendeki yerlerden beş öneri. Konumun yalnız hava ve yer aramasında kullanılır.', 'Five suggestions around you, chosen for the weather. Your location is only used for the weather and place search.')), Y.btn(L('Konumumu kullan', 'Use my location'), bul, 'main'));
+    out.push(h2(L('Başka bir şehir', 'Another city')), ...sehirAra(null, ciz)); return [L('Bugün ne yapsam?', 'What to do today'), out];
   }
 
   // ---- Gezi ne kadar tutar: ülkenin fiyat düzeyi canlı alınır (Dünya Bankası), para kullanıcının yazdığından hesaplanır ----
@@ -120,5 +148,5 @@ const Secim = (() => {
     out.push(Y.btn('🚗 ' + L('Arabamı nereye park ettim?', 'Where did I park?'), () => Y.nav('yerim')), s.g ? el('p', { className: 'dip' }, L('Kaynak: ', 'Source: '), el('a', { href: `https://www.gov.uk/foreign-travel-advice/${s.g}/safety-and-security`, target: '_blank', rel: 'noopener', textContent: 'GOV.UK' }), L(`. ${Y.tarih(SurusVeri.t + 'T12:00')} 2026 tarihinde bakıldı.`, `. Checked on ${Y.tarih(SurusVeri.t + 'T12:00')} 2026.`)) : '');
     return [L(`${Y.ad(c)}: araba kullanmak`, `${Y.ad(c)}: driving`), out];
   }
-  return { kur: y => { Y = y; }, ekran: { iklim, tutar, kars, saglik, surus }, aylar, KARE: () => [['🔀', L('Ülke karşılaştır', 'Compare countries'), 'kars']] };
+  return { kur: y => { Y = y; }, ekran: { iklim, bugunne, tutar, kars, saglik, surus }, aylar, bugunSec, KARE: () => [['✨', L('Bugün ne yapsam?', 'What to do today'), 'bugunne'], ['🔀', L('Ülke karşılaştır', 'Compare countries'), 'kars']] };
 })();
