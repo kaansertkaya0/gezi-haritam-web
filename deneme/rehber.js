@@ -200,6 +200,35 @@ const Seyahat = (() => {
     return [`${ad(c)}: havalimanından şehre`, out];
   }
 
+  // ---- Başım dertte (dert.js) ----
+  const elci = c => c === yurt() ? null : dis(`${ad(yurt())} temsilciliğini bul`, harita(`embassy consulate of ${en(yurt())} in ${en(c)}`), 'mini');
+  function dert(c, k) {
+    const iki = x => { const [a, b] = Array.isArray(x) ? x : x.split('|'); return DIL === 'en' ? b || a : a; }, K = Dert.KONU.find(x => x.id === k), ev = yurt(), out = [];
+    if (K) {
+      if (K.hesap) out.push(...tazminat());
+      out.push(el('ol', { className: 'adim' }, ...K.a.map(x => { const l = [...(x.l || []).map(y => y.git ? btn(iki(y.t), () => nav(...y.git), 'mini') : dis(iki(y[0]), y[1], 'mini')), ...(x.tel || []).map(([n, t]) => el('a', { href: 'tel:' + n.replace(/[^\d+]/g, ''), className: 'mini', textContent: `${t}: ${n}` })), x.elci && elci(c)].filter(Boolean); return el('li', {}, el('b', { textContent: iki(x.t) }), p(iki(typeof x.n === 'function' ? x.n(c, ev) : x.n)), l.length ? el('div', { className: 'dugme' }, ...l) : ''); })));
+      out.push(el('p', { className: 'dip' }, 'Kaynak: ', ...K.k.flatMap(([n, u], i) => [i ? ', ' : '', el('a', { href: u, target: '_blank', rel: 'noopener', textContent: iki(n) })]), `. ${tarih(Dert.bakildi + 'T12:00')} ${Dert.bakildi.slice(0, 4)} tarihinde bakıldı.`));
+      return [iki(K.t), out];
+    }
+    out.push(...acil(c));
+    const dil = dilOf(c).find(x => Kalip.d[x]) || 'en', yer = el('p', { className: 'uyar' }), yd = el('div', { className: 'dugme duz' }); yer.setAttribute('role', 'status');
+    if (dil !== DIL) out.push(h2('Yardım iste'), p('Dokun, telefon yüksek sesle söylesin.'), el('ul', { className: 'kalip' }, ...[9, 10, 11].map(i => { const [y, o] = Kalip.oku(dil, i); return el('li', {}, el('button', { onclick: () => ses(y, dil) }, el('small', { textContent: Kalip.tr[i] }), el('b', { textContent: y, lang: dil, dir: 'auto' }), o ? el('i', { textContent: o }) : '')); })));
+    out.push(h2('Neredeyim?'), btn('📍 Yerimi göster', async () => { yer.textContent = 'Konumun bulunuyor…'; yd.replaceChildren(); try { const q = await konum(), s = `${q.lat.toFixed(5)}, ${q.lon.toFixed(5)}`, u = `https://maps.google.com/?q=${q.lat.toFixed(5)},${q.lon.toFixed(5)}`; yer.textContent = s; yd.replaceChildren(el('a', { className: 'mini', href: 'sms:?&body=' + enc(`Yardıma ihtiyacım var. Yerim: ${u}`), textContent: 'Yakınıma mesajla gönder' }), dis('Haritada aç', u, 'mini')); } catch { yer.textContent = 'Konumuna ulaşamadım. Konum iznini açıp yeniden dene.'; } }), yer, yd, p('Telefonda adresini söyleyemezsen bu iki sayıyı oku.', 'dip'));
+    out.push(h2('Ne oldu?'), el('div', { className: 'kare' }, ...Dert.KONU.map(x => el('button', { onclick: () => nav('dert', c, x.id) }, Ikon(x.i), iki(x.t)))));
+    const Y = oku('yardim', {}), al = (k, t, y, ek = {}) => el('label', { textContent: t }, el('input', { className: 'field', value: Y[k] || '', placeholder: y, maxLength: 160, dir: 'auto', ...ek, onchange: e => { const h = oku('yardim', {}); h[k] = e.target.value.trim(); if (!yaz('yardim', h)) A.say('Kaydedilemedi, telefonda yer kalmamış olabilir.'); A.side(); } }));
+    out.push(h2('Yardım kartım'), p('Şimdi doldur, o an arama. İnternetsiz de açılır.'), Y.sig || Y.yak ? el('div', { className: 'teller' }, ...[[Y.sig, 'Sigortam'], [Y.yak, 'Yakınım']].filter(x => x[0]).map(([n, t]) => tel(n, t))) : '', el('div', { className: 'form' }, al('sig', 'Sigortanın telefonu', '+', { type: 'tel' }), al('pol', 'Poliçe numarası', ''), al('yak', 'Aranacak yakınım', '+', { type: 'tel' }), al('sag', 'Kan grubum, alerjim, ilaçlarım', '')), p('Yalnız bu telefonda durur, yedek dosyasına da girmez.', 'dip'));
+    return [`${ad(c)}: başım dertte`, out];
+  }
+  function tazminat() {
+    const sec = (l, o, v) => { const s = el('select', { className: 'field', onchange: hes }, ...o.map(([k, t]) => el('option', { value: k, textContent: t }))); s.value = v; return [s, el('label', { textContent: l }, s)]; }, Y = [['AB', 'AB ülkesi'], ['TR', 'Türkiye'], ['GB', 'İngiltere'], ['X', 'Başka ülke']], s = el('div', { className: 'hava toplam' }); s.setAttribute('role', 'status');
+    function hes() {
+      const r = Dert.ucus(K[0].value, V[0].value, S[0].value === '1', +M[0].value, O[0].value), kural = { AB: 'AB kuralı', TR: 'Türkiye kuralı', GB: 'İngiltere kuralı' };
+      s.replaceChildren(...r ? [el('small', { textContent: kural[r.kural] }), el('b', { className: 'buyuk', textContent: `Kişi başı ${say(r.tutar, r.para)}` }), p(O[0].value === 'i' ? 'İptal sana 14 günden az kala söylendiyse. Yakın saatte başka uçuş verdilerse ödenmeyebilir ya da yarıya iner.' : r.kural === 'TR' ? 'Gecikme teknik ya da işletme kaynaklıysa. Ödeme TL olarak yapılır.' : r.yarim ? 'Olağanüstü neden yoksa. 3-4 saatlik gecikmede yarıya inebilir.' : 'Olağanüstü neden yoksa.')] : [el('b', { className: 'buyuk', textContent: 'Bu üç kural kapsamıyor' }), p('O ülkenin kendi kuralı olabilir. Havayoluna ve bilet koşullarına bak.')]);
+    }
+    const K = sec('Nereden kalktı?', Y, yurt() === 'TR' ? 'TR' : 'AB'), V = sec('Nereye gidiyordu?', Y, yurt() === 'TR' ? 'AB' : 'TR'), M = sec('Uçuş ne kadar uzun?', [['0', '1.500 km\'ye kadar (İstanbul-Viyana)'], ['1', '1.500-3.500 km (İstanbul-Londra)'], ['2', '3.500 km\'den uzun (İstanbul-Tokyo)']], '1'), O = sec('Ne oldu?', [['3', 'Varışta 3-4 saat gecikme'], ['4', 'Varışta 4 saatten fazla gecikme'], ['i', 'Uçuş iptal edildi']], '3'), S = sec('Havayolu AB ya da İngiliz şirketi mi?', [['0', 'Hayır (THY, Pegasus gibi)'], ['1', 'Evet (Lufthansa gibi)']], '0'); hes();
+    return [h2('Ne kadar para alabilirim?'), el('div', { className: 'row esit' }, K[1], V[1]), el('div', { className: 'form' }, M[1], O[1], S[1]), s, p('3 saatten az gecikmede bu tazminat yok. Bu bir ön bilgidir, son kararı havayolu ya da mahkeme verir.', 'dip'), h2('Ne yapmalıyım?')];
+  }
+
   // ---- Yola çıkmadan (hazirlik.js): tarihler ve işaretler yalnız telefonda durur ----
   const vizeYolu = c => yurt() === 'TR' ? ['Türk vatandaşları için vize durumu (Dışişleri)', 'https://www.mfa.gov.tr/turk-vatandaslarinin-tabi-oldugu-vize-uygulamalari.tr.mfa'] : c === 'TR' ? ['Türkiye\'ye giriş ve vize kuralları (resmî)', 'https://mfa.gov.tr/visa-information-for-foreigners.en.mfa'] : ['Giriş ve vize kurallarını ara', `https://www.google.com/search?q=${enc(`${en(c)} entry visa requirements for ${en(yurt())} citizens official government`)}`];
   function hazir(c) {
@@ -312,15 +341,21 @@ const Seyahat = (() => {
   // Hangi fiş hangi prize girer; d: gidilen ülke, e: ev. Voltaj farkı ayrıca söylenir
   const FIS = { C: 'CEF', E: 'CEF', F: 'CEF', A: 'AB', B: 'B' };
   function fis(d, e) { if (!d || !e) return ''; const g = new Set(e[0].split('').flatMap(x => (FIS[x] || x).split(''))), l = d[0].split(''), n = l.filter(x => g.has(x)).length, v = +d[1].split('/')[0], w = +e[1].split('/')[0]; return (n === l.length ? 'Kendi fişin çoğunlukla uyar' : n ? 'Kendi fişin bazı prizlere uyar, adaptör al' : 'Adaptör gerekir') + (v < 200 && w >= 200 ? '. Voltaj düşük, cihazın 110 V desteklemeli' : v >= 200 && w < 200 ? '. Voltaj yüksek, cihazın 220 V desteklemeli' : ''); }
-  function rehber(c) {
-    const q = B[c], out = [], M = A.harita(); if (!q) return [ad(c), [p('Bu bölge için hazır bilgi yok.'), btn('Haritada aç', () => nav(c))]];
-    const mine = A.fotolar().filter(x => x.c === c).length, tr = c === yurt();
-    out.push(el('div', { className: 'kare' }, ...[...tr ? [] : [['🧳', 'Yola çıkmadan', () => nav('hazir', c)]], ['🏛️', 'Gezilecek yerler', () => nav('gez', c)], ['📍', 'Yakınımda', () => nav('yakin')], ['💬', 'Konuşma', () => nav('konus', c)], ['📶', 'İnternet', () => nav('internet', c)], ['✈️', 'Havalimanından şehre', () => nav('varis', c)], ['🛏️', 'Otelim', () => nav('otelim', c)], ['🏧', 'Nakit ve ATM', () => nav('nakit', c)], ['🛡️', 'Kandırılma', () => nav('dikkat', c)], ['🗓️', 'Gezi planla', () => yeniPlan(c)], ['📷', mine ? mine + ' fotoğrafım' : 'Fotoğraflarım', () => nav(c)]].map(([e, t, f]) => el('button', { onclick: f }, Ikon(e), t))));
-    if (q.a) {
+  // Acil numaralar: rehberde ve Başım dertte ekranında aynı
+  function acil(c) {
+    const q = B[c], out = [];
+    if (q?.a) {
       const [a, b, i] = q.a, ay = a && a === b && b === i, l = ay ? a.split('/').map(n => [n, 'Polis, ambulans, itfaiye']) : [[a, 'Polis'], [b, 'Ambulans'], [i, 'İtfaiye']].filter(x => x[0]).flatMap(([n, t]) => n.split('/').map(x => [x, t]));
       out.push(h2('Acil durum'), el('div', { className: 'teller' }, ...l.map(([n, t]) => tel(n, t)))); if (q.f) out.push(p('Kaynaklar bu ülkede birbirini tutmuyor. Varınca otelinden doğru numaraları sor.', 'uyar'));
       out.push(p('Numaralar Vikipedi\'den alındı ve değişebilir, yola çıkmadan doğrula.', 'dip'));
     } else out.push(h2('Acil durum'), p('Bu bölge için acil numara bulunamadı, varınca otelinden sor.', 'uyar'));
+    return out;
+  }
+  function rehber(c) {
+    const q = B[c], out = [], M = A.harita(); if (!q) return [ad(c), [p('Bu bölge için hazır bilgi yok.'), btn('Haritada aç', () => nav(c))]];
+    const mine = A.fotolar().filter(x => x.c === c).length, tr = c === yurt();
+    out.push(el('div', { className: 'kare' }, ...[...tr ? [] : [['🧳', 'Yola çıkmadan', () => nav('hazir', c)]], ['🏛️', 'Gezilecek yerler', () => nav('gez', c)], ['📍', 'Yakınımda', () => nav('yakin')], ['💬', 'Konuşma', () => nav('konus', c)], ['📶', 'İnternet', () => nav('internet', c)], ['✈️', 'Havalimanından şehre', () => nav('varis', c)], ['🛏️', 'Otelim', () => nav('otelim', c)], ['🏧', 'Nakit ve ATM', () => nav('nakit', c)], ['🛡️', 'Kandırılma', () => nav('dikkat', c)], ['🆘', 'Başım dertte', () => nav('dert', c)], ['🗓️', 'Gezi planla', () => yeniPlan(c)], ['📷', mine ? mine + ' fotoğrafım' : 'Fotoğraflarım', () => nav(c)]].map(([e, t, f]) => el('button', { onclick: f }, Ikon(e), t))));
+    out.push(...acil(c));
     if (!tr && yurt() !== 'TR') out.push(dis(`${ad(yurt())} temsilciliğini haritada bul`, harita(`embassy consulate of ${en(yurt())} in ${en(c)}`)), c === 'TR' ? dis('Türkiye\'ye giriş ve vize kuralları (resmî)', 'https://mfa.gov.tr/visa-information-for-foreigners.en.mfa') : dis('Giriş ve vize kurallarını ara', `https://www.google.com/search?q=${enc(`${en(c)} entry visa requirements for ${en(yurt())} citizens official government`)}`), p('Giriş kuralları pasaportuna göre değişir ve sık güncellenir. Yalnız resmî siteye güven.', 'dip'));
     if (!tr && yurt() === 'TR') out.push(tel('+90 312 292 29 29', 'Dışişleri Konsolosluk Çağrı Merkezi, 7/24'), dis('Türk vatandaşları için vize durumu (Dışişleri)', 'https://www.mfa.gov.tr/turk-vatandaslarinin-tabi-oldugu-vize-uygulamalari.tr.mfa'));
     out.push(h2('Bilmen gerekenler')); const g = el('div', { className: 'sats' });
@@ -424,18 +459,18 @@ const Seyahat = (() => {
     out.push(h2('Nereye gidiyorsun?'), p('Ülkeyi seç: acil numaralar, para, priz, hava, gezilecek yerler ve plan burada.'), secici(Geo.countries.filter(x => B[x.c]).map(x => ({ id: x.c, n: x.n, e: x.e, a: x.a })), x => nav('rehber', x.id)));
     return ['Seyahat', out];
   }
-  const EKRAN = { seyahat: ana, yakin: yakinimda, gez, konus, internet, varis, dikkat, hazir, otelim, nakit, ayar, rehber, plan, yedek, para: () => ['Para çevir', [cevirici()]], ...Turum.ekran };
+  const EKRAN = { seyahat: ana, yakin: yakinimda, gez, konus, internet, varis, dikkat, hazir, dert, otelim, nakit, ayar, rehber, plan, yedek, para: () => ['Para çevir', [cevirici()]], ...Turum.ekran };
   return {
     konum,
     varMi: k => Object.hasOwn(EKRAN, k),
-    ulke: (k, a) => ({ rehber: a, internet: a, varis: a, dikkat: a, hazir: a, otelim: a, nakit: a, gez: a, konus: a, plan: planlar().find(x => x.id === a)?.c, tur: Turum.ulke(a) })[k],
+    ulke: (k, a) => ({ rehber: a, internet: a, varis: a, dikkat: a, hazir: a, dert: a, otelim: a, nakit: a, gez: a, konus: a, plan: planlar().find(x => x.id === a)?.c, tur: Turum.ulke(a) })[k],
     async kur(a) { A = a; Turum.kur({ cev, birim, kisa, el, nav, p, h2, btn, dis, oku, yaz, sakli, kurlar, say, sayi, tarih, konum, yol, harita, ad, planlar, planDegis: degis, side: () => A.side(), bilgi: c => B[c], ulkeler: () => Geo.countries.filter(x => B[x.c]).sort((a, b) => a.n.localeCompare(b.n, DIL)) }); B = await fetch('bilgi.json').then(r => r.json()); },
     ciz(k, ...a) {
       const [t, out] = EKRAN[k](...a); document.getElementById('title').textContent = t; const c = this.ulke(k, a[0]), M = c && Geo.by[c];
       document.getElementById('crumbs').replaceChildren(...[['Dünya', []], ['Seyahat', ['seyahat']], M && k !== 'tur' && [M.n, ['rehber', c]], k === 'gez' && M && a[1] && ['Yerler', ['gez', c]], (k === 'tur' || k === 'turyeni') && ['Turlarım', ['turlar']]].filter(Boolean).map(([t, h]) => btn(t, () => nav(...h), '')));
       document.getElementById('body').replaceChildren(...out);
     },
-    geri(k, a) { const c = this.ulke(k, a[0]); return k === 'seyahat' ? [] : k === 'gez' && a[1] ? ['gez', c, a[2] ? a[1] : null] : /^(gez|konus|internet|varis|dikkat|hazir|otelim|nakit)$/.test(k) && Geo.by[c] ? ['rehber', c] : k === 'yakin' && a[0] ? ['yakin'] : k === 'tur' || k === 'turyeni' ? ['turlar'] : ['seyahat']; },
+    geri(k, a) { const c = this.ulke(k, a[0]); return k === 'seyahat' ? [] : k === 'gez' && a[1] ? ['gez', c, a[2] ? a[1] : null] : k === 'dert' && a[1] ? ['dert', c] : /^(gez|konus|internet|varis|dikkat|hazir|dert|otelim|nakit)$/.test(k) && Geo.by[c] ? ['rehber', c] : k === 'yakin' && a[0] ? ['yakin'] : k === 'tur' || k === 'turyeni' ? ['turlar'] : ['seyahat']; },
     // Yeni telefonda galeri taranırken yedekteki not ve yer bilgisini fotoğrafa bağla
     bekleyen(l) { const b = oku('bekle', null); if (!b || !Object.keys(b).length) return l; let n = 0; const o = l.map(q => { const k = anahtar(q), e = b[k]; if (!e) return q; delete b[k]; n++; return { ...q, ...e }; }); if (n) yaz('bekle', b); return o; }
   };
