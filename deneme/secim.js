@@ -261,12 +261,14 @@ const Secim = (() => {
   }
 
   // ---- Ne yenir? (lezzet-veri.js): ad listesi bizde, resim ve açıklama Vikipedi'den canlı gelir, bir ay saklanır ----
-  const lezzetAl = c => Y.al(`lezzet-${DIL}-${c}`, 24 * 30, async () => {
+  // Aynı adlı kasaba ya da soyadı maddesinin resmi görünmesin: kısa tanım yemekten söz etmiyorsa yalnız ad kalır
+  const YEMEK = /dish|food|soup|stew|bread|cake|pastr|dessert|salad|noodle|rice|meat|sausage|dumpling|pie|sandwich|cuisine|drink|\btea|fish|curry|porridge|cheese|pasta|snack|sauce|meal|confection|breakfast|chicken|beef|pork|lamb|goat|cook|bean|dough|potato|spread|ferment|vegetable|crepe|crêpe|barbecue|grill|steak|omelet|stuffed|beverage|sweet|waffle|roast|cabbage|\bbun|tart|roll|\begg|wheat|corn|maize|leaf|leaves|ham|kebab|pickle|lunch|dinner|culinary|baked|fried|bacon/i;
+  const lezzetAl = c => Y.al(`lezzet2-${DIL}-${c}`, 24 * 30, async () => {
     const l = LezzetVeri[c], w = (d, q) => Y.getir(`https://${d}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&${q}`).then(r => r.query || {}), bul = (r, t) => { for (const k of [r.normalized, r.redirects]) t = k?.find(x => x.from === t)?.to || t; return r.pages?.find(x => x.title === t && !x.missing); };
-    const ozet = 'exintro=1&explaintext=1&exsentences=2&exlimit=20', r = await w('en', `prop=pageimages|langlinks${DIL === 'en' ? '|extracts&' + ozet : ''}&lllang=tr&lllimit=50&piprop=thumbnail&pithumbsize=330&pilimit=50&titles=${encodeURIComponent(l.map(x => x.t).join('|'))}`);
-    if (!r.pages) throw Error('lezzet'); const o = l.map(x => { const y = bul(r, x.t); return { r: y?.thumbnail?.source, u: y && `https://en.wikipedia.org/wiki/${encodeURIComponent(y.title)}`, n: DIL === 'en' && y?.extract, tr: DIL === 'tr' && y?.langlinks?.[0]?.title }; }), t = o.filter(x => x.tr);
+    const ozet = 'exintro=1&explaintext=1&exsentences=2&exlimit=20', r = await w('en', `prop=pageimages|description|langlinks${DIL === 'en' ? '|extracts&' + ozet : ''}&lllang=tr&lllimit=50&piprop=thumbnail&pithumbsize=330&pilimit=50&titles=${encodeURIComponent(l.map(x => x.t).join('|'))}`);
+    if (!r.pages) throw Error('lezzet'); const o = l.map(x => { let y = bul(r, x.t); if (y?.description && !YEMEK.test(y.description) || /cuisine/i.test(y?.title)) y = 0; return { r: y?.thumbnail?.source, u: y && `https://en.wikipedia.org/wiki/${encodeURIComponent(y.title)}`, n: DIL === 'en' && y?.extract, tr: DIL === 'tr' && x.t !== 'Pierogi' && y?.langlinks?.[0]?.title }; }), t = o.filter(x => x.tr);
     if (t.length) { const q = await w('tr', `prop=extracts&${ozet}&titles=${encodeURIComponent(t.map(x => x.tr).join('|'))}`); for (const x of t) { const y = bul(q, x.tr); if (y) { x.n = y.extract; x.u = `https://tr.wikipedia.org/wiki/${encodeURIComponent(y.title)}`; } } }
-    return o.map(({ r, u, n }) => ({ r: /^https:\/\/\w+\.wikimedia\.org\//.test(r || '') ? r : '', u, n: (n || '').replace(/\s*\([^)]*\)/g, '').trim().slice(0, 260) }));
+    return o.map(({ r, u, n }) => ({ r: /^https:\/\/\w+\.wikimedia\.org\//.test(r || '') ? r : '', u, n: (n || '').replace(/\s*\([^)]*\)/g, '').trim().replace(/^([^]{1,190})(?=\s)[^]+$/, (h, a) => h.length < 200 ? h : (a.match(/^[^]{60,}[.!](?=\s|$)/)?.[0] || a.replace(/[,;:]$/, '') + '…')) }));
   });
   function lezzet(c) {
     const l = LezzetVeri[c], ul = el('ul', { className: 'lezzet' }), not = p('', 'dip'), dugme = el('div', { className: 'two' }, Y.btn('🍽️ ' + L('Yakındaki restoranlar', 'Restaurants nearby'), () => Y.nav('yakin', 'yemek')), Y.btn('💬 ' + L('Yemek kartı', 'Food card'), () => Y.nav('yemek', c))), bas = L(`${Y.ad(c)}: ne yenir?`, `${Y.ad(c)}: what to eat`);
