@@ -158,6 +158,27 @@ const Seyahat = (() => {
     return k;
   }
 
+  // ---- İnternet: turist eSIM fiyatları (bilgi.json n: [ortanca, en ucuz, en pahalı, satıcı sayısı], 5 GB / 30 gün, dolar) ----
+  function internet(c) {
+    const n = B[c]?.n, out = [], kutu = el('div', { className: 'hava toplam' }), kars = el('p', { className: 'uyar' }); let kur = sakli('kur')?.v.r; kars.setAttribute('role', 'status');
+    const dolar = x => '$' + x.toLocaleString('tr-TR', { maximumFractionDigits: 2 }), tl = x => kur?.USD ? x / kur.USD : null;
+    if (n) {
+      out.push(kutu);
+      const gunluk = el('input', { className: 'field', inputMode: 'decimal', placeholder: 'Örneğin 500' }), gun = el('input', { className: 'field', type: 'number', inputMode: 'numeric', min: 1, max: 30, value: 7 });
+      const ciz = () => {
+        kutu.replaceChildren(el('small', { textContent: '5 GB, 30 günlük eSIM, orta fiyat' }), el('b', { className: 'buyuk', textContent: tl(n[0]) ? 'Yaklaşık ' + say(Math.round(tl(n[0]) / 5) * 5, 'TL') : dolar(n[0]) }), p(`${tl(n[0]) ? dolar(n[0]) + '. ' : ''}${n[3]} satıcının en ucuzu ${dolar(n[1])}, en pahalısı ${dolar(n[2])}.`), p(n[2] > n[1] * 3 ? 'Aynı paket için satıcılar arasında büyük fark var, almadan birkaç yere bak.' : 'Bu aralığın üstünde bir fiyat görürsen başka satıcıya bak.', 'uyar'));
+        const g = sayi(gunluk.value), t = Math.min(30, Math.max(1, Math.round(+gun.value) || 1)), a = g * t, e = tl(n[0]);
+        kars.textContent = !g ? '' : !e ? 'Karşılaştırma için dolar kuru gerekiyor, internete bağlan.' : `${t} günde operatörün ${say(a, 'TL')}, eSIM yaklaşık ${say(e, 'TL')}. ` + (Math.abs(a - e) < e * .1 ? 'Neredeyse aynı.' : a > e ? `eSIM ${say(a - e, 'TL')} daha ucuz.` : `Operatörünün paketi ${say(e - a, 'TL')} daha ucuz.`);
+      };
+      gunluk.oninput = gun.oninput = ciz; ciz(); kurlar().then(({ v }) => { kur = v.r; ciz(); }, () => {});
+      out.push(h2('Kendi operatörünle karşılaştır'), el('div', { className: 'row esit' }, el('label', { textContent: 'Günlük paket (TL)' }, gunluk), el('label', { textContent: 'Kaç gün?' }, gun)), kars, p('Günlük paketin fiyatını ve o ülkede geçerli olup olmadığını operatörünün uygulamasından öğren.', 'dip'));
+    } else out.push(p(`${ad(c)} için karşılaştırılmış eSIM fiyatı bulunamadı. Gitmeden operatörüne yurt dışı paketini sor.`));
+    out.push(h2('Hangisi bana uygun?'), el('ul', { className: 'soru' }, ...[['eSIM', 'İnternetten alınır, telefona karekodla yüklenir. Yola çıkmadan yükle, varınca aç. Telefonun eSIM desteklemeli ve başka bir hatta kilitli olmamalı. Çoğunda arama yoktur, yalnız internet verir.'], ['Yerel SIM kart', 'Varınca mağazadan alınır. Birçok ülkede pasaport istenir. Fiyatı ülkeye göre değişir, burada karşılaştırması yok.'], ['Kendi hattın', 'En kolayı, numaran değişmez. Paketi yola çıkmadan aç; paketsiz kullanım pahalı olabilir.']].map(([a, b]) => el('li', {}, el('div', {}, el('b', { textContent: a })), p(b)))));
+    out.push(h2('Yola çıkmadan'), p('Telefonunda *#06# tuşla: listede EID yazıyorsa telefonun büyük olasılıkla eSIM destekler. Kendi hattının "veri dolaşımı" ayarını kapat ki habersiz ücret yazmasın. Gideceğin yerin haritasını Google Haritalar\'da çevrimdışı indir.'));
+    if (n) out.push(el('p', { className: 'dip' }, 'Fiyatlar 25 Ekim ile 24 Kasım 2026 arasında toplandı, vergi ve indirim kodu değişebilir. Kaynak: ', el('a', { href: 'https://cellesim.com/en/tourist-esim-price-index-2026', target: '_blank', rel: 'noopener', textContent: 'Cellesim Research, CC BY 4.0' }), '. Yalnız sayılar kullanıldı, bir satıcıyı önermiyoruz.'));
+    return [`${ad(c)}: internet`, out];
+  }
+
   // ---- Konuşma ----
   const dilOf = c => [...new Set((B[c]?.l || []).map(l => Kalip.k3[l]).filter(Boolean))];
   const ses = (t, d) => { if (window.Cihaz?.oku) return Cihaz.oku(t, d); if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = d; const v = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith(d)); if (v) u.voice = v; u.rate = .85; speechSynthesis.speak(u); };
@@ -181,7 +202,7 @@ const Seyahat = (() => {
   function rehber(c) {
     const q = B[c], out = [], M = A.harita(); if (!q) return [ad(c), [p('Bu bölge için hazır bilgi yok.'), btn('Haritada aç', () => nav(c))]];
     const mine = A.fotolar().filter(x => x.c === c).length, tr = c === 'TR';
-    out.push(el('div', { className: 'kare' }, ...[['🏛️', 'Gezilecek yerler', () => nav('gez', c)], ['📍', 'Yakınımda', () => nav('yakin')], ['💬', 'Konuşma', () => nav('konus', c)], ['🗓️', 'Gezi planla', () => yeniPlan(c)], ['📷', mine ? mine + ' fotoğrafım' : 'Fotoğraflarım', () => nav(c)]].map(([e, t, f]) => el('button', { onclick: f }, Ikon(e), t))));
+    out.push(el('div', { className: 'kare' }, ...[['🏛️', 'Gezilecek yerler', () => nav('gez', c)], ['📍', 'Yakınımda', () => nav('yakin')], ['💬', 'Konuşma', () => nav('konus', c)], ['📶', 'İnternet', () => nav('internet', c)], ['🗓️', 'Gezi planla', () => yeniPlan(c)], ['📷', mine ? mine + ' fotoğrafım' : 'Fotoğraflarım', () => nav(c)]].map(([e, t, f]) => el('button', { onclick: f }, Ikon(e), t))));
     if (q.a) {
       const [a, b, i] = q.a, ay = a && a === b && b === i, l = ay ? a.split('/').map(n => [n, 'Polis, ambulans, itfaiye']) : [[a, 'Polis'], [b, 'Ambulans'], [i, 'İtfaiye']].filter(x => x[0]).flatMap(([n, t]) => n.split('/').map(x => [x, t]));
       out.push(h2('Acil durum'), el('div', { className: 'teller' }, ...l.map(([n, t]) => tel(n, t)))); if (q.f) out.push(p('Kaynaklar bu ülkede birbirini tutmuyor. Varınca otelinden doğru numaraları sor.', 'uyar'));
@@ -289,18 +310,18 @@ const Seyahat = (() => {
     out.push(h2('Nereye gidiyorsun?'), p('Ülkeyi seç: acil numaralar, para, priz, hava, gezilecek yerler ve plan burada.'), secici(Geo.countries.filter(x => B[x.c]).map(x => ({ id: x.c, n: x.n, e: x.e, a: x.a })), x => nav('rehber', x.id)));
     return ['Seyahat', out];
   }
-  const EKRAN = { seyahat: ana, yakin: yakinimda, gez, konus, rehber, plan, yedek, para: () => ['Para çevir', [cevirici()]], ...Turum.ekran };
+  const EKRAN = { seyahat: ana, yakin: yakinimda, gez, konus, internet, rehber, plan, yedek, para: () => ['Para çevir', [cevirici()]], ...Turum.ekran };
   return {
     konum,
     varMi: k => Object.hasOwn(EKRAN, k),
-    ulke: (k, a) => ({ rehber: a, gez: a, konus: a, plan: planlar().find(x => x.id === a)?.c, tur: Turum.ulke(a) })[k],
+    ulke: (k, a) => ({ rehber: a, internet: a, gez: a, konus: a, plan: planlar().find(x => x.id === a)?.c, tur: Turum.ulke(a) })[k],
     async kur(a) { A = a; Turum.kur({ el, nav, p, h2, btn, dis, oku, yaz, sakli, kurlar, say, sayi, tarih, konum, yol, harita, ad, planlar, planDegis: degis, side: () => A.side(), bilgi: c => B[c], ulkeler: () => Geo.countries.filter(x => B[x.c]).sort((a, b) => a.n.localeCompare(b.n, 'tr')) }); B = await fetch('bilgi.json').then(r => r.json()); },
     ciz(k, ...a) {
       const [t, out] = EKRAN[k](...a); document.getElementById('title').textContent = t; const c = this.ulke(k, a[0]), M = c && Geo.by[c];
       document.getElementById('crumbs').replaceChildren(...[['Dünya', []], ['Seyahat', ['seyahat']], M && k !== 'tur' && [M.n, ['rehber', c]], k === 'gez' && M && a[1] && ['Yerler', ['gez', c]], (k === 'tur' || k === 'turyeni') && ['Turlarım', ['turlar']]].filter(Boolean).map(([t, h]) => btn(t, () => nav(...h), '')));
       document.getElementById('body').replaceChildren(...out);
     },
-    geri(k, a) { const c = this.ulke(k, a[0]); return k === 'seyahat' ? [] : k === 'gez' && a[1] ? ['gez', c, a[2] ? a[1] : null] : (k === 'gez' || k === 'konus') && Geo.by[c] ? ['rehber', c] : k === 'yakin' && a[0] ? ['yakin'] : k === 'tur' || k === 'turyeni' ? ['turlar'] : ['seyahat']; },
+    geri(k, a) { const c = this.ulke(k, a[0]); return k === 'seyahat' ? [] : k === 'gez' && a[1] ? ['gez', c, a[2] ? a[1] : null] : (k === 'gez' || k === 'konus' || k === 'internet') && Geo.by[c] ? ['rehber', c] : k === 'yakin' && a[0] ? ['yakin'] : k === 'tur' || k === 'turyeni' ? ['turlar'] : ['seyahat']; },
     // Yeni telefonda galeri taranırken yedekteki not ve yer bilgisini fotoğrafa bağla
     bekleyen(l) { const b = oku('bekle', null); if (!b || !Object.keys(b).length) return l; let n = 0; const o = l.map(q => { const k = anahtar(q), e = b[k]; if (!e) return q; delete b[k]; n++; return { ...q, ...e }; }); if (n) yaz('bekle', b); return o; }
   };
