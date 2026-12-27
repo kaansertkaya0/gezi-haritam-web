@@ -370,15 +370,15 @@ const Seyahat = (() => {
   }
   // Kapak fotoğrafı: başkentin Vikipedi maddesindeki özgür lisanslı resim. Bir ay saklanır; bulunamayan ülke bayrağıyla kalır
   async function kapaklar(cs) {
-    const o = oku('kapak', {}), t = Date.now(), x = cs.filter(c => B[c]?.b && !(o[c]?.[2] > t - 30 * 864e5));
+    const o = oku('kapak2', {}), t = Date.now(), x = cs.filter(c => B[c]?.b && !(o[c]?.[2] > t - (o[c]?.[0] ? 30 : 1) * 864e5));
     if (x.length && navigator.onLine !== false) try {
       const r = (await getir(viki('en', `redirects=1&prop=pageimages&piprop=thumbnail|name&pithumbsize=960&pilimit=50&titles=${enc(x.slice(0, 50).map(c => B[c].b).join('|'))}`))).query || {}, son = n => { for (const l of [r.normalized, r.redirects]) n = l?.find(k => k.from === n)?.to || n; return n; };
-      for (const c of x.slice(0, 50)) { const y = r.pages?.find(k => k.title === son(B[c].b)), s = y?.thumbnail?.source; o[c] = [s && /^https:\/\/upload\.wikimedia\.org\//.test(s) && !/\.svg|flag|map|coat_of/i.test(s) ? s : 0, y?.pageimage || '', t]; } yaz('kapak', o);
+      for (const c of x.slice(0, 50)) { const y = r.pages?.find(k => k.title === son(B[c].b)), s = y?.thumbnail?.source; o[c] = [s && /^https:\/\/\w+\.wikimedia\.org\//.test(s) && !/\.svg|flag|_map|coat_of/i.test(y.pageimage || s) ? s : 0, y?.pageimage || '', t]; } yaz('kapak2', o);
     } catch (e) { console.warn('kapak', e.message); }
     return o;
   }
   function kapak(c) {
-    const f = el('figure', { className: 'kapak' }), v = oku('kapak', {})[c]; if (v && !v[0] || !v && navigator.onLine === false || !B[c].b) return '';
+    const f = el('figure', { className: 'kapak' }), v = oku('kapak2', {})[c]; if (v && !v[0] && v[2] > Date.now() - 864e5 || !v && navigator.onLine === false || !B[c].b) return '';
     kapaklar([c]).then(o => { const [s, n] = o[c] || []; if (!s) return f.remove(); const i = el('img', { alt: B[c].b, onerror: () => f.remove(), onload: () => i.classList.add('geldi') }); i.src = s; f.append(i, el('a', { href: 'https://en.wikipedia.org/wiki/File:' + enc(n), target: '_blank', rel: 'noopener', textContent: 'Fotoğraf: Vikipedi' })); });
     return f;
   }
