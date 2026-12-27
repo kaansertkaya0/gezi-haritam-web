@@ -368,6 +368,25 @@ const Seyahat = (() => {
     const k = x.a ? gunFark(bugun(), x.a) : null, g = k != null && k <= 0 ? 1 - k : 0;
     return el('div', { className: 'siradaki' }, el('button', { className: 'ustu', onclick: () => nav('plan', x.id) }, A.bayrak({ id: x.c }), el('span', {}, el('b', { textContent: x.ad }), el('i', { textContent: k == null ? "Choose the dates" : k > 0 ? `${k} days to go` : `Day ${g} of your trip` }))), el('div', { className: 'mini2' }, ...[g ? ["Day plan", () => nav('gun', x.id, g)] : ["Before you go", () => nav('hazir', x.c)], ["Country guide", () => nav('rehber', x.c)], g ? ["Add spending", () => { nav('plan', x.id); setTimeout(() => { const h = document.querySelector('.harca'); h?.scrollIntoView({ block: 'center' }); h?.querySelector('[inputmode=decimal]')?.focus({ preventScroll: true }); }, 350); }] : ["Packing list", () => nav('bavul', x.c)], g && ["I need help", () => nav('dert', x.c)]].filter(Boolean).map(([t, f]) => el('button', { className: 'mini', textContent: t, onclick: f }))));
   }
+  // Kapak fotoğrafı: başkentin Vikipedi maddesindeki özgür lisanslı resim. Bir ay saklanır; bulunamayan ülke bayrağıyla kalır
+  async function kapaklar(cs) {
+    const o = oku('kapak', {}), t = Date.now(), x = cs.filter(c => B[c]?.b && !(o[c]?.[2] > t - 30 * 864e5));
+    if (x.length && navigator.onLine !== false) try {
+      const r = (await getir(viki('en', `redirects=1&prop=pageimages&piprop=thumbnail|name&pithumbsize=960&pilimit=50&titles=${enc(x.slice(0, 50).map(c => B[c].b).join('|'))}`))).query || {}, son = n => { for (const l of [r.normalized, r.redirects]) n = l?.find(k => k.from === n)?.to || n; return n; };
+      for (const c of x.slice(0, 50)) { const y = r.pages?.find(k => k.title === son(B[c].b)), s = y?.thumbnail?.source; o[c] = [s && /^https:\/\/upload\.wikimedia\.org\//.test(s) && !/\.svg|flag|map|coat_of/i.test(s) ? s : 0, y?.pageimage || '', t]; } yaz('kapak', o);
+    } catch (e) { console.warn('kapak', e.message); }
+    return o;
+  }
+  function kapak(c) {
+    const f = el('figure', { className: 'kapak' }), v = oku('kapak', {})[c]; if (v && !v[0] || !v && navigator.onLine === false || !B[c].b) return '';
+    kapaklar([c]).then(o => { const [s, n] = o[c] || []; if (!s) return f.remove(); const i = el('img', { alt: B[c].b, onerror: () => f.remove(), onload: () => i.classList.add('geldi') }); i.src = s; f.append(i, el('a', { href: 'https://en.wikipedia.org/wiki/File:' + enc(n), target: '_blank', rel: 'noopener', textContent: "Photo: Wikipedia" })); });
+    return f;
+  }
+  // Bahşiş, kart ve su: sayfayı aramadan görülsün
+  function ozetle(c) {
+    const d = Dikkat.l[c]; if (!d) return ''; const y = Array.isArray(d.b) ? '%' + [...new Set(d.b)].map(x => say(x, '').trim()).join('-') : d.b === 0 ? "None" : "Included";
+    return el('button', { className: 'bakis ozetle', onclick: () => nav('dikkat', c) }, ...[["Tips", y], ["Payment", ['', "Cash", "Card and cash", "Card"][d.k]], ["Tap water", ["Not safe", "Drinkable", "It varies"][d.s]]].map(([a, b]) => el('span', {}, el('small', { textContent: a }), el('b', { textContent: b }))));
+  }
   // Ülke sayfasının tepesi: saat, hava, kur ve acil numara tek bakışta
   function bakis(c, q) {
     const s = (a, b) => el('div', {}, el('small', { textContent: a }), typeof b === 'string' ? el('b', { textContent: b }) : b), h = el('b', { textContent: '…' }), k = el('b', { textContent: '…' }), o = q.bk ? { lat: q.bk[0], lon: q.bk[1] } : Geo.by[c].f?.c && { lat: Geo.by[c].f.c[1], lon: Geo.by[c].f.c[0] }, pb = q.p[0], hu = s("Weather", h), ku = pb && pb !== birim() ? s(`1 ${kisa(pb)}`, k) : '';
@@ -377,7 +396,7 @@ const Seyahat = (() => {
   function rehber(c) {
     const q = B[c], out = [], M = A.harita(); if (!q) return [ad(c), [p("No information for this area yet."), btn("Open on the map", () => nav(c))]];
     const mine = A.fotolar().filter(x => x.c === c).length, tr = c === yurt();
-    if (Geo.by[c]) yaz('son', [c, ...oku('son', []).filter(x => x !== c)].slice(0, 6)); out.push(bakis(c, q));
+    if (Geo.by[c]) yaz('son', [c, ...oku('son', []).filter(x => x !== c)].slice(0, 6)); out.push(kapak(c), bakis(c, q), ozetle(c));
     // Gezinin hangi aşamasındaysa o bölüm en üstte durur
     const pl = planlar().find(x => x.c === c && x.a && (x.z || x.a) >= bugun()), asama = !pl ? "While you are there" : pl.a > bugun() ? "Before the trip" : pl.a === bugun() ? "When you arrive" : pl.z === bugun() ? "Going home" : "While you are there", bol = [];
     const kare = (b, l) => bol.push([b, el('div', { className: 'kare' }, ...l.filter(Boolean).map(([e, t, k, f]) => el('button', { onclick: f || (() => nav(k, c)) }, Ikon(e), t)))]);
@@ -494,6 +513,7 @@ const Seyahat = (() => {
     const ulk = Geo.countries.filter(x => B[x.c]), son = oku('son', []), one = [...new Set([...son, ...l.map(x => x.c), ...Object.keys(Dikkat.l)])].filter(c => c !== yurt() && B[c] && Geo.by[c]).slice(0, 16);
     const L = secici(ulk.map(x => ({ id: x.c, n: x.n, e: x.e, a: x.a })), x => nav('rehber', x.id)), ul = L.querySelector('.list'), q = L.querySelector('#q'), hepsi = btn(`All countries (${ulk.length})`, () => goster(1)), kay = el('div', { className: 'kaydir' }, ...one.map(c => el('button', { onclick: () => nav('rehber', c) }, A.bayrak({ id: c }), el('b', { textContent: ad(c) }))));
     const goster = h => { const a = !!(h || q.value.trim()); ul.hidden = !a; kay.hidden = hepsi.hidden = a; }; q.placeholder = "Search a country or topic"; const oz = el('ul', { className: 'list', id: 'konular' }); ul.before(oz); q.addEventListener('input', () => { goster(0); oz.replaceChildren(...Ek.sonuc(q.value, sira?.c || son[0] || one[0])); }); goster(0);
+    kapaklar(one).then(o => [...kay.children].forEach((b, i) => { const s = o[one[i]]?.[0]; if (!s) return; const im = el('img', { alt: '', onload: () => b.classList.add('foto'), onerror: () => im.remove() }); im.src = s.replace('/960px-', '/330px-'); b.prepend(im); }));
     out.push(h2("Where are you going?"), L, kay, hepsi);
     out.push(h2("Anytime"), kare([['📍', "Near me", 'yakin'], ['💱', "Convert money", 'para'], ['💬', "Phrases", 'konus'], ['🎫', "My tours", 'turlar']]));
     out.push(h2("Tools"), kare([...Ek.KARE(), ...Arac.KARE()]));
