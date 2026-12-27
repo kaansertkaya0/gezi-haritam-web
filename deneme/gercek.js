@@ -4,6 +4,7 @@ const Gercek = (() => {
   let A, M = null, tur = '', kutu, isaret = new Map(), igne = [], ben = null, yerler = [], bekleyen = null, zaman = 0, yukleniyor = null, imza = '', parmak = false;
   const $ = id => document.getElementById(id), el = (...a) => A.el(...a);
   const yukle = () => yukleniyor ||= new Promise((ok, no) => { document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'harita-motoru.css' })); document.head.append(Object.assign(document.createElement('script'), { src: 'harita-motoru.js', onload: ok, onerror: () => { yukleniyor = null; no(Error('motor')); } })); });
+  const indi = () => { try { return JSON.parse(localStorage.getItem('sy-harita') || '[]').length; } catch { return 0; } };
   const duyur = t => { const w = $('wait'); w.textContent = t; w.hidden = !t; };
 
   function kur() {
@@ -88,7 +89,7 @@ const Gercek = (() => {
   const G = {
     kur(a) { A = a; for (const b of $('tur').children) b.onclick = () => { try { localStorage.setItem('harita-tur', b.dataset.t); } catch {} G.sec(b.dataset.t); }; $('ben').onclick = G.bul; },
     // Son seçilen harita açılışta geri gelir; internet yoksa renkli harita açılır
-    hatirla() { let t; try { t = localStorage.getItem('harita-tur'); } catch {} if (/^(sokak|uydu)$/.test(t) && navigator.onLine) G.sec(t); },
+    hatirla() { let t; try { t = localStorage.getItem('harita-tur'); } catch {} if (/^(sokak|uydu)$/.test(t) && (navigator.onLine || indi())) G.sec(t); },
     get acik() { return !!tur; },
     async sec(t, b) {
       tur = t; for (const x of $('tur').children) x.setAttribute('aria-pressed', x.dataset.t === t); document.body.classList.toggle('gercek', !!t); $('cv').setAttribute('aria-hidden', !!t);
