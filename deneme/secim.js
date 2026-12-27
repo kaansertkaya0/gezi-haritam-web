@@ -40,6 +40,34 @@ const Secim = (() => {
     return [L(`${Y.ad(c)}: ne zaman gidilir?`, `${Y.ad(c)}: when to go`), out];
   }
 
+  // Konum düğmesi: son yer varsa doğrudan onu çizer, yoksa izin ister
+  function yerIste(kutu, ciz, son, acik) {
+    const bul = async () => { kutu.replaceChildren(p(L('Konumun bulunuyor…', 'Finding your location…'))); try { const o = await Y.konum(); if (kutu.isConnected) ciz({ lat: o.lat, lon: o.lon, ad: L('Bulunduğun yer', 'Where you are') }); } catch { if (kutu.isConnected) kutu.replaceChildren(p(L('Konumuna ulaşamadım. İzin ver ya da aşağıdan bir şehir yaz.', 'Could not get your location. Allow it, or type a city below.')), Y.btn(L('Yeniden dene', 'Try again'), bul)); } };
+    if (son) setTimeout(() => ciz(son)); else kutu.append(p(acik), Y.btn(L('Konumumu kullan', 'Use my location'), bul, 'main'));
+  }
+
+  // ---- Deniz ve güneş: su sıcaklığı, dalga, UV, hava kirliliği. Kaynaklar ayrı ayrı alınır, gelmeyen satır "bulunamadı" der ----
+  let dnYer = null;
+  const DALGA = [[.5, L('Deniz sakin', 'Calm sea')], [1.25, L('Hafif dalgalı', 'Slight waves')], [2.5, L('Dalgalı', 'Moderate waves')], [Infinity, L('Çok dalgalı', 'Rough sea')]], UVI = [[3, L('Düşük', 'Low'), L('Özel bir önlem gerekmez.', 'No special protection needed.')], [6, L('Orta', 'Moderate'), L('Öğlen gölgede kal, güneş kremi ve şapka kullan.', 'Stay in the shade around midday, use sunscreen and a hat.')], [8, L('Yüksek', 'High'), L('Öğlen gölgede kal, güneş kremi, şapka ve gözlük şart.', 'Stay in the shade around midday. Sunscreen, hat and sunglasses are a must.')], [11, L('Çok yüksek', 'Very high'), L('Öğle saatlerinde güneşe çıkma, korunmadan kısa sürede yanarsın.', 'Keep out of the midday sun. Unprotected skin burns quickly.')], [Infinity, L('Aşırı', 'Extreme'), L('Öğle saatlerinde güneşe çıkma, korunmadan çok kısa sürede yanarsın.', 'Keep out of the midday sun. Unprotected skin burns very quickly.')]], AQI = [[20, L('İyi', 'Good')], [40, L('Fena değil', 'Fair')], [60, L('Orta', 'Moderate')], [80, L('Kötü', 'Poor')], [100, L('Çok kötü', 'Very poor')], [Infinity, L('Aşırı kötü', 'Extremely poor')]];
+  const kademe = (l, n) => l.find(x => n < x[0]) || l[l.length - 1];
+  // Deniz hücresi 60 km'den uzaksa o yer deniz kıyısı sayılmaz
+  const denizAl = o => { const q = `latitude=${o.lat.toFixed(2)}&longitude=${o.lon.toFixed(2)}&timezone=auto`, k = `${o.lat.toFixed(2)},${o.lon.toFixed(2)}`, al = (ad, u, f) => Y.al(`${ad}-${k}`, 3, async () => f(await Y.getir(u, {}, 20000))).then(x => x.eski ? null : x.v); return Promise.allSettled([
+    al('deniz', `https://marine-api.open-meteo.com/v1/marine?${q}&current=sea_surface_temperature,wave_height&daily=wave_height_max&forecast_days=1`, j => { const t = j.current?.sea_surface_temperature, d = j.daily?.wave_height_max?.[0] ?? j.current?.wave_height; return t == null && d == null || Y.uzak(o, { lat: j.latitude, lon: j.longitude }) > 6e4 ? { yok: 1 } : { t, d }; }),
+    al('uv', `https://api.open-meteo.com/v1/forecast?${q}&daily=uv_index_max&forecast_days=1`, j => ({ u: j.daily.uv_index_max[0] })),
+    al('kirli', `https://air-quality-api.open-meteo.com/v1/air-quality?${q}&current=european_aqi`, j => ({ a: j.current.european_aqi }))]).then(l => l.map(x => x.status === 'fulfilled' ? x.value : null)); };
+  function deniz() {
+    const kutu = el('div'), out = [kutu], sayi1 = n => Y.say(+n.toFixed(1), '').trim(), ciz = async o => {
+      dnYer = o; kutu.replaceChildren(p(L('Deniz ve havaya bakılıyor…', 'Checking the sea and air…'))); const [d, u, a] = await denizAl(o); if (!kutu.isConnected) return;
+      if (!d && !u && !a) return kutu.replaceChildren(p(L('Bilgi alınamadı. İnternetini kontrol et.', 'Could not load this. Check your connection.')), Y.btn(L('Yeniden dene', 'Try again'), () => ciz(o)));
+      const kart = (t, b, n) => el('div', { className: 'hava toplam' }, el('small', { textContent: t }), el('b', { className: 'buyuk', textContent: b }), n ? p(n) : ''), uv = u?.u != null && kademe(UVI, Math.round(u.u)), aq = a?.a != null && kademe(AQI, a.a);
+      kutu.replaceChildren(h2(o.ad), d && !d.yok ? kart(L('Deniz suyu', 'Sea water'), d.t != null ? sayi1(d.t) + '°' : YOK, d.d != null ? L(`${kademe(DALGA, d.d)[1]}, bugün dalga en çok ${sayi1(d.d)} metre. Yüzmeden önce plajdaki bayrağa ve cankurtarana bak.`, `${kademe(DALGA, d.d)[1]}, waves up to ${sayi1(d.d)} m today. Check the beach flag and lifeguard before you swim.`) : '') : kart(L('Deniz suyu', 'Sea water'), d ? L('Yakında deniz yok', 'No sea nearby') : YOK),
+        kart(L('Güneş, bugün en yüksek UV', 'Sun, highest UV today'), uv ? `${Math.round(u.u)}, ${uv[1].toLocaleLowerCase(YEREL)}` : YOK, uv && uv[2]), kart(L('Hava kirliliği, şu an', 'Air pollution, now'), aq ? aq[1] : YOK, aq && a.a >= 60 ? L('Dışarıda ağır spor yapma. Astımın ya da kalp hastalığın varsa dışarıda az kal.', 'Avoid hard exercise outdoors. With asthma or a heart condition, limit time outside.') : ''),
+        el('p', { className: 'dip' }, L('Kıyıda ölçülmez, bilgisayar modeli tahminidir. Tekne ve dalış için kullanma. Kaynak: Copernicus Marine, CAMS, ', 'These are model estimates, not beach measurements. Do not use them for boating or diving. Source: Copernicus Marine, CAMS, '), el('a', { href: 'https://open-meteo.com/en/docs/marine-weather-api', target: '_blank', rel: 'noopener', textContent: 'Open-Meteo, CC BY 4.0' }), L('. UV önerileri: ', '. UV advice: '), el('a', { href: 'https://www.who.int/news-room/questions-and-answers/item/radiation-the-ultraviolet-(uv)-index', target: '_blank', rel: 'noopener', textContent: L('Dünya Sağlık Örgütü', 'World Health Organization') }), '.'));
+    };
+    yerIste(kutu, ciz, dnYer, L('Su kaç derece, dalga var mı, güneş yakar mı, hava temiz mi? Konumun yalnız bu sorguda kullanılır.', 'How warm is the sea, are there waves, will you burn, is the air clean? Your location is only used for this lookup.'));
+    out.push(h2(L('Başka bir yer', 'Another place')), ...sehirAra(null, ciz)); return [L('Deniz ve güneş', 'Sea and sun'), out];
+  }
+
   // ---- Bugün ne yapsam: günün havası ve gün batımına göre yakındaki bilinen yerler. Güneş battıysa yarına bakar ----
   const KAPALI = [0, 1, 2, 4], PLAJ = 7, YAR = 6000; let bnYer = null;
   // g: havaAl'ın gün satırı. Yağmurda ve aşırı sıcakta kapalı yer önce; plaj yalnız ılık ve kuru günde
@@ -59,8 +87,7 @@ const Secim = (() => {
           ...sec.length ? [el('ul', { className: 'gezi yerler' }, ...sec.map(x => el('li', {}, x.r ? el('img', { src: x.r, alt: '', loading: 'lazy' }) : el('span', { className: 'bos' }, Ikon('map-pin')), el('div', {}, el('b', { textContent: x.n }), el('i', { textContent: `${x.t}, ${Y.metre(x.m)}` }), el('div', { className: 'mini2' }, Y.dis(L('Yol tarifi', 'Directions'), Y.yol(x), 'mini'), o.c && Y.bilgi(o.c) ? Y.plusBtn(o.c, x.n, x) : '', Y.dis(L('Bilgi', 'Info'), `https://${x.d}.wikipedia.org/wiki/${encodeURIComponent(x.w)}`, 'mini')))))), sec.length > 1 ? Y.btn('🗺️ ' + L('Hepsini haritada gör', 'See all on the map'), () => Y.haritada(sec.map(x => ({ n: x.n, a: x.t, lat: x.lat, lon: x.lon })))) : '', p(L('Açık olup olmadığını gitmeden haritadan kontrol et. Uzaklık kuş uçuşudur. Yerler Vikipedi\'den, hava Open-Meteo\'dan.', 'Check opening hours on the map before you go. Distances are in a straight line. Places from Wikipedia, weather from Open-Meteo.'), 'dip')] : [p(L('6 km içinde bilinen bir yer bulunamadı. Aşağıdan yakındaki bir şehri ara.', 'No well-known place found within 6 km. Search for a nearby city below.'))]);
       } catch (e) { console.warn('bugün', e.message); if (kutu.isConnected) kutu.replaceChildren(p(L('Bilgi alınamadı. İnternetini kontrol et.', 'Could not load this. Check your connection.')), Y.btn(L('Yeniden dene', 'Try again'), () => ciz(o))); }
     };
-    const bul = async () => { kutu.replaceChildren(p(L('Konumun bulunuyor…', 'Finding your location…'))); try { const o = await Y.konum(); if (kutu.isConnected) ciz({ lat: o.lat, lon: o.lon, ad: L('Bulunduğun yer', 'Where you are') }); } catch { if (kutu.isConnected) kutu.replaceChildren(p(L('Konumuna ulaşamadım. İzin ver ya da aşağıdan bir şehir yaz.', 'Could not get your location. Allow it, or type a city below.')), Y.btn(L('Yeniden dene', 'Try again'), bul)); } };
-    if (bnYer) setTimeout(() => ciz(bnYer)); else kutu.append(p(L('Havaya göre çevrendeki yerlerden beş öneri. Konumun yalnız hava ve yer aramasında kullanılır.', 'Five suggestions around you, chosen for the weather. Your location is only used for the weather and place search.')), Y.btn(L('Konumumu kullan', 'Use my location'), bul, 'main'));
+    yerIste(kutu, ciz, bnYer, L('Havaya göre çevrendeki yerlerden beş öneri. Konumun yalnız hava ve yer aramasında kullanılır.', 'Five suggestions around you, chosen for the weather. Your location is only used for the weather and place search.'));
     out.push(h2(L('Başka bir şehir', 'Another city')), ...sehirAra(null, ciz)); return [L('Bugün ne yapsam?', 'What to do today'), out];
   }
 
@@ -171,5 +198,5 @@ const Secim = (() => {
     out.push(Y.btn('🚗 ' + L('Arabamı nereye park ettim?', 'Where did I park?'), () => Y.nav('yerim')), s.g ? el('p', { className: 'dip' }, L('Kaynak: ', 'Source: '), el('a', { href: `https://www.gov.uk/foreign-travel-advice/${s.g}/safety-and-security`, target: '_blank', rel: 'noopener', textContent: 'GOV.UK' }), L(`. ${Y.tarih(SurusVeri.t + 'T12:00')} 2026 tarihinde bakıldı.`, `. Checked on ${Y.tarih(SurusVeri.t + 'T12:00')} 2026.`)) : '');
     return [L(`${Y.ad(c)}: araba kullanmak`, `${Y.ad(c)}: driving`), out];
   }
-  return { kur: y => { Y = y; }, ekran: { iklim, bugunne, sehirden, tutar, kars, saglik, surus }, aylar, bugunSec, sureler, KARE: () => [['✨', L('Bugün ne yapsam?', 'What to do today'), 'bugunne'], ['🚆', L('Şehirden şehre', 'City to city'), 'sehirden'], ['🔀', L('Ülke karşılaştır', 'Compare countries'), 'kars']] };
+  return { kur: y => { Y = y; }, ekran: { iklim, deniz, bugunne, sehirden, tutar, kars, saglik, surus }, aylar, bugunSec, sureler, denizAl, KARE: () => [['✨', L('Bugün ne yapsam?', 'What to do today'), 'bugunne'], ['🚆', L('Şehirden şehre', 'City to city'), 'sehirden'], ['🌊', L('Deniz ve güneş', 'Sea and sun'), 'deniz'], ['🔀', L('Ülke karşılaştır', 'Compare countries'), 'kars']] };
 })();
