@@ -204,7 +204,7 @@ const Turum = (() => {
   const satir = x => el('li', {}, el('button', { onclick: () => nav('tur', x.id) }, Ikon(tur(x)[1]), el('span', { textContent: x.ad }), el('em', { textContent: x.d ? new Date(x.d + 'T12:00').toLocaleDateString(YEREL, { day: 'numeric', month: 'long' }) : cevapsiz({ ...x, so: x.so || {} }).length + " open questions" })));
   function liste() {
     const l = hepsi().sort((a, b) => (a.d || '9').localeCompare(b.d || '9')), a = l.filter(x => !bitti(x)), g = l.filter(bitti).reverse(), out = [];
-    if (!l.length) out.push(el('ul', { className: 'adim' }, ...[['💬', "Before you buy", "See what to ask and write down the answers."], ['💳', "The real price", "Add what is not included and see the total."], ['📍', "Tour date", "Meeting place and time on one card."]].map(([i, a, b]) => el('li', {}, Ikon(i), el('div', {}, el('b', { textContent: a }), p(b))))));
+    if (!l.length) out.push(el('ul', { className: 'adim3' }, ...[['💬', "Before you buy", "See what to ask and write down the answers."], ['💳', "The real price", "Add what is not included and see the total."], ['📍', "Tour date", "Meeting place and time on one card."]].map(([i, a, b]) => el('li', {}, Ikon(i), el('div', {}, el('b', { textContent: a }), p(b))))));
     out.push(el('button', { className: 'main', onclick: () => nav('turyeni') }, Ikon('plus'), "Add a tour"));
     if (a.length) out.push(h2("Upcoming tours"), el('ul', { className: 'list' }, ...a.map(satir))); if (g.length) out.push(h2("Past tours"), el('ul', { className: 'list' }, ...g.map(satir)));
     return ["My tours", out];

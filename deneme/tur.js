@@ -204,7 +204,7 @@ const Turum = (() => {
   const satir = x => el('li', {}, el('button', { onclick: () => nav('tur', x.id) }, Ikon(tur(x)[1]), el('span', { textContent: x.ad }), el('em', { textContent: x.d ? new Date(x.d + 'T12:00').toLocaleDateString(YEREL, { day: 'numeric', month: 'long' }) : cevapsiz({ ...x, so: x.so || {} }).length + ' soru açık' })));
   function liste() {
     const l = hepsi().sort((a, b) => (a.d || '9').localeCompare(b.d || '9')), a = l.filter(x => !bitti(x)), g = l.filter(bitti).reverse(), out = [];
-    if (!l.length) out.push(el('ul', { className: 'adim' }, ...[['💬', 'Almadan önce', 'Hangi soruları soracağını gör, cevapları yaz.'], ['💳', 'Gerçek fiyat', 'Dahil olmayanları ekle, toplamı öğren.'], ['📍', 'Tur günü', 'Buluşma yeri ve saati tek kartta dursun.']].map(([i, a, b]) => el('li', {}, Ikon(i), el('div', {}, el('b', { textContent: a }), p(b))))));
+    if (!l.length) out.push(el('ul', { className: 'adim3' }, ...[['💬', 'Almadan önce', 'Hangi soruları soracağını gör, cevapları yaz.'], ['💳', 'Gerçek fiyat', 'Dahil olmayanları ekle, toplamı öğren.'], ['📍', 'Tur günü', 'Buluşma yeri ve saati tek kartta dursun.']].map(([i, a, b]) => el('li', {}, Ikon(i), el('div', {}, el('b', { textContent: a }), p(b))))));
     out.push(el('button', { className: 'main', onclick: () => nav('turyeni') }, Ikon('plus'), 'Yeni tur ekle'));
     if (a.length) out.push(h2('Önümdeki turlar'), el('ul', { className: 'list' }, ...a.map(satir))); if (g.length) out.push(h2('Biten turlar'), el('ul', { className: 'list' }, ...g.map(satir)));
     return ['Turlarım', out];
