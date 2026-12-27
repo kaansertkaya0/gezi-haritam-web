@@ -340,7 +340,7 @@ const Seyahat = (() => {
     if (Kalip2.d[cur]) for (const [n0, [t, e, i, j]] of Kalip2.grup.entries()) out.push(Object.assign(h2(DIL === 'en' ? e : t), { id: 'kg' + (n0 + 1) }), el('ul', { className: 'kalip' }, ...Kalip2.d[cur].slice(i, j).map((y, n) => kon(Kalip2.d[DIL][i + n], y))));
     const m = el('input', { className: 'field', placeholder: "Type another sentence", ariaLabel: "Sentence to translate" }), a = dis("Open in Google Translate", '#');
     const g = () => a.href = `https://translate.google.com/?sl=${DIL}&tl=${{ zh: 'zh-CN', he: 'iw' }[cur] || cur}&text=${enc(m.value)}&op=translate`; m.oninput = g; g();
-    out.push(h2("To say something else"), m, a, p("To translate signs and menus, use the camera button in the Google Translate app. The phrases have not been checked by native speakers.", 'dip'));
+    out.push(h2("To say something else"), m, a, h2("To read a menu or sign"), p("Take a photo and Google Translate will translate the text on it. Needs a connection."), dis("Translate from a photo", `https://translate.google.com/?sl=auto&tl=${DIL}&op=images`), p("The phrases have not been checked by a native speaker.", 'dip'));
     return [c && c !== '0' ? `${ad(c)}: phrases` : "Phrases", out];
   }
 

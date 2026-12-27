@@ -340,7 +340,7 @@ const Seyahat = (() => {
     if (Kalip2.d[cur]) for (const [n0, [t, e, i, j]] of Kalip2.grup.entries()) out.push(Object.assign(h2(DIL === 'en' ? e : t), { id: 'kg' + (n0 + 1) }), el('ul', { className: 'kalip' }, ...Kalip2.d[cur].slice(i, j).map((y, n) => kon(Kalip2.d[DIL][i + n], y))));
     const m = el('input', { className: 'field', placeholder: 'Başka bir cümle yaz', ariaLabel: 'Çevrilecek cümle' }), a = dis('Google Çeviri\'de aç', '#');
     const g = () => a.href = `https://translate.google.com/?sl=${DIL}&tl=${{ zh: 'zh-CN', he: 'iw' }[cur] || cur}&text=${enc(m.value)}&op=translate`; m.oninput = g; g();
-    out.push(h2('Başka bir şey söylemek için'), m, a, p('Tabela ve menü çevirmek için Google Çeviri uygulamasındaki kamera düğmesini kullanabilirsin. Kalıpları anadili konuşan biri denetlemedi.', 'dip'));
+    out.push(h2('Başka bir şey söylemek için'), m, a, h2('Menü ya da tabela okumak için'), p('Fotoğrafını çek, Google Çeviri üstündeki yazıyı çevirsin. İnternet gerekir.'), dis('Fotoğraftan çevir', `https://translate.google.com/?sl=auto&tl=${DIL}&op=images`), p('Kalıpları anadili konuşan biri denetlemedi.', 'dip'));
     return [c && c !== '0' ? `${ad(c)}: konuşma` : 'Konuşma kalıpları', out];
   }
 
