@@ -150,21 +150,21 @@ const Seyahat = (() => {
   function havaKutu(o, ad) {
     const k = el('div', { className: 'hava' }, p('Hava durumu yükleniyor…'));
     havaAl(o)
-      .then(({ v, z, eski }) => k.replaceChildren(el('b', {}, Ikon(hava(v.k)[1]), `${ad}: ${Math.round(v.s)}°, ${hava(v.k)[2].toLocaleLowerCase(DIL)}`), el('div', { className: 'gunler' }, ...v.g.map(g => { const e = el('div', { title: hava(g[1])[2] }, el('small', { textContent: new Date(g[0] + 'T12:00').toLocaleDateString(YEREL, { weekday: 'short' }) }), Ikon(hava(g[1])[1]), el('b', { textContent: Math.round(g[2]) + '°' }), el('small', { textContent: Math.round(g[3]) + '°' }), el('small', { textContent: g[4] == null ? '' : '%' + g[4] })); return e; })), p(giy(v.g[0]), 'uyar'), el('p', { className: 'dip' }, eski ? `İnternet yok, ${tarih(z)} tarihli tahmin. ` : 'Alttaki yüzde yağış olasılığı. ', el('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener', textContent: 'Hava: Open-Meteo.com' }))), () => k.replaceChildren(p('Hava durumu alınamadı, internet gerekiyor.')));
+      .then(({ v, z, eski }) => k.replaceChildren(el('b', {}, Ikon(hava(v.k)[1]), `${ad}: ${Math.round(v.s)}°, ${hava(v.k)[2].toLocaleLowerCase(DIL)}`), el('div', { className: 'gunler' }, ...v.g.map(g => { const e = el('div', { title: hava(g[1])[2] }, el('small', { textContent: new Date(g[0] + 'T12:00').toLocaleDateString(YEREL, { weekday: 'short' }) }), Ikon(hava(g[1])[1]), el('b', { textContent: Math.round(g[2]) + '°' }), el('small', { textContent: Math.round(g[3]) + '°' }), el('small', { textContent: g[4] == null ? '' : yuz(g[4]) })); return e; })), p(giy(v.g[0]), 'uyar'), el('p', { className: 'dip' }, eski ? `İnternet yok, ${tarih(z)} tarihli tahmin. ` : 'Alttaki yüzde yağış olasılığı. ', el('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener', textContent: 'Hava: Open-Meteo.com' }))), () => k.replaceChildren(p('Hava durumu alınamadı, internet gerekiyor.')));
     return k;
   }
 
   // ---- Para ----
   const kurlar = () => al('kur', 12, async () => { const r = await getir('https://open.er-api.com/v6/latest/TRY'); if (r.result !== 'success') throw Error('kur'); return { t: r.time_last_update_unix * 1000, r: r.rates }; });
   const say = (n, k) => n.toLocaleString(YEREL, { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 2 }) + ' ' + k, sayi = s => { s = String(s).trim().replace(/\s/g, ''); if (/,\d{1,2}$/.test(s) || /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, ''); const n = parseFloat(s); return isFinite(n) ? n : 0; };
-  function cevirici(kod) {
+  function cevirici(kod, kisaca) {
     const k = el('div', { className: 'para' }, p('Kurlar yükleniyor…'));
     kurlar().then(({ v, z }) => {
       const hep = Object.keys(v.r), kd = kod && v.r[kod] ? kod : oku('para', ['EUR'])[0], sec = d => { const s = el('select', { className: 'field', ariaLabel: 'Para birimi' }, ...hep.map(x => el('option', { value: x, textContent: x + ' · ' + nesne('currency', x) }))); s.value = d; return s; };
       const a = sec(v.r[kd] ? kd : 'EUR'), b = sec(kd === birim() ? (birim() === 'USD' ? 'EUR' : 'USD') : v.r[birim()] ? birim() : 'USD'), m = el('input', { className: 'field', inputMode: 'decimal', value: '100', ariaLabel: 'Tutar' }), s = el('output', {}), t = el('div', { className: 'hizli' });
       const hes = () => { const o = v.r[b.value] / v.r[a.value], n = sayi(m.value); s.textContent = say(n * o, b.value); t.replaceChildren(...[1, 5, 10, 20, 50, 100, 200, 500].map(x => { const k = o < .02 ? 1000 : o < .2 ? 100 : 1; return el('div', {}, el('span', { textContent: say(x * k, a.value) }), el('b', { textContent: say(x * k * o, b.value) })); })); if (!kod) yaz('para', [a.value]); };
       m.oninput = a.onchange = b.onchange = hes; hes();
-      k.replaceChildren(el('div', { className: 'row' }, m, a), el('div', { className: 'row' }, s, b), btn('⇅ Yönü değiştir', () => { const x = a.value; a.value = b.value; b.value = x; hes(); }), t, el('p', { className: 'dip' }, `${tarih(v.t || z)} kuru. Kartta ve döviz bürosunda kur biraz farklı olur. `, el('a', { href: 'https://www.exchangerate-api.com', target: '_blank', rel: 'noopener', textContent: 'Rates By Exchange Rate API' })));
+      k.replaceChildren(el('div', { className: 'row' }, m, a), el('div', { className: 'row' }, s, b), btn('⇅ Yönü değiştir', () => { const x = a.value; a.value = b.value; b.value = x; hes(); }), kisaca ? el('details', { className: 'acilir' }, el('summary', { textContent: 'Hızlı tablo' }), t) : t, el('p', { className: 'dip' }, `${tarih(v.t || z)} kuru. Kartta ve döviz bürosunda kur biraz farklı olur. `, el('a', { href: 'https://www.exchangerate-api.com', target: '_blank', rel: 'noopener', textContent: 'Rates By Exchange Rate API' })));
     }, () => k.replaceChildren(p('Kurlar alınamadı. İnternete bir kez bağlanınca son kur telefonda saklanır.')));
     return k;
   }
@@ -363,6 +363,7 @@ const Seyahat = (() => {
     return out;
   }
   // Ülke ekibinin 195 ülkesi (ulkeler.json, ulkeler.py üretir): açılışı bekletmeden gelir, gelince açık ülke ekranı yenilenir
+  const yuz = s => DIL === 'en' ? s + '%' : '%' + s;
   const ulkeAl = () => fetch('ulkeler.json').then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); }).then(u => {
     for (const c in u.d) Dikkat.l[c] ||= u.d[c]; for (const c in u.k) Kural.K[c] ||= u.k[c]; for (const c in u.h) Havalimani.l[c] ||= u.h[c];
     for (const c in u.e) { const k = Kural.K[c]; if (k) { k.w = u.e[c].w; k.y.push(...u.e[c].ek || []); } }
@@ -394,7 +395,7 @@ const Seyahat = (() => {
   }
   // Bahşiş, kart ve su: sayfayı aramadan görülsün
   function ozetle(c) {
-    const d = Dikkat.l[c]; if (!d) return ''; const y = Array.isArray(d.b) ? '%' + [...new Set(d.b)].map(x => say(x, '').trim()).join('-') : d.b === 0 ? 'Yok' : d.b === null ? 'Dahil' : '', l = [['Bahşiş', y], ['Ödeme', ['', 'Nakit', 'Kart ve nakit', 'Kart'][d.k]], ['Musluk suyu', ['İçilmez', 'İçilir', 'Yere göre'][d.s]]].filter(x => x[1]); if (!l.length) return '';
+    const d = Dikkat.l[c]; if (!d) return ''; const y = Array.isArray(d.b) ? yuz([...new Set(d.b)].map(x => say(x, '').trim()).join('-')) : d.b === 0 ? 'Yok' : d.b === null ? 'Dahil' : '', l = [['Bahşiş', y], ['Ödeme', ['', 'Nakit', 'Kart ve nakit', 'Kart'][d.k]], ['Musluk suyu', ['İçilmez', 'İçilir', 'Yere göre'][d.s]]].filter(x => x[1]); if (!l.length) return '';
     return el('button', { className: 'bakis ozetle', onclick: () => nav('dikkat', c) }, ...l.map(([a, b]) => el('span', {}, el('small', { textContent: a }), el('b', { textContent: b }))));
   }
   // Ülke sayfasının tepesi: saat, hava, kur ve acil numara tek bakışta
@@ -410,12 +411,14 @@ const Seyahat = (() => {
     // Gezinin hangi aşamasındaysa o bölüm en üstte durur
     const pl = planlar().find(x => x.c === c && x.a && (x.z || x.a) >= bugun()), asama = !pl ? 'Gezerken' : pl.a > bugun() ? 'Gitmeden' : pl.a === bugun() ? 'Varınca' : pl.z === bugun() ? 'Dönerken' : 'Gezerken', bol = [];
     const kare = (b, l) => bol.push([b, el('div', { className: 'kare' }, ...l.filter(Boolean).map(([e, t, k, f]) => el('button', { onclick: f || (() => nav(k, c)) }, Ikon(e), t)))]);
-    kare('Gezerken', [['🏛️', 'Gezilecek yerler', 'gez'], ['📍', 'Yakınımda', '', () => nav('yakin')], ['💬', 'Konuşma', 'konus'], ['🍽️', 'Yemek kartı', 'yemek'], ['🛡️', 'Kandırılma', 'dikkat'], ['⚖️', 'Kurallar', 'kural'], ['🆘', 'Başım dertte', 'dert'], ['👪', 'Çocuk, yaşlı, engelli', 'kimle'], ['📷', mine ? mine + ' fotoğrafım' : 'Fotoğraflarım', '', () => nav(c)]]);
+    kare('Gezerken', [['🏛️', 'Gezilecek yerler', 'gez'], ['📍', 'Yakınımda', '', () => nav('yakin')], ['💬', 'Konuşma', 'konus'], ['🍽️', 'Yemek kartı', 'yemek'], ['🛡️', 'Kandırılma', 'dikkat'], ['⚖️', 'Kurallar', 'kural'], ['🆘', 'Başım dertte', 'dert'], ['👪', 'Çocuk, yaşlı, engelli', 'kimle']]);
     kare('Varınca', [['✈️', 'Havalimanından şehre', 'varis'], ['📶', 'İnternet', 'internet'], ['🏧', 'Nakit ve ATM', 'nakit'], ['🛏️', 'Otelim', 'otelim']]);
-    kare('Gitmeden', [!tr && ['🧳', 'Yola çıkmadan', 'hazir'], ['💉', 'Sağlık ve aşı', 'saglik'], ['🌤️', 'Ne zaman gidilir?', 'iklim'], ['🔀', 'Karşılaştır', 'kars'], ['👕', 'Bavul listesi', 'bavul'], ['📆', 'Resmî tatiller', 'tatil'], ['🗓️', 'Gezi planla', '', () => yeniPlan(c)]]);
-    kare('Dönerken', [['🛍️', 'Vergi iadesi', 'vergi'], (yurt() === 'TR' || c === 'TR') && ['🛃', c === 'TR' ? 'Getirme sınırı' : 'Türkiye\'ye dönüş', 'donus']]);
-    bol.sort((x, y) => (y[0] === asama) - (x[0] === asama)).forEach(([b, k]) => out.push(h2(b), k));
-    out.push(...acil(c));
+    kare('Gitmeden', [!tr && ['🧳', 'Yola çıkmadan', 'hazir'], ['💉', 'Sağlık ve aşı', 'saglik'], ['🌤️', 'Ne zaman gidilir?', 'iklim'], ['🔀', 'Karşılaştır', 'kars'], ['👕', 'Bavul listesi', 'bavul'], ['📆', 'Resmî tatiller', 'tatil'], ['🚗', 'Araba kullanmak', 'surus'], ['🗓️', 'Gezi planla', '', () => yeniPlan(c)]]);
+    kare('Dönerken', [['🛍️', 'Vergi iadesi', 'vergi'], (yurt() === 'TR' || c === 'TR') && ['🛃', c === 'TR' ? 'Getirme sınırı' : 'Türkiye\'ye dönüş', 'donus'], ['📷', mine ? mine + ' fotoğrafım' : 'Fotoğraflarım', '', () => nav(c)]]);
+    bol.sort((x, y) => (y[0] === asama) - (x[0] === asama)).forEach(([b, k], i) => out.push(Object.assign(h2(b), { id: 'bol' + i }), k));
+    // Uzun sayfada bölümlere atlama düğmeleri
+    out.splice(out.findIndex(x => x.id === 'bol0'), 0, el('div', { className: 'kaydir cip atla' }, ...[...bol.map(([b], i) => [b, 'bol' + i]), ['Acil numara', 'bolacil'], ['Para', 'bolpara'], ['Hava', 'bolhava']].map(([t, i]) => el('button', { textContent: t, value: i, onclick: () => document.getElementById(i)?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }))));
+    out.push(el('div', { id: 'bolacil' }), ...acil(c));
     if (!tr && yurt() !== 'TR') out.push(dis(`${ad(yurt())} temsilciliğini haritada bul`, harita(`embassy consulate of ${en(yurt())} in ${en(c)}`)), c === 'TR' ? dis('Türkiye\'ye giriş ve vize kuralları (resmî)', 'https://mfa.gov.tr/visa-information-for-foreigners.en.mfa') : dis('Giriş ve vize kurallarını ara', `https://www.google.com/search?q=${enc(`${en(c)} entry visa requirements for ${en(yurt())} citizens official government`)}`), p('Giriş kuralları pasaportuna göre değişir ve sık güncellenir. Yalnız resmî siteye güven.', 'dip'));
     if (!tr && yurt() === 'TR') out.push(tel('+90 312 292 29 29', 'Dışişleri Konsolosluk Çağrı Merkezi, 7/24'), dis('Türk vatandaşları için vize durumu (Dışişleri)', 'https://www.mfa.gov.tr/turk-vatandaslarinin-tabi-oldugu-vize-uygulamalari.tr.mfa'));
     out.push(h2('Bilmen gerekenler')); const g = el('div', { className: 'sats' });
@@ -424,10 +427,11 @@ const Seyahat = (() => {
     const dl = [...new Set(q.l.map(l => nesne('language', l)).filter(Boolean))]; if (dl.length) g.append(satir('Dil', dl.slice(0, 4).join(', ') + (dl.length > 4 ? ` ve ${dl.length - 4} dil daha` : '')));
     if (q.e) g.append(satir('Priz', q.e[0].split('').join(', ') + ' tipi, ' + q.e[1] + ' V', tr ? '' : fis(q.e, B[yurt()].e)));
     g.append(satir('Trafik', q.s ? 'Soldan akar' : 'Sağdan akar', q.s ? 'Karşıya geçerken önce sağına bak' : '')); if (q.k) g.append(satir('Telefon kodu', q.k)); out.push(g);
-    if (q.p.some(x => x !== birim())) out.push(h2('Para çevir'), cevirici(q.p[0]));
-    const o = q.bk ? { lat: q.bk[0], lon: q.bk[1] } : Geo.by[c].f?.c && { lat: Geo.by[c].f.c[1], lon: Geo.by[c].f.c[0] }; if (o) out.push(h2('Hava durumu'), havaKutu(o, q.bk ? 'Başkent' : ad(c)));
+    if (q.p.some(x => x !== birim())) out.push(Object.assign(h2('Para çevir'), { id: 'bolpara' }), cevirici(q.p[0], 1));
+    const o = q.bk ? { lat: q.bk[0], lon: q.bk[1] } : Geo.by[c].f?.c && { lat: Geo.by[c].f.c[1], lon: Geo.by[c].f.c[0] }; if (o) out.push(Object.assign(h2('Hava durumu'), { id: 'bolhava' }), havaKutu(o, q.bk ? 'Başkent' : ad(c)));
     out.push(h2('Ulaşım ve konaklama'), el('div', { className: 'two' }, dis('✈️ Uçak ara', 'https://www.google.com/travel/flights?hl=' + DIL + '&q=' + enc(ad(c) + ' uçak bileti')), dis('🛏️ Otel ara', 'https://www.google.com/travel/search?hl=' + DIL + '&q=' + enc(ad(c) + ' otel')), dis('🚇 Toplu taşıma', harita('toplu taşıma ' + ad(c))), dis('🚗 Araç kiralama', harita('araç kiralama ' + ad(c)))), p('Bunlar uygulamanın dışında açılır. Rezervasyon ve ödeme o sitelerde yapılır.', 'dip'));
     out.push(p('Priz bilgisi: Vikipedi (CC BY-SA). Para, dil ve telefon kodu: world-countries (ODbL). Başkentin yeri: GeoNames (CC BY 4.0).', 'dip'));
+    [...out.find(x => x.classList?.contains('atla')).children].forEach(b => out.some(x => x.id === b.value) || b.remove());
     return [ad(c) + ' rehberi', out];
   }
 
@@ -535,14 +539,14 @@ const Seyahat = (() => {
   return {
     konum,
     varMi: k => Object.hasOwn(EKRAN, k), onumde, ulkeler: () => Geo.countries.filter(x => B?.[x.c]),
-    ulke: (k, a) => ({ rehber: a, saglik: a, iklim: a, kars: a, internet: a, varis: a, dikkat: a, hazir: a, dert: a, otelim: a, nakit: a, bavul: a, tatil: a, yemek: a, kural: a, vergi: a, donus: a, kimle: a, gez: a, konus: a, plan: planlar().find(x => x.id === a)?.c, gun: planlar().find(x => x.id === a)?.c, ozet: planlar().find(x => x.id === a)?.c, tur: Turum.ulke(a) })[k],
+    ulke: (k, a) => ({ rehber: a, saglik: a, surus: a, iklim: a, kars: a, internet: a, varis: a, dikkat: a, hazir: a, dert: a, otelim: a, nakit: a, bavul: a, tatil: a, yemek: a, kural: a, vergi: a, donus: a, kimle: a, gez: a, konus: a, plan: planlar().find(x => x.id === a)?.c, gun: planlar().find(x => x.id === a)?.c, ozet: planlar().find(x => x.id === a)?.c, tur: Turum.ulke(a) })[k],
     async kur(a) { A = a; const Y = { fark, fis, cev, birim, kisa, el, nav, p, h2, btn, dis, oku, yaz, sakli, kurlar, say, sayi, tarih, konum, yol, harita, ad, planlar, planDegis: degis, side: () => A.side(), bilgi: c => B[c], ulkeler: () => Geo.countries.filter(x => B[x.c]).sort((a, b) => a.n.localeCompare(b.n, DIL)), hava: havaAl, diller: c => dilOf(c), ses, nesne, al, getir, yurt, fotolar: () => A.fotolar(), sade: A.sade, bayrak: A.bayrak, geziler: () => A.geziler(), haritada: l => A.haritada(l), orta: c => { const f = Geo.by[c]?.f?.c; return f && { lat: f[1], lon: f[0] }; }, uyar: t => A.say(t), metre, uzak }; Turum.kur(Y); Arac.kur(Y); Ek.kur(Y); Secim.kur(Y); B = await fetch('bilgi.json').then(r => r.json()); ulkeAl(); },
     ciz(k, ...a) {
       const [t, out] = EKRAN[k](...a); document.getElementById('title').textContent = t; const c = this.ulke(k, a[0]), M = c && Geo.by[c];
       document.getElementById('crumbs').replaceChildren(...[['Dünya', []], ['Seyahat', ['seyahat']], M && k !== 'tur' && [M.n, ['rehber', c]], k === 'gez' && M && a[1] && ['Yerler', ['gez', c]], (k === 'tur' || k === 'turyeni') && ['Turlarım', ['turlar']]].filter(Boolean).map(([t, h]) => btn(t, () => nav(...h), '')));
       document.getElementById('body').replaceChildren(...out);
     },
-    geri(k, a) { const c = this.ulke(k, a[0]); return k === 'seyahat' ? [] : k === 'gez' && a[1] ? ['gez', c, a[2] ? a[1] : null] : k === 'dert' && a[1] ? ['dert', c] : /^(gez|konus|internet|varis|dikkat|hazir|dert|otelim|nakit|bavul|tatil|yemek|kural|vergi|donus|kimle|iklim|kars|saglik)$/.test(k) && Geo.by[c] ? ['rehber', c] : k === 'gun' ? ['plan', a[0]] : k === 'ozet' ? (planlar().some(x => x.id === a[0]) ? ['plan', a[0]] : ['gezi', a.join('-')]) : (k === 'yakin' || k === 'belge') && a[0] ? [k] : k === 'tur' || k === 'turyeni' ? ['turlar'] : ['seyahat']; },
+    geri(k, a) { const c = this.ulke(k, a[0]); return k === 'seyahat' ? [] : k === 'gez' && a[1] ? ['gez', c, a[2] ? a[1] : null] : k === 'dert' && a[1] ? ['dert', c] : /^(gez|konus|internet|varis|dikkat|hazir|dert|otelim|nakit|bavul|tatil|yemek|kural|vergi|donus|kimle|iklim|kars|saglik|surus)$/.test(k) && Geo.by[c] ? ['rehber', c] : k === 'gun' ? ['plan', a[0]] : k === 'ozet' ? (planlar().some(x => x.id === a[0]) ? ['plan', a[0]] : ['gezi', a.join('-')]) : (k === 'yakin' || k === 'belge') && a[0] ? [k] : k === 'tur' || k === 'turyeni' ? ['turlar'] : ['seyahat']; },
     // Yeni telefonda galeri taranırken yedekteki not ve yer bilgisini fotoğrafa bağla
     bekleyen(l) { const b = oku('bekle', null); if (!b || !Object.keys(b).length) return l; let n = 0; const o = l.map(q => { const k = anahtar(q), e = b[k]; if (!e) return q; delete b[k]; n++; return { ...q, ...e }; }); if (n) yaz('bekle', b); return o; }
   };

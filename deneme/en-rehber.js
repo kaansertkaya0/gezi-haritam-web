@@ -150,21 +150,21 @@ const Seyahat = (() => {
   function havaKutu(o, ad) {
     const k = el('div', { className: 'hava' }, p("Loading weather…"));
     havaAl(o)
-      .then(({ v, z, eski }) => k.replaceChildren(el('b', {}, Ikon(hava(v.k)[1]), `${ad}: ${Math.round(v.s)}°, ${hava(v.k)[2].toLocaleLowerCase(DIL)}`), el('div', { className: 'gunler' }, ...v.g.map(g => { const e = el('div', { title: hava(g[1])[2] }, el('small', { textContent: new Date(g[0] + 'T12:00').toLocaleDateString(YEREL, { weekday: 'short' }) }), Ikon(hava(g[1])[1]), el('b', { textContent: Math.round(g[2]) + '°' }), el('small', { textContent: Math.round(g[3]) + '°' }), el('small', { textContent: g[4] == null ? '' : '%' + g[4] })); return e; })), p(giy(v.g[0]), 'uyar'), el('p', { className: 'dip' }, eski ? `You are offline. Forecast from ${tarih(z)}. ` : "The percentage is the chance of rain. ", el('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener', textContent: "Weather: Open-Meteo.com" }))), () => k.replaceChildren(p("Could not load the weather. You need to be online.")));
+      .then(({ v, z, eski }) => k.replaceChildren(el('b', {}, Ikon(hava(v.k)[1]), `${ad}: ${Math.round(v.s)}°, ${hava(v.k)[2].toLocaleLowerCase(DIL)}`), el('div', { className: 'gunler' }, ...v.g.map(g => { const e = el('div', { title: hava(g[1])[2] }, el('small', { textContent: new Date(g[0] + 'T12:00').toLocaleDateString(YEREL, { weekday: 'short' }) }), Ikon(hava(g[1])[1]), el('b', { textContent: Math.round(g[2]) + '°' }), el('small', { textContent: Math.round(g[3]) + '°' }), el('small', { textContent: g[4] == null ? '' : yuz(g[4]) })); return e; })), p(giy(v.g[0]), 'uyar'), el('p', { className: 'dip' }, eski ? `You are offline. Forecast from ${tarih(z)}. ` : "The percentage is the chance of rain. ", el('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener', textContent: "Weather: Open-Meteo.com" }))), () => k.replaceChildren(p("Could not load the weather. You need to be online.")));
     return k;
   }
 
   // ---- Para ----
   const kurlar = () => al('kur', 12, async () => { const r = await getir('https://open.er-api.com/v6/latest/TRY'); if (r.result !== 'success') throw Error('kur'); return { t: r.time_last_update_unix * 1000, r: r.rates }; });
   const say = (n, k) => n.toLocaleString(YEREL, { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 2 }) + ' ' + k, sayi = s => { s = String(s).trim().replace(/\s/g, ''); if (/,\d{1,2}$/.test(s) || /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, ''); const n = parseFloat(s); return isFinite(n) ? n : 0; };
-  function cevirici(kod) {
+  function cevirici(kod, kisaca) {
     const k = el('div', { className: 'para' }, p("Loading rates…"));
     kurlar().then(({ v, z }) => {
       const hep = Object.keys(v.r), kd = kod && v.r[kod] ? kod : oku('para', ['EUR'])[0], sec = d => { const s = el('select', { className: 'field', ariaLabel: "Currency" }, ...hep.map(x => el('option', { value: x, textContent: x + ' · ' + nesne('currency', x) }))); s.value = d; return s; };
       const a = sec(v.r[kd] ? kd : 'EUR'), b = sec(kd === birim() ? (birim() === 'USD' ? 'EUR' : 'USD') : v.r[birim()] ? birim() : 'USD'), m = el('input', { className: 'field', inputMode: 'decimal', value: '100', ariaLabel: "Amount" }), s = el('output', {}), t = el('div', { className: 'hizli' });
       const hes = () => { const o = v.r[b.value] / v.r[a.value], n = sayi(m.value); s.textContent = say(n * o, b.value); t.replaceChildren(...[1, 5, 10, 20, 50, 100, 200, 500].map(x => { const k = o < .02 ? 1000 : o < .2 ? 100 : 1; return el('div', {}, el('span', { textContent: say(x * k, a.value) }), el('b', { textContent: say(x * k * o, b.value) })); })); if (!kod) yaz('para', [a.value]); };
       m.oninput = a.onchange = b.onchange = hes; hes();
-      k.replaceChildren(el('div', { className: 'row' }, m, a), el('div', { className: 'row' }, s, b), btn("⇅ Swap", () => { const x = a.value; a.value = b.value; b.value = x; hes(); }), t, el('p', { className: 'dip' }, `Rate of ${tarih(v.t || z)}. Cards and exchange offices use slightly different rates. `, el('a', { href: 'https://www.exchangerate-api.com', target: '_blank', rel: 'noopener', textContent: 'Rates By Exchange Rate API' })));
+      k.replaceChildren(el('div', { className: 'row' }, m, a), el('div', { className: 'row' }, s, b), btn("⇅ Swap", () => { const x = a.value; a.value = b.value; b.value = x; hes(); }), kisaca ? el('details', { className: 'acilir' }, el('summary', { textContent: "Quick table" }), t) : t, el('p', { className: 'dip' }, `Rate of ${tarih(v.t || z)}. Cards and exchange offices use slightly different rates. `, el('a', { href: 'https://www.exchangerate-api.com', target: '_blank', rel: 'noopener', textContent: 'Rates By Exchange Rate API' })));
     }, () => k.replaceChildren(p("Could not load the rates. Once you have been online, the last rate is kept on the phone.")));
     return k;
   }
@@ -363,6 +363,7 @@ const Seyahat = (() => {
     return out;
   }
   // Ülke ekibinin 195 ülkesi (ulkeler.json, ulkeler.py üretir): açılışı bekletmeden gelir, gelince açık ülke ekranı yenilenir
+  const yuz = s => DIL === 'en' ? s + '%' : '%' + s;
   const ulkeAl = () => fetch('ulkeler.json').then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); }).then(u => {
     for (const c in u.d) Dikkat.l[c] ||= u.d[c]; for (const c in u.k) Kural.K[c] ||= u.k[c]; for (const c in u.h) Havalimani.l[c] ||= u.h[c];
     for (const c in u.e) { const k = Kural.K[c]; if (k) { k.w = u.e[c].w; k.y.push(...u.e[c].ek || []); } }
@@ -394,7 +395,7 @@ const Seyahat = (() => {
   }
   // Bahşiş, kart ve su: sayfayı aramadan görülsün
   function ozetle(c) {
-    const d = Dikkat.l[c]; if (!d) return ''; const y = Array.isArray(d.b) ? '%' + [...new Set(d.b)].map(x => say(x, '').trim()).join('-') : d.b === 0 ? "None" : d.b === null ? "Included" : '', l = [["Tips", y], ["Payment", ['', "Cash", "Card and cash", "Card"][d.k]], ["Tap water", ["Not safe", "Drinkable", "It varies"][d.s]]].filter(x => x[1]); if (!l.length) return '';
+    const d = Dikkat.l[c]; if (!d) return ''; const y = Array.isArray(d.b) ? yuz([...new Set(d.b)].map(x => say(x, '').trim()).join('-')) : d.b === 0 ? "None" : d.b === null ? "Included" : '', l = [["Tips", y], ["Payment", ['', "Cash", "Card and cash", "Card"][d.k]], ["Tap water", ["Not safe", "Drinkable", "It varies"][d.s]]].filter(x => x[1]); if (!l.length) return '';
     return el('button', { className: 'bakis ozetle', onclick: () => nav('dikkat', c) }, ...l.map(([a, b]) => el('span', {}, el('small', { textContent: a }), el('b', { textContent: b }))));
   }
   // Ülke sayfasının tepesi: saat, hava, kur ve acil numara tek bakışta
@@ -410,12 +411,14 @@ const Seyahat = (() => {
     // Gezinin hangi aşamasındaysa o bölüm en üstte durur
     const pl = planlar().find(x => x.c === c && x.a && (x.z || x.a) >= bugun()), asama = !pl ? "While you are there" : pl.a > bugun() ? "Before the trip" : pl.a === bugun() ? "When you arrive" : pl.z === bugun() ? "Going home" : "While you are there", bol = [];
     const kare = (b, l) => bol.push([b, el('div', { className: 'kare' }, ...l.filter(Boolean).map(([e, t, k, f]) => el('button', { onclick: f || (() => nav(k, c)) }, Ikon(e), t)))]);
-    kare("While you are there", [['🏛️', "Sights", 'gez'], ['📍', "Near me", '', () => nav('yakin')], ['💬', "Phrases", 'konus'], ['🍽️', "Food card", 'yemek'], ['🛡️', "Avoid rip-offs", 'dikkat'], ['⚖️', "Rules", 'kural'], ['🆘', "I need help", 'dert'], ['👪', "Kids, seniors, access", 'kimle'], ['📷', mine ? mine + " photos" : "My photos", '', () => nav(c)]]);
+    kare("While you are there", [['🏛️', "Sights", 'gez'], ['📍', "Near me", '', () => nav('yakin')], ['💬', "Phrases", 'konus'], ['🍽️', "Food card", 'yemek'], ['🛡️', "Avoid rip-offs", 'dikkat'], ['⚖️', "Rules", 'kural'], ['🆘', "I need help", 'dert'], ['👪', "Kids, seniors, access", 'kimle']]);
     kare("When you arrive", [['✈️', "Airport to city", 'varis'], ['📶', "Internet", 'internet'], ['🏧', "Cash and ATMs", 'nakit'], ['🛏️', "My hotel", 'otelim']]);
-    kare("Before the trip", [!tr && ['🧳', "Before you go", 'hazir'], ['💉', "Health and vaccines", 'saglik'], ['🌤️', "When to go", 'iklim'], ['🔀', "Compare", 'kars'], ['👕', "Packing list", 'bavul'], ['📆', "Public holidays", 'tatil'], ['🗓️', "Plan a trip", '', () => yeniPlan(c)]]);
-    kare("Going home", [['🛍️', "Tax refund", 'vergi'], (yurt() === 'TR' || c === 'TR') && ['🛃', c === 'TR' ? "Allowances" : "Back to Türkiye", 'donus']]);
-    bol.sort((x, y) => (y[0] === asama) - (x[0] === asama)).forEach(([b, k]) => out.push(h2(b), k));
-    out.push(...acil(c));
+    kare("Before the trip", [!tr && ['🧳', "Before you go", 'hazir'], ['💉', "Health and vaccines", 'saglik'], ['🌤️', "When to go", 'iklim'], ['🔀', "Compare", 'kars'], ['👕', "Packing list", 'bavul'], ['📆', "Public holidays", 'tatil'], ['🚗', "Driving", 'surus'], ['🗓️', "Plan a trip", '', () => yeniPlan(c)]]);
+    kare("Going home", [['🛍️', "Tax refund", 'vergi'], (yurt() === 'TR' || c === 'TR') && ['🛃', c === 'TR' ? "Allowances" : "Back to Türkiye", 'donus'], ['📷', mine ? mine + " photos" : "My photos", '', () => nav(c)]]);
+    bol.sort((x, y) => (y[0] === asama) - (x[0] === asama)).forEach(([b, k], i) => out.push(Object.assign(h2(b), { id: 'bol' + i }), k));
+    // Uzun sayfada bölümlere atlama düğmeleri
+    out.splice(out.findIndex(x => x.id === 'bol0'), 0, el('div', { className: 'kaydir cip atla' }, ...[...bol.map(([b], i) => [b, 'bol' + i]), ["Emergency", 'bolacil'], ["Currency", 'bolpara'], ["Weather", 'bolhava']].map(([t, i]) => el('button', { textContent: t, value: i, onclick: () => document.getElementById(i)?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }))));
+    out.push(el('div', { id: 'bolacil' }), ...acil(c));
     if (!tr && yurt() !== 'TR') out.push(dis(`Find the embassy or consulate of ${ad(yurt())}`, harita(`embassy consulate of ${en(yurt())} in ${en(c)}`)), c === 'TR' ? dis("Entry and visa rules for Türkiye (official)", 'https://mfa.gov.tr/visa-information-for-foreigners.en.mfa') : dis("Search entry and visa rules", `https://www.google.com/search?q=${enc(`${en(c)} entry visa requirements for ${en(yurt())} citizens official government`)}`), p("Entry rules depend on your passport and change often. Trust official sites only.", 'dip'));
     if (!tr && yurt() === 'TR') out.push(tel('+90 312 292 29 29', "Turkish consular call centre, 24/7"), dis("Visa rules for Turkish citizens (Turkish Foreign Ministry)", 'https://www.mfa.gov.tr/turk-vatandaslarinin-tabi-oldugu-vize-uygulamalari.tr.mfa'));
     out.push(h2("Good to know")); const g = el('div', { className: 'sats' });
@@ -424,10 +427,11 @@ const Seyahat = (() => {
     const dl = [...new Set(q.l.map(l => nesne('language', l)).filter(Boolean))]; if (dl.length) g.append(satir("Language", dl.slice(0, 4).join(', ') + (dl.length > 4 ? ` and ${dl.length - 4} more` : '')));
     if (q.e) g.append(satir("Sockets", q.e[0].split('').join(', ') + " type, " + q.e[1] + ' V', tr ? '' : fis(q.e, B[yurt()].e)));
     g.append(satir("Traffic", q.s ? "Drives on the left" : "Drives on the right", q.s ? "Look right first when crossing" : '')); if (q.k) g.append(satir("Dialling code", q.k)); out.push(g);
-    if (q.p.some(x => x !== birim())) out.push(h2("Convert money"), cevirici(q.p[0]));
-    const o = q.bk ? { lat: q.bk[0], lon: q.bk[1] } : Geo.by[c].f?.c && { lat: Geo.by[c].f.c[1], lon: Geo.by[c].f.c[0] }; if (o) out.push(h2("Weather"), havaKutu(o, q.bk ? "Capital" : ad(c)));
+    if (q.p.some(x => x !== birim())) out.push(Object.assign(h2("Convert money"), { id: 'bolpara' }), cevirici(q.p[0], 1));
+    const o = q.bk ? { lat: q.bk[0], lon: q.bk[1] } : Geo.by[c].f?.c && { lat: Geo.by[c].f.c[1], lon: Geo.by[c].f.c[0] }; if (o) out.push(Object.assign(h2("Weather"), { id: 'bolhava' }), havaKutu(o, q.bk ? "Capital" : ad(c)));
     out.push(h2("Transport and places to stay"), el('div', { className: 'two' }, dis("✈️ Search flights", 'https://www.google.com/travel/flights?hl=' + DIL + '&q=' + enc(ad(c) + " flights")), dis("🛏️ Search hotels", 'https://www.google.com/travel/search?hl=' + DIL + '&q=' + enc(ad(c) + " hotels")), dis("🚇 Public transport", harita("public transport " + ad(c))), dis("🚗 Car rental", harita("car rental " + ad(c)))), p("These open outside the app. Booking and payment happen on those sites.", 'dip'));
     out.push(p("Sockets: Wikipedia (CC BY-SA). Currency, language and dialling code: world-countries (ODbL). Capital location: GeoNames (CC BY 4.0).", 'dip'));
+    [...out.find(x => x.classList?.contains('atla')).children].forEach(b => out.some(x => x.id === b.value) || b.remove());
     return [ad(c) + " guide", out];
   }
 
@@ -535,14 +539,14 @@ const Seyahat = (() => {
   return {
     konum,
     varMi: k => Object.hasOwn(EKRAN, k), onumde, ulkeler: () => Geo.countries.filter(x => B?.[x.c]),
-    ulke: (k, a) => ({ rehber: a, saglik: a, iklim: a, kars: a, internet: a, varis: a, dikkat: a, hazir: a, dert: a, otelim: a, nakit: a, bavul: a, tatil: a, yemek: a, kural: a, vergi: a, donus: a, kimle: a, gez: a, konus: a, plan: planlar().find(x => x.id === a)?.c, gun: planlar().find(x => x.id === a)?.c, ozet: planlar().find(x => x.id === a)?.c, tur: Turum.ulke(a) })[k],
+    ulke: (k, a) => ({ rehber: a, saglik: a, surus: a, iklim: a, kars: a, internet: a, varis: a, dikkat: a, hazir: a, dert: a, otelim: a, nakit: a, bavul: a, tatil: a, yemek: a, kural: a, vergi: a, donus: a, kimle: a, gez: a, konus: a, plan: planlar().find(x => x.id === a)?.c, gun: planlar().find(x => x.id === a)?.c, ozet: planlar().find(x => x.id === a)?.c, tur: Turum.ulke(a) })[k],
     async kur(a) { A = a; const Y = { fark, fis, cev, birim, kisa, el, nav, p, h2, btn, dis, oku, yaz, sakli, kurlar, say, sayi, tarih, konum, yol, harita, ad, planlar, planDegis: degis, side: () => A.side(), bilgi: c => B[c], ulkeler: () => Geo.countries.filter(x => B[x.c]).sort((a, b) => a.n.localeCompare(b.n, DIL)), hava: havaAl, diller: c => dilOf(c), ses, nesne, al, getir, yurt, fotolar: () => A.fotolar(), sade: A.sade, bayrak: A.bayrak, geziler: () => A.geziler(), haritada: l => A.haritada(l), orta: c => { const f = Geo.by[c]?.f?.c; return f && { lat: f[1], lon: f[0] }; }, uyar: t => A.say(t), metre, uzak }; Turum.kur(Y); Arac.kur(Y); Ek.kur(Y); Secim.kur(Y); B = await fetch('bilgi.json').then(r => r.json()); ulkeAl(); },
     ciz(k, ...a) {
       const [t, out] = EKRAN[k](...a); document.getElementById('title').textContent = t; const c = this.ulke(k, a[0]), M = c && Geo.by[c];
       document.getElementById('crumbs').replaceChildren(...[["World", []], ["Travel", ['seyahat']], M && k !== 'tur' && [M.n, ['rehber', c]], k === 'gez' && M && a[1] && ["Places", ['gez', c]], (k === 'tur' || k === 'turyeni') && ["My tours", ['turlar']]].filter(Boolean).map(([t, h]) => btn(t, () => nav(...h), '')));
       document.getElementById('body').replaceChildren(...out);
     },
-    geri(k, a) { const c = this.ulke(k, a[0]); return k === 'seyahat' ? [] : k === 'gez' && a[1] ? ['gez', c, a[2] ? a[1] : null] : k === 'dert' && a[1] ? ['dert', c] : /^(gez|konus|internet|varis|dikkat|hazir|dert|otelim|nakit|bavul|tatil|yemek|kural|vergi|donus|kimle|iklim|kars|saglik)$/.test(k) && Geo.by[c] ? ['rehber', c] : k === 'gun' ? ['plan', a[0]] : k === 'ozet' ? (planlar().some(x => x.id === a[0]) ? ['plan', a[0]] : ['gezi', a.join('-')]) : (k === 'yakin' || k === 'belge') && a[0] ? [k] : k === 'tur' || k === 'turyeni' ? ['turlar'] : ['seyahat']; },
+    geri(k, a) { const c = this.ulke(k, a[0]); return k === 'seyahat' ? [] : k === 'gez' && a[1] ? ['gez', c, a[2] ? a[1] : null] : k === 'dert' && a[1] ? ['dert', c] : /^(gez|konus|internet|varis|dikkat|hazir|dert|otelim|nakit|bavul|tatil|yemek|kural|vergi|donus|kimle|iklim|kars|saglik|surus)$/.test(k) && Geo.by[c] ? ['rehber', c] : k === 'gun' ? ['plan', a[0]] : k === 'ozet' ? (planlar().some(x => x.id === a[0]) ? ['plan', a[0]] : ['gezi', a.join('-')]) : (k === 'yakin' || k === 'belge') && a[0] ? [k] : k === 'tur' || k === 'turyeni' ? ['turlar'] : ['seyahat']; },
     // Yeni telefonda galeri taranırken yedekteki not ve yer bilgisini fotoğrafa bağla
     bekleyen(l) { const b = oku('bekle', null); if (!b || !Object.keys(b).length) return l; let n = 0; const o = l.map(q => { const k = anahtar(q), e = b[k]; if (!e) return q; delete b[k]; n++; return { ...q, ...e }; }); if (n) yaz('bekle', b); return o; }
   };
