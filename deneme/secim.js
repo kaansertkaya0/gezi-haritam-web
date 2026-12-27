@@ -36,6 +36,35 @@ const Secim = (() => {
     return [L(`${Y.ad(c)}: ne zaman gidilir?`, `${Y.ad(c)}: when to go`), out];
   }
 
+  // ---- Gezi ne kadar tutar: ülkenin fiyat düzeyi canlı alınır (Dünya Bankası), para kullanıcının yazdığından hesaplanır ----
+  // Oran 1'den büyükse orası evinden pahalı. İki ülkenin de verisi olan son yıl kullanılır; üç yıldan eskiyse kur çok değişmiştir, null döner
+  const fiyatAl = (c, ev) => Y.al(`fiyat-${ev}-${c}`, 24 * 30, async () => {
+    const y = new Date().getFullYear(), j = await Y.getir(`https://api.worldbank.org/v2/country/${c};${ev}/indicator/PA.NUS.PRVT.PLI?format=json&per_page=60&date=${y - 3}:${y}`, {}, 20000); if (!Array.isArray(j) || !j[0] || j[0].message) return null;
+    const d = {}; for (const x of j[1] || []) if (x.value > 0) (d[x.date] ||= {})[x.country.id] = x.value; const s = Object.keys(d).filter(k => d[k][c] && d[k][ev]).sort().pop(); return s ? { o: d[s][c] / d[s][ev], y: +s } : null;
+  }).then(x => x.v);
+  const oranYazi = (o, a, e) => { const f = Math.round(Math.abs(o - 1) * 100); return f < 5 ? L('Fiyatlar evindekine yakın', 'Prices are close to home') : o >= 1.95 ? L(`Evinden yaklaşık ${Y.say(+o.toFixed(1), '').trim()} kat pahalı`, `About ${Y.say(+o.toFixed(1), '').trim()} times home prices`) : o > 1 ? L(`Evinden yaklaşık %${f} pahalı`, `About ${f}% dearer than home`) : L(`Evinden yaklaşık %${f} ucuz`, `About ${f}% cheaper than home`); };
+  function tutar(c) {
+    const ev = Y.yurt(), pb = Y.birim(), K = Y.kisa(pb), T = Y.oku('tutar', {}), d = { g: 5, k: 2, ...T[c] }, bas = el('div'), son = el('div', { className: 'hava toplam', hidden: true }), alt = el('div', { className: 'two' }); son.setAttribute('role', 'status'); let oran = null;
+    if (d.pb && d.pb !== pb) { delete d.u; delete d.o; delete d.y; } if (c === ev) oran = { o: 1 };
+    const yuv = n => { const b = 10 ** Math.max(0, Math.floor(Math.log10(n || 1)) - 2); return Math.round(n / b) * b; };
+    const hes = () => {
+      const g = Math.min(365, Math.floor(d.g) || 0), k = Math.min(50, Math.floor(d.k) || 0), gun = d.y && oran ? d.y * oran.o * g * k : 0, s = [[L('Yol bileti', 'Travel tickets'), (d.u || 0) * k], [L(`Konaklama, ${Math.max(0, g - 1)} gece`, `Stay, ${Math.max(0, g - 1)} nights`), (d.o || 0) * Math.max(0, g - 1)], [L('Yemek, yol, gezme', 'Food, transport, sights'), gun]].filter(x => x[1]), top = s.reduce((a, x) => a + x[1], 0); son.hidden = !top; alt.replaceChildren(); if (!top) return;
+      son.replaceChildren(el('small', { textContent: L('Yaklaşık toplam', 'Rough total') }), el('b', { className: 'buyuk', textContent: Y.say(yuv(top), K) }), p(k > 1 ? L(`Kişi başı ${Y.say(yuv(top / k), K)}`, `${Y.say(yuv(top / k), K)} per person`) : ''), el('ul', { className: 'dokum' }, ...s.map(([a, n]) => el('li', {}, el('span', { textContent: a }), el('b', { textContent: Y.say(yuv(n), K) })))), d.y && !oran ? p(L('Günlük harcama eklenmedi, çünkü bu ülkenin fiyat bilgisi yok.', 'Daily spending is not included because there is no price data for this country.')) : '');
+      const pl = Y.planlar().find(x => x.c === c); if (pl) alt.append(Y.btn(L('Planımın bütçesi yap', 'Set as my trip budget'), e => { Y.planDegis(pl.id, y => { y.b = yuv(top); y.bk = pb; }); Y.uyar(L('Bütçe planına yazıldı.', 'Saved to your trip plan.')); }));
+    };
+    const alan = (k, t, a, i = {}) => { const g = el('input', { className: 'field', inputMode: k === 'g' || k === 'k' ? 'numeric' : 'decimal', value: d[k] ?? '', placeholder: '0', oninput: () => { const n = Y.sayi(g.value); if (n > 0) d[k] = n; else delete d[k]; d.pb = pb; T[c] = d; Y.yaz('tutar', T); hes(); }, ...i }); return el('label', {}, t, a ? el('small', { textContent: a }) : '', g); };
+    const yukle = async () => {
+      if (c === ev) return bas.replaceChildren(); bas.replaceChildren(p(L('Fiyat düzeyine bakılıyor…', 'Checking price levels…')));
+      try {
+        oran = await fiyatAl(c, ev); if (!bas.isConnected) return;
+        bas.replaceChildren(oran ? el('div', { className: 'hava toplam' }, el('small', { textContent: L('Ortalama fiyatlar', 'Average prices') }), el('b', { className: 'buyuk', textContent: oranYazi(oran.o) }), p(L(`Evde ${Y.say(100, K)} tutan şey orada yaklaşık ${Y.say(Math.round(100 * oran.o), K)}.`, `What costs ${Y.say(100, K)} at home costs about ${Y.say(Math.round(100 * oran.o), K)} there.`))) : p(L('Bu ülkenin fiyat bilgisi bulunamadı. Bilet ve konaklamayı yine de hesaplayabilirsin.', 'No price data found for this country. You can still add up tickets and accommodation.')),
+          oran ? el('p', { className: 'dip' }, L(`${oran.y} yılı ülke ortalaması. Turistik yerler daha pahalı olur, kur da o yıldan beri değişmiş olabilir. Kaynak: `, `National average for ${oran.y}. Tourist areas cost more, and exchange rates may have moved since. Source: `), el('a', { href: 'https://data.worldbank.org/indicator/PA.NUS.PRVT.PLI', target: '_blank', rel: 'noopener', textContent: L('Dünya Bankası, CC BY 4.0', 'World Bank, CC BY 4.0') })) : ''); hes();
+      } catch (e) { console.warn('fiyat', e.message); if (bas.isConnected) bas.replaceChildren(p(L('Fiyat bilgisi alınamadı. İnternetini kontrol et.', 'Could not load price data. Check your connection.')), Y.btn(L('Yeniden dene', 'Try again'), yukle)); }
+    };
+    setTimeout(() => { yukle(); hes(); });
+    return [L(`${Y.ad(c)}: ne kadar tutar?`, `${Y.ad(c)}: what will it cost?`), [bas, h2(L('Gezini hesapla', 'Work out your trip')), el('div', { className: 'form' }, el('div', { className: 'row esit' }, alan('g', L('Kaç gün?', 'How many days?')), alan('k', L('Kaç kişi?', 'How many people?'))), alan('u', L(`Gidiş dönüş bilet, kişi başı (${K})`, `Return ticket, per person (${K})`)), alan('o', L(`Konaklama, gecesi (${K})`, `Accommodation, per night (${K})`), L('Hepinizin toplamı', 'For all of you together')), alan('y', L(`Evinde dışarıda geçen bir gün, kişi başı (${K})`, `A day out at home, per person (${K})`), L('Yemek, yol, kahve, müze. Oranın fiyatlarına göre hesaplanır.', 'Food, transport, coffee, a museum. Adjusted to prices there.'))), son, alt]];
+  }
+
   // ---- İki ülkeyi yan yana koy ----
   const bahsis = d => !d || !('b' in d) ? YOK : Array.isArray(d.b) ? (s => L('%' + s, s + '%'))([...new Set(d.b)].map(x => Y.say(x, '').trim()).join('-')) : d.b === 0 ? L('Beklenmez', 'Not expected') : L('Hesaba dahil', 'Included in the bill');
   function kars(a, b) {
@@ -47,6 +76,7 @@ const Secim = (() => {
     const satir = (t, f, iyi) => { const h = C.map(c => el('b', { textContent: iyi ? '…' : f(c) || YOK })), r = rol(el('div', {}, rol(el('small', { textContent: t }), 'rowheader'), ...h.map(x => rol(x, 'cell'))), 'row'); tablo.append(r); return h; };
     satir(L('Gitmeden önce uyarı (GOV.UK)', 'Travel warning (GOV.UK)'), c => !Kural.K[c]?.g ? YOK : Kural.K[c].w ? L('Var, oku', 'Yes, read it') : L('Bölge uyarısı yok', 'No area warning')).forEach((h, i) => { if (Kural.K[C[i]]?.w) { h.className = 'dikkat'; h.replaceChildren(el('button', { onclick: () => Y.nav('kural', C[i]), textContent: h.textContent })); } });
     const ik = satir(L('Gezmek için en rahat aylar', 'Best months for sightseeing'), () => '', 1); C.forEach((c, i) => { const o = bk(c), h = ik[i]; if (!o) return h.textContent = YOK; iklimAl(o).then(v => { const u = uygun(v, 'g'); h.textContent = aylar(u.length ? u : yakin(v, 'g')); }, () => h.textContent = L('İnternet gerekiyor', 'Needs a connection')); });
+    const fi = satir(L('Fiyatlar', 'Prices'), () => '', 1); C.forEach((c, i) => c === ev ? fi[i].textContent = L('Evin', 'Home') : fiyatAl(c, ev).then(v => fi[i].textContent = v ? oranYazi(v.o) : YOK, () => fi[i].textContent = L('İnternet gerekiyor', 'Needs a connection')));
     const E = C.map(c => Y.bilgi(c).n?.[0]), pb = Y.birim(), es = satir(L('İnternet, 5 GB eSIM', 'Internet, 5 GB eSIM'), c => Y.bilgi(c).n ? '$' + Y.say(Y.bilgi(c).n[0], '').trim() : ''); if (E[0] && E[1] && Math.abs(E[0] - E[1]) > .1 * Math.max(...E)) es[+(E[1] < E[0])].className = 'iyi';
     const ku = satir(L('Para', 'Currency'), c => Y.nesne('currency', Y.bilgi(c).p[0])), taksi = satir(L('Havalimanından şehre, en ucuzu', 'Airport to city, cheapest'), c => { const h = Havalimani.l[c]?.[0], n = h && Math.min(...h.y.filter(y => y[3] === 0 || Array.isArray(y[3])).map(y => y[3] ? y[3][0] : 0)); return Number.isFinite(n) ? n ? Y.say(n, Y.kisa(h.p)) : L('Ücretsiz', 'Free') : ''; });
     Y.kurlar().then(({ v }) => C.forEach((c, i) => { const k = Y.bilgi(c).p[0], n = k !== pb && Y.cev(1, k, pb, v.r); if (n) ku[i].append(el('i', { textContent: n < .05 ? `1.000 ${Y.kisa(k)} = ${Y.say(n * 1000, Y.kisa(pb))}` : `1 ${Y.kisa(k)} = ${Y.say(n, Y.kisa(pb))}` })); const h = Havalimani.l[c]?.[0], m = h && h.p !== pb && Math.min(...h.y.filter(y => y[3] === 0 || Array.isArray(y[3])).map(y => y[3] ? y[3][0] : 0)), z = Number.isFinite(m) && m && Y.cev(m, h.p, pb, v.r); if (z) taksi[i].append(el('i', { textContent: '≈ ' + Y.say(z, Y.kisa(pb)) })); if (E[i] && pb !== 'USD') { const d = Y.cev(E[i], 'USD', pb, v.r); d && es[i].append(el('i', { textContent: '≈ ' + Y.say(Math.round(d), Y.kisa(pb)) })); } }), () => {});
@@ -90,5 +120,5 @@ const Secim = (() => {
     out.push(Y.btn('🚗 ' + L('Arabamı nereye park ettim?', 'Where did I park?'), () => Y.nav('yerim')), s.g ? el('p', { className: 'dip' }, L('Kaynak: ', 'Source: '), el('a', { href: `https://www.gov.uk/foreign-travel-advice/${s.g}/safety-and-security`, target: '_blank', rel: 'noopener', textContent: 'GOV.UK' }), L(`. ${Y.tarih(SurusVeri.t + 'T12:00')} 2026 tarihinde bakıldı.`, `. Checked on ${Y.tarih(SurusVeri.t + 'T12:00')} 2026.`)) : '');
     return [L(`${Y.ad(c)}: araba kullanmak`, `${Y.ad(c)}: driving`), out];
   }
-  return { kur: y => { Y = y; }, ekran: { iklim, kars, saglik, surus }, aylar, KARE: () => [['🔀', L('Ülke karşılaştır', 'Compare countries'), 'kars']] };
+  return { kur: y => { Y = y; }, ekran: { iklim, tutar, kars, saglik, surus }, aylar, KARE: () => [['🔀', L('Ülke karşılaştır', 'Compare countries'), 'kars']] };
 })();
