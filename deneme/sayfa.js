@@ -49,8 +49,32 @@ const Sayfa = (() => {
   T.addEventListener('click', () => git(yer === 'tam' ? 'yari' : yer === 'yari' ? 'tam' : 'yari'));
   P.addEventListener('wheel', e => { if (yer !== 'tam' && e.deltaY > 0 && !gen.matches) git('tam'); }, { passive: true });
   P.addEventListener('focusin', e => { if (yer !== 'tam' && e.target !== T && (e.target.matches('input:not([type=checkbox]):not([type=file]),textarea') || !s && e.target.matches(':focus-visible'))) git('tam'); });
+  // Kapak görünürken tutamak saydamdır, kapak yukarı kayınca kâğıt rengini alır
+  const kaydi = () => P.classList.toggle('kaydi', P.scrollTop > (P.querySelector('#body>.tepe:first-child')?.offsetHeight ?? 0) - 24); P.addEventListener('scroll', kaydi, { passive: true });
+  // "Fransa: ücretsiz müze günleri" başlığında ülke yol levhasında zaten yazar; ekran okuyucuya kalır, gözden gizlenir
+  function baslik(t) {
+    const h = document.getElementById('title'), i = t.indexOf(': '); if (i < 1) { h.textContent = t; return; }
+    const a = document.createElement('span'), b = document.createElement('span'); a.className = 'gizli'; a.textContent = t.slice(0, i + 2); b.textContent = t.slice(i + 2); h.replaceChildren(a, b);
+  }
   const olc = () => { boy = P.offsetHeight; cancelAnimationFrame(raf); raf = 0; y = nokta(yer); hiz = 0; yaz(); git(yer); };
   new ResizeObserver(olc).observe(P); addEventListener('resize', olc);
   boy = P.offsetHeight; y = nokta(yer); yaz(); git(yer, { sessiz: true });
-  return { git, get yer() { return yer; }, get alt() { return alt(); }, get genis() { return gen.matches; }, dinle(f) { degisti = f; } };
+  return { git, baslik, kaydi, get yer() { return yer; }, get alt() { return alt(); }, get genis() { return gen.matches; }, dinle(f) { degisti = f; } };
+})();
+// Açılan pencereler (fotoğraf, büyük cümle, bütün <dialog>'lar): her biri geçmişe bir adım ekler, geri tuşu yalnız en üsttekini kapatır
+const Pencere = (() => {
+  const L = [];
+  function ac(d) {
+    d.showModal(); if (L.includes(d)) return; L.push(d); history.pushState({ ...history.state, pencere: L.length }, '');
+    d.addEventListener('close', () => { const i = L.indexOf(d); if (i < 0) return; L.splice(i, 1); if (history.state?.pencere > L.length) history.back(); }, { once: true }); // elle kapandıysa eklenen adım da gider
+  }
+  addEventListener('popstate', () => {
+    const n = history.state?.pencere || 0; if (n < L.length) { for (const d of L.splice(n).reverse()) d.close(); } else if (n > L.length) history.back(); // penceresi çoktan kapanmış eski adım atlanır
+  });
+  return { ac, kapat: () => { const d = L.at(-1); if (d) d.close(); return !!d; } };
+})();
+// Kısa bildirim: ekranın notu yoksa menünün üstünde birkaç saniye görünür, ekran okuyucu da okur
+const Bildir = (() => {
+  const k = document.createElement('div'); let t = 0; k.id = 'bildir'; k.setAttribute('role', 'status'); document.body.append(k);
+  return s => { clearTimeout(t); (document.querySelector('dialog[open]') || document.body).append(k); k.textContent = s; t = setTimeout(() => { k.textContent = ''; }, 5000); };
 })();
