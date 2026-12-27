@@ -46,4 +46,5 @@ const AlacakVeri = [
   { c: 'AT', t: 'Mozartkugel', ad: 'Mozartkugel', n: 'Salzburg\'dan fıstık, badem ezmesi ve nugalı çikolata.|Chocolate from Salzburg with pistachio, marzipan and nougat.', w: 'Birçok firma yapıyor. "Original Salzburger Mozartkugeln" adını yalnız ilk yapan kullanabilir.|Many companies make it. Only the original maker may use the name "Original Salzburger Mozartkugeln".' },
   { c: 'OM', t: 'Frankincense', ad: 'Günlük (tütsü reçinesi)|Frankincense', n: 'Ülkenin güneyinde, Salalah\'ın kuzeyindeki Dhofar\'da yetişen ağacın reçinesi.|Tree resin from Dhofar in the south, north of Salalah.' },
   { c: 'KE TZ', t: 'Maasai people', ad: 'Masai takısı|Maasai jewellery', n: 'Masailerin yaptığı ve turistlere sattığı takılar.|Jewellery made by the Maasai and sold to tourists.' },
+  { c: 'GB', t: 'Harris tweed', ad: 'Harris tweed', n: 'İskoçya\'nın Dış Hebrid adalarında, evde elle dokunan yün kumaş.|Wool cloth handwoven at home in Scotland\'s Outer Hebrides.', w: 'Gerçeğinde küre biçimli "Orb" damgası bulunur.|The real cloth carries the "Orb" mark.' },
 ].map(x => ({ ...x, c: x.c.split(' ') }));
