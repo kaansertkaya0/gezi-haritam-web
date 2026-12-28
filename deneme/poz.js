@@ -126,7 +126,7 @@ const Poz = (() => {
         } catch (e) { console.warn(e); yer.replaceChildren(p(L('Konumun alınamadı. Telefonun ayarından konum iznini açabilir ya da aşağıdan yerini seçebilirsin.', 'Could not get your location. Allow location in your phone settings, or choose your place below.')), btn('📷 ' + L('Konumsuz kamerayı aç', 'Open camera without location'), () => kamera(null, null), 'soft')); }
       };
       const yak = btn('📍 ' + L('Bulunduğum yerin pozları', 'Poses for where I am'), ara, 'main'); navigator.permissions?.query({ name: 'geolocation' }).then(a => { if (a.state === 'granted') ara(); }).catch(() => {});
-      d.replaceChildren(p(L(`${s.length} şehirde ${say(top)} çekim yeri. Bulunduğun yere göre poz verir. Kişi kameradaki çizgiye girince fotoğraf kendiliğinden çekilir.`, `${say(top)} photo spots in ${s.length} cities. It suggests poses for where you are, and takes the photo when the person fits the outline in the camera.`)), yak, yer, h2(L('Şehirler', 'Cities')), q, ul, kaynak());
+      d.replaceChildren(p(L(`Türkiye'nin 81 ili ve dünyadan ${s.filter(x => x.c !== 'TR').length} şehirde ${say(top)} çekim yeri. Bulunduğun yere göre poz verir. Kişi kameradaki çizgiye girince fotoğraf kendiliğinden çekilir.`, `${say(top)} photo spots in all 81 provinces of Türkiye and ${s.filter(x => x.c !== 'TR').length} cities around the world. It suggests poses for where you are, and takes the photo when the person fits the outline in the camera.`)), yak, yer, h2(L('Şehirler', 'Cities')), q, ul, kaynak());
     }); return [L('Poz rehberi', 'Pose guide'), [g]];
   }
   // ---- Konuma göre ----
@@ -332,5 +332,5 @@ const Poz = (() => {
     ayar(); D.showModal(); seritCiz(); ac(); requestAnimationFrame(kare);
     motor().then(x => { m = x; }).catch(e => { console.warn(e); motorHata = true; if (!dur) { oto = false; ayar(); yaz(L('Otomatik çekim açılamadı. Çizgiye bakıp düğmeyle çekebilirsin.', 'Auto capture could not start. Use the outline and the shutter button.')); tut = Date.now() + 1e9; } });
   }
-  return { kur: y => { Y = y; }, ekran: { poz }, uyum, kutu, siluet, turler, KARE: () => [['📷', L('Poz rehberi', 'Pose guide'), 'poz']] };
+  return { kur: y => { Y = y; }, ekran: { poz }, uyum, kutu, siluet, turler, kucuk, ozeller, KARE: () => [['📷', L('Poz rehberi', 'Pose guide'), 'poz']] };
 })();
