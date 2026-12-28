@@ -197,8 +197,8 @@ addEventListener('hashchange', () => route()); addEventListener('popstate', () =
 
 // ---- Alt menü, harita türü, geçiş ----
 const BOLUM = [["Places", 'compass', ''], ["Trips", 'images', 'geziler'], ["Travel", 'plane', 'seyahat']];
-$('menu').append(...BOLUM.map(([t, i, h]) => { const b = el('button', { onclick: () => (at.tool && h === 'seyahat' || trip && h === 'geziler') && gorunen !== h ? ustune(h) : nav(h) }, Ikon(i), el('span', { textContent: t })); b.setAttribute('aria-label', t); return b; }));
-const bolum = () => { const n = at.tool ? 2 : at.list || trip ? 1 : 0; $('menu').style.setProperty('--sira', n); [...$('menu').children].forEach((b, i) => b.setAttribute('aria-pressed', i === n)); };
+$('menu').append(...BOLUM.map(([t, i, h]) => { const b = el('button', { onclick: () => (at.tool && h === (Ani.gezide(at.tool[0]) ? 'geziler' : 'seyahat') || trip && h === 'geziler') && gorunen !== h ? ustune(h) : nav(h) }, Ikon(i), el('span', { textContent: t })); b.setAttribute('aria-label', t); return b; }));
+const bolum = () => { const n = at.tool ? Ani.gezide(at.tool[0]) ? 1 : 2 : at.list || trip ? 1 : 0; $('menu').style.setProperty('--sira', n); [...$('menu').children].forEach((b, i) => b.setAttribute('aria-pressed', i === n)); };
 for (const [k, i] of [['ben', 'locate-fixed'], ['zi', 'plus'], ['zo', 'minus'], ['pv', 'chevron-left'], ['nx', 'chevron-right'], ['x', 'x']]) $(k).append(Ikon(i));
 // Sekme adı ve odak yeni ekranı söyler
 const SITE = document.title; $('title').tabIndex = -1; new MutationObserver(() => { const t = $('title').textContent; document.title = !gorunen ? SITE : `${t} · ${SITE}`; }).observe($('title'), { childList: true, characterData: true, subtree: true });
@@ -322,7 +322,7 @@ function tripSide() {
   const P = plan(), out = [], b = $('body');
   yol([["World", []], ["Trips", ['geziler']], trip && [trip.n, ['gezi', trip.id]]].filter(Boolean));
   if (trip) {
-    Sayfa.baslik(trip.n); out.push(el('p', { textContent: span(trip.a, trip.z) + ' · ' + count(trip) }), el('button', { className: 'soft', textContent: "Trip summary and picture", onclick: () => nav('ozet', trip.id) }));
+    Sayfa.baslik(trip.n); out.push(el('p', { textContent: span(trip.a, trip.z) + ' · ' + count(trip) }), ...Ani.geziUst(trip));
     const days = new Map(); for (const p of trip.ps) { const k = p.t.slice(0, 10); days.has(k) ? days.get(k).push(p) : days.set(k, [p]); }
     for (const [k, ps] of days) out.push(el('h2', { className: 'gunbas' }, el('b', { textContent: fmt(k, { day: 'numeric' }) }), ' ' + fmt(k, { month: 'long' }) + (DIL === 'en' ? ', ' : ' ') + fmt(k, { weekday: 'long' })), el('p', { textContent: top(ps.map(p => p.dn || p.rn || Geo.by[p.c]?.n), 4).join(', ') }), grid(ps));
     const i = P.list.findIndex(t => t.id === trip.id), go = (t, l) => t && el('button', { className: 'soft', onclick: () => nav('gezi', t.id) }, el('small', { textContent: l }), t.n);
@@ -330,12 +330,13 @@ function tripSide() {
   } else {
     Sayfa.baslik("Trips");
     if (!loaded) out.push(el('p', { textContent: "Opening your album…" }));
+    if (loaded) out.push(Ani.bugunSatir());
     const on = Store.demo ? [] : Seyahat.onumde(); if (on.length) out.push(el('h2', { textContent: "Upcoming trips" }), ...on);
     const bt = Store.demo ? [] : Seyahat.bitenler(x => !P.list.some(t => t.a.slice(0, 10) <= x.z && t.z.slice(0, 10) >= x.a)); if (bt.length) out.push(el('h2', { textContent: "My past plans" }), ...bt);
     if (loaded && !P.list.length) out.push(bosluk(Nesne.bosDamga(), "Your trips collect here", P.home ? "No photos taken away from home." : P.none ? "You have photos, but their dates are missing. Add the dates and the app will group them into trips." : "Add your photos and the app sorts them into trips by date and place.", P.none ? el('button', { className: 'main', onclick: tarihYaz }, Ikon('🗓️'), "Add the date") : '', el('button', { className: P.none ? 'soft' : 'main', disabled: !!busy || !Store.canAdd, onclick: () => $('file').click() }, Ikon('image-plus'), "Add photos"), el('button', { className: 'soft', onclick: () => nav('seyahat') }, Ikon('plane'), "Plan a new trip")));
     let y = '';
     for (const t of P.list) {
-      if (t.a.slice(0, 4) !== y) { y = t.a.slice(0, 4); out.push(el('h2', { className: 'yil', textContent: y }), el('ol', { className: 'gezi' })); }
+      if (t.a.slice(0, 4) !== y) { y = t.a.slice(0, 4); out.push(Ani.yilBas(y), el('ol', { className: 'gezi' })); }
       out[out.length - 1].append(el('li', {}, el('button', { onclick: () => nav('gezi', t.id) }, el('img', { loading: 'lazy', alt: '', src: Store.url(t.ps[t.ps.length >> 1], 'full') }), Nesne.damga(t.cs[0], t.a), el('span', {}, el('b', { textContent: t.n }), el('i', { textContent: span(t.a, t.z) }), el('i', { textContent: count(t) + (t.sub && t.sub !== t.n ? ' · ' + t.sub : '') })))));
     }
     if (P.homes.length > 1 || P.home) {
@@ -489,6 +490,7 @@ function kaydir() {
 const step = n => { const q = set[set.findIndex(p => p.id === cur.id) + n]; if (q) show(q, set); };
 $('pv').onclick = () => step(-1); $('nx').onclick = () => step(1); $('x').onclick = () => $('dlg').close(); $('dlg').onclose = () => { flush(); cur = null; setTimeout(() => { if (!cur) $('big').removeAttribute('src'); }, 260); side(); };
 kaydir();
+$('alt').prepend(Ani.fotoDugme(() => cur));
 $('dlg').onkeydown = e => { if (/TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); };
 $('del').onclick = async () => {
   if (!$('del').className) { $('del').className = 'sure'; $('del').textContent = cur.g ? "Remove from the map, keep in the gallery" : "Delete permanently? Yes, delete"; return; }
@@ -509,5 +511,5 @@ function bolge() {
 const kume = ps => { const K = key(), ids = new Set(ps.map(p => p[K])), id = [...ids][0]; return ids.size === 1 && id && id !== at[K] && !(ps.length === 1 && K !== 'c') ? layer().find(f => f.id === id) : null; };
 Gercek.kur({ el, bolge, dokun, kume, gir: f => enter(key(), f.id), elle: () => { evde = false; }, cap, SAYI, sinir, fotolar: () => pool().filter(p => p.c), konum: p => p.lat != null ? [p.lon, p.lat] : (p.c === at.c && m && (m.by[p.d] || m.by[p.r]) || Geo.by[p.c]?.f)?.c, nerede: where, goster: (p, ps) => show(p, ps), konumum: () => Seyahat.konum() });
 for (const b of $('tur').children) b.addEventListener('click', () => { if (!b.dataset.t) draw(); });
-Seyahat.kur({ el, unut: k => yerler.delete(k), fotoEkle, haritada: (...a) => Gercek.yerler(...a), nav, ustune, yol, side: tazeleSeyahat, sade, bayrak, say, harita: () => m, fotolar: () => photos, geziler: () => trips(), hepsi: () => every, ev: v => ev.set(v) }).then(() => Geo.init()).then(() => { route(true); Gercek.hatirla(); return Store.start(l => { if (l) { every = l; photos = l.filter(p => !p.hid); const first = !loaded; loaded = true; if (first) { if (!at.c && !trip && evde) { home = view(); go(home, true); if (Gercek.acik) Gercek.git(sinir()); } setTimeout(() => yenile().catch(console.error).then(() => scan())); if (/^#gezi-/.test(location.hash)) route(true); } } if (!busy && !(gal?.run && Date.now() - (gal.at || 0) < 1500)) { if (gal) gal.at = Date.now(); if (!$('dlg').open && document.activeElement?.id !== 'q') tazele(); } draw(); }); }).catch(e => { console.error(e); $('wait').textContent = "The map could not be downloaded. Reload the page."; });
+Seyahat.kur({ el, unut: k => yerler.delete(k), fotoEkle, haritada: (...a) => Gercek.yerler(...a), nav, ustune, yol, side: tazeleSeyahat, sade, bayrak, say, harita: () => m, fotolar: () => photos, geziler: () => trips(), hepsi: () => every, goster: (p, ps) => show(p, ps), renkler: () => ({ ...col, hues }), ev: v => ev.set(v) }).then(() => Geo.init()).then(() => { route(true); Gercek.hatirla(); return Store.start(l => { if (l) { every = l; photos = l.filter(p => !p.hid); const first = !loaded; loaded = true; if (first) { if (!at.c && !trip && evde) { home = view(); go(home, true); if (Gercek.acik) Gercek.git(sinir()); } setTimeout(() => yenile().catch(console.error).then(() => scan())); if (/^#gezi-/.test(location.hash)) route(true); } } if (!busy && !(gal?.run && Date.now() - (gal.at || 0) < 1500)) { if (gal) gal.at = Date.now(); if (!$('dlg').open && document.activeElement?.id !== 'q') tazele(); } draw(); }); }).catch(e => { console.error(e); $('wait').textContent = "The map could not be downloaded. Reload the page."; });
 }
