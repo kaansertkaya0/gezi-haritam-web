@@ -79,9 +79,24 @@ const Poz = (() => {
     const u = z.k.map(k => k[0][1]), kis = u.indexOf(Math.max(...u)); return z.k.map((_, i) => w === 'cocuk' ? 'cocuk' : (w === 'cift' ? i === kis : i % 2 === 0) ? 'kadin' : 'erkek');
   }
   const ayn = new WeakMap(), aynala = l => ayn.get(l) || (ayn.set(l, l.map(k => k.map(q => [-q[0], q[1]]))), ayn.get(l));
-  function kucuk(z, w, px = 116, py = 150, renk = '') { // liste küçük resmi
+  function kucuk(z, w, px = 116, py = 150, renk = '', kadraj) { // liste küçük resmi; yere özel çekimde kadrajın küçüğü
     const o = Math.min(3, devicePixelRatio || 1), c = el('canvas', { width: px * o, height: py * o, className: 'pozc' }); c.setAttribute('aria-hidden', 'true'); c.style.aspectRatio = px + '/' + py;
-    const b = kutu(z.k), s = Math.min(px * .82 / b.w, py * .86 / b.h) * o; const ciz = () => { const r = renk || getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#151a3a'; siluet(c.getContext('2d'), z.k, turler(z, w), [s, px * o / 2 - (b.x + b.w / 2) * s, py * o / 2 - (b.y + b.h / 2) * s], 2.2 * o, [r], .1); }; ciz(); return c;
+    const b = kutu(z.k), kd = kadraj && z.yp, s = kd ? Math.min(py * .96 * z.y / b.h, px * .92 / b.w) * o : Math.min(px * .82 / b.w, py * .86 / b.h) * o, sx = kd ? Math.max(b.w * s / 2 + 2, Math.min(px * o - b.w * s / 2 - 2, z.x * px * o)) : px * o / 2, sy = kd ? py * o * .98 - b.h * s / 2 : py * o / 2; const ciz = () => { const r = renk || getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#151a3a'; const X = c.getContext('2d'); if (kd) yapi(X, z.yp, [0, 0, px * o, py * o], 1.5 * o, r); siluet(X, z.k, turler(z, w), [s, sx - (b.x + b.w / 2) * s, sy - (b.y + b.h / 2) * s], 2.2 * o, [r], .1); }; ciz(); return c;
+  }
+
+  // ---- Yapı çizgisi ----
+  // yp: { s: PozYapi adı, x: yatay orta, y: taban, h: yükseklik }, hepsi kadrajın payı. A: [x, y, genişlik, yükseklik]
+  const yapiYol = {};
+  function yapi(x, yp, A, kal, renk, ters) {
+    const [w, d] = PozYapi[yp.s] || []; if (!d) return; const s = yp.h * A[3] / 100; x.save(); x.beginPath(); x.rect(...A); x.clip();
+    x.translate(A[0] + (ters ? 1 - yp.x : yp.x) * A[2] - w * s / 2 * (ters ? -1 : 1), A[1] + yp.y * A[3] - 100 * s); x.scale(ters ? -s : s, s);
+    x.lineJoin = x.lineCap = 'round'; x.lineWidth = kal / s; x.setLineDash([kal * 3.2 / s, kal * 2.6 / s]); x.strokeStyle = renk; x.stroke(yapiYol[yp.s] ||= new Path2D(d)); x.restore();
+  }
+  // Bir yere özel çekim: kadraj ve tarif yere ait, gövde duruşu kitaplıktan
+  const TEK = ['kadin', 'erkek', 'cocuk', 'buyuk'], ozel = new WeakMap();
+  function ozeller(l, y, w) {
+    if (y && !y.oz) turden(y); if (!y?.oz) return []; let m = ozel.get(y); if (!m) ozel.set(y, m = {});
+    return m[w] ||= y.oz.map((o, i) => { const g = TEK.includes(w) ? 'tek' : w, b = [o.p[w], o.p[g], g === 'aile' || g === 'arkadas' ? o.p.grup : 0].map(i => l.by[i]).find(z => z && (z.kim.includes(w) || z.kim.length < 1)); return b && !(z => z.u & (y.g || 0) || z.d & (y.o || 0))(b) ? { ...b, id: 'oz' + i, tr: o.tr, en: o.en, on: o.n, one: o.ne, yp: o.yp, x: o.x, y: o.b, oz: o } : 0; }).filter(Boolean);
   }
 
   // ---- Listeler ----
@@ -94,19 +109,71 @@ const Poz = (() => {
       const s = await S(), q = el('input', { className: 'field', type: 'search', placeholder: L('Şehir ya da yer ara', 'Search a city or place'), autocomplete: 'off' }); q.setAttribute('aria-label', q.placeholder); const ul = el('ul', { className: 'list' }), yer = el('div', { className: 'pozyer' }), top = s.reduce((a, x) => a + x.y.length, 0);
       const ciz = () => {
         const a = sade(q.value.trim()); let l;
-        if (a) { const c = s.filter(x => sade(x.tr + ' ' + x.en + ' ' + (Geo.by[x.c]?.n || '')).includes(a)).map(x => sat(x)), y = s.flatMap(x => x.y.filter(z => sade(z[1] + ' ' + z[2]).includes(a)).map(z => el('li', {}, el('button', { onclick: () => Y.nav('poz', x.id, z[0]) }, Ikon('📍'), el('span', { textContent: DIL === 'en' ? z[2] : z[1] }), el('em', { textContent: ad(x) }))))); l = [...c, ...y].slice(0, 40); if (!l.length) l = [el('li', {}, p(L('Bulunamadı. Listede olmayan bir yerdeysen aşağıdaki kamerayı aç, pozlar orada da çalışır.', 'Not found. If your place is not listed, open the camera below. The poses work anywhere.')))]; }
-        else l = s.map(sat); ul.replaceChildren(...l);
+        if (a) { const c = s.filter(x => sade(x.tr + ' ' + x.en + ' ' + (Geo.by[x.c]?.n || '')).includes(a)).map(x => sat(x)), y = s.flatMap(x => x.y.filter(z => sade(z[1] + ' ' + z[2]).includes(a)).map(z => el('li', {}, el('button', { onclick: () => Y.nav('poz', x.id, z[0]) }, Ikon('📍'), el('span', { textContent: DIL === 'en' ? z[2] : z[1] }), el('em', { textContent: ad(x) }))))); l = [...c, ...y].slice(0, 40); if (!l.length) l = [el('li', {}, p(L('Bulunamadı. Listede olmayan bir yerdeysen "Bulunduğum yerin pozları" düğmesine bas.', 'Not found. If your place is not listed, tap "Poses for where I am".')))]; }
+        else { const t = s.filter(x => x.c === 'TR'), b = s.filter(x => x.c !== 'TR'), ay = c => el('li', { className: 'pozara' }, h2(c)); l = [ay('Türkiye'), ...t.map(sat), ay(L('Dünya', 'World')), ...b.map(sat)]; } ul.replaceChildren(...l);
       };
       const sat = x => el('li', {}, el('button', { onclick: () => Y.nav('poz', x.id) }, Y.bayrak({ id: x.c }), el('span', { textContent: ad(x) }), el('em', { textContent: L(`${x.y.length} yer`, Cog(x.y.length, 'place')) })));
       q.oninput = ciz; ciz();
-      const yak = btn('📍 ' + L('Yakınımdaki çekim yerleri', 'Photo spots near me'), async () => {
+      const ara = async () => {
+        yak.classList.replace('main', 'soft');
         yer.replaceChildren(p(L('Konumun bulunuyor…', 'Finding your location…')));
-        try { const o = await Y.konum(), l = s.flatMap(x => x.y.map(z => ({ x, z, m: Y.uzak(o, { lat: z[3], lon: z[4] }) }))).sort((a, b) => a.m - b.m).slice(0, 8).filter(a => a.m < 6e4); yer.replaceChildren(l.length ? el('ul', { className: 'list' }, ...l.map(a => el('li', {}, el('button', { onclick: () => Y.nav('poz', a.x.id, a.z[0]) }, Ikon('📍'), el('span', { textContent: DIL === 'en' ? a.z[2] : a.z[1] }), el('em', { textContent: Y.metre(a.m) }))))) : p(L('Yakınında listedeki bir yer yok. "Olduğun yerde çek" düğmesi her yerde çalışır.', 'No listed place nearby. "Shoot where you are" works anywhere.'))); }
-        catch { yer.replaceChildren(p(L('Konumun alınamadı. Telefonun ayarından konum iznini açabilir ya da aşağıdan şehir seçebilirsin.', 'Could not get your location. Allow location in your phone settings, or choose a city below.'))); }
-      });
-      d.replaceChildren(p(L(`${s.length} şehirde ${say(top)} çekim yeri. Pozu seç, kamerada çizgi çıksın, kişi çizgiye girince fotoğraf kendiliğinden çekilsin.`, `${say(top)} photo spots in ${s.length} cities. Choose a pose, an outline appears in the camera, and the photo is taken when the person fits it.`)), btn('📷 ' + L('Olduğun yerde çek', 'Shoot where you are'), () => kamera(null, null), 'main'), yak, yer, h2(L('Şehirler', 'Cities')), q, ul, kaynak());
+        try {
+          const o = son = await Y.konum(), l = yakin(s, o), v = l.find(a => a.m < ALAN(a.z[5]));
+          const liste = l.filter(a => a !== v && a.m < 6e4).slice(0, v ? 5 : 8), ul = liste.length ? [h2(v ? L('Yakınında', 'Nearby') : L('En yakın çekim yerleri', 'Nearest photo spots')), el('ul', { className: 'list' }, ...liste.map(a => el('li', {}, el('button', { onclick: () => Y.nav('poz', a.x.id, a.z[0]) }, Ikon('📍'), el('span', { textContent: DIL === 'en' ? a.z[2] : a.z[1] }), el('em', { textContent: Y.metre(a.m) })))))] : [];
+          if (v) return yer.replaceChildren(...await burada(v.x, v.z[0]), ...ul);
+          let g = null; try { g = await cevre(o); } catch (e) { console.warn(e); }
+          yer.replaceChildren(...(g ? await burada(null, null, g) : [p(L('Tam bulunduğun nokta için hazır bir çekim yok. Yakındaki yerlere bak ya da kamerayı aç.', 'No ready-made shot for the exact spot you are at. See the places nearby or open the camera.')), btn('📷 ' + L('Kamerayı aç', 'Open camera'), () => kamera(null, null), 'soft')]), ...ul);
+        } catch (e) { console.warn(e); yer.replaceChildren(p(L('Konumun alınamadı. Telefonun ayarından konum iznini açabilir ya da aşağıdan yerini seçebilirsin.', 'Could not get your location. Allow location in your phone settings, or choose your place below.')), btn('📷 ' + L('Konumsuz kamerayı aç', 'Open camera without location'), () => kamera(null, null), 'soft')); }
+      };
+      const yak = btn('📍 ' + L('Bulunduğum yerin pozları', 'Poses for where I am'), ara, 'main'); navigator.permissions?.query({ name: 'geolocation' }).then(a => { if (a.state === 'granted') ara(); }).catch(() => {});
+      d.replaceChildren(p(L(`${s.length} şehirde ${say(top)} çekim yeri. Bulunduğun yere göre poz verir. Kişi kameradaki çizgiye girince fotoğraf kendiliğinden çekilir.`, `${say(top)} photo spots in ${s.length} cities. It suggests poses for where you are, and takes the photo when the person fits the outline in the camera.`)), yak, yer, h2(L('Şehirler', 'Cities')), q, ul, kaynak());
     }); return [L('Poz rehberi', 'Pose guide'), [g]];
   }
+  // ---- Konuma göre ----
+  let son = null; // son bilinen konum
+  const ALAN = t => ({ doga: 1200, plaj: 700, manzara: 400, park: 450, su: 400, kalinti: 350, eglence: 500, kopru: 300 }[t] || 220);
+  const yakin = (s, o) => s.flatMap(x => x.y.map(z => ({ x, z, m: Y.uzak(o, { lat: z[3], lon: z[4] }) }))).sort((a, b) => a.m - b.m);
+  async function burada(x, id, g) { // bulunduğun yerin çekimleri, doğrudan kameraya
+    const k = await K(), y = g || (await json(x.id + '.json')).find(a => a.id === id), oz = el('ul', { className: 'pozozel' }), ciz = w => { const q = sec(k, y, w).slice(0, y.oz ? 6 : 4); oz.replaceChildren(...q.map(z => { const D = z.oz ? (DIL === 'en' ? z.oz.de : z.oz.d) : (DIL === 'en' ? z.ne : z.nt); return el('li', {}, el('button', { onclick: () => kamera(y, z.id, x) }, kucuk(z, w, 112, 150, '', true), el('span', {}, el('b', { textContent: ad(z) }), el('small', { textContent: D })))); })); }; ciz(kim());
+    return [el('div', { className: 'pozbilgi' }, el('small', { textContent: L('Buradasın', 'You are at') }), el('p', { className: 'pozbura', textContent: ad(y) })), ...(y.g & 2 ? [p(L('Burası saygı isteyen bir yer. Sessiz dur, ibadet edenleri çekme.', 'This is a place of respect. Stay quiet and do not photograph people at prayer.'), 'uyar')] : []), btn('📷 ' + L('Kamerayı aç', 'Open camera'), () => kamera(y, null, x), 'main'), kimSec(ciz), oz, ...(x ? [btn(L('Bu yerin bütün bilgisi', 'All about this place'), () => Y.nav('poz', x.id, id))] : [])];
+  }
+  // Listede olmayan yer: OpenStreetMap'te yakında ne varsa onun türüne göre çekim
+  const TUR = [
+    ['selale', q => q.osm_value === 'waterfall' || /şelale|waterfall/i.test(q.name), 'su', 0, 'şelale', 'the waterfall'],
+    ['cami1', q => q.osm_value === 'place_of_worship' && /cami|camii|mescit|mosque|masjid/i.test(q.name), 'cephe', 2, 'cami', 'the mosque'],
+    ['kumbet', q => /kümbet|türbe|tomb/i.test(q.name), 'cephe', 2, 'kümbet', 'the tomb'],
+    ['kilise', q => q.osm_value === 'place_of_worship' && /kilise|church|cathedral|katedral|basilica|église|iglesia|kirche|chiesa/i.test(q.name), 'cephe', 2, 'kilise', 'the church'],
+    ['kale', q => /^(castle|fort|city_gate|citywalls)$/.test(q.osm_value) || /kalesi|castle|tabya/i.test(q.name), 'kalinti', 0, 'kale', 'the castle'],
+    ['kopru', q => q.osm_value === 'bridge' || /köprüsü|bridge/i.test(q.name), 'kopru', 0, 'köprü', 'the bridge'],
+    ['saatkulesi', q => /saat kulesi|clock tower/i.test(q.name), 'kule', 0, 'saat kulesi', 'the clock tower'],
+    ['kule', q => q.osm_value === 'tower' || /kulesi$|tower$/i.test(q.name), 'kule', 0, 'kule', 'the tower'],
+    ['sutunlar', q => /^(archaeological_site|ruins)$/.test(q.osm_value), 'kalinti', 0, 'kalıntı', 'the ruins'],
+    ['heykel', q => /^(monument|memorial|artwork)$/.test(q.osm_value), 'heykel', 0, 'anıt', 'the monument'],
+    ['kiyi', q => /^(beach|bay|cape)$/.test(q.osm_value), 'plaj', 0, 'deniz', 'the sea'],
+    ['dag', q => /^(peak|viewpoint|ridge|volcano)$/.test(q.osm_value), 'manzara', 0, 'manzara', 'the view'],
+    ['magara', q => q.osm_value === 'cave_entrance', 'doga', 1, 'mağara', 'the cave'],
+    ['konak', q => q.osm_value === 'museum' || /konağı|konak|medrese|han[ıi]?$/i.test(q.name), 'cephe', 0, 'yapı', 'the building'],
+    ['tekagac', q => /^(park|garden|nature_reserve)$/.test(q.osm_value), 'park', 0, 'ağaç', 'a tree']
+  ];
+  // Kendi çekimi yazılmamış yer: adına, olmazsa türüne göre
+  const TIPTEN = { kule: 'kule', cephe: 'konak', kopru: 'kopru', heykel: 'heykel', kalinti: 'sutunlar', su: 'gol', plaj: 'kiyi', manzara: 'dag' };
+  function turden(y) {
+    if (y.gen || !TIPTEN[y.tip]) return; y.gen = 1; const t = TUR.find(t => t[1]({ name: y.tr + ' ' + y.en }) && t[2] === y.tip) || TUR.find(t => t[0] === TIPTEN[y.tip]);
+    y.oz = t ? genel(t[0], t[4], t[5]) : y.tip === 'su' ? genel('gol', 'su', 'the water') : null;
+  }
+  // Türüne göre dört kadraj; a, b: yapının Türkçe ve İngilizce adı
+  const genel = (s, a, b) => { const DG = ['selale', 'gol', 'kiyi', 'dag', 'magara'].includes(s), B = a[0].toLocaleUpperCase('tr') + a.slice(1), E = b.replace(/^the |^a /, ''), E2 = E[0].toUpperCase() + E.slice(1); return [
+    { tr: `${B} tam arkanda`, en: `${E2} right behind you`, d: DG ? `Kenardan uzak, düz bir yerde dur. ${B} arkanı doldursun.` : `${B} ile aranda en az yirmi adım bırak, kadrajın ortasında dur.`, de: DG ? `Stand on level ground away from any edge and let ${b} fill the background.` : `Leave at least twenty steps between you and ${b}, and stand in the middle.`, n: `${B} kesik çizgiye otursun, sen ortada dur.`, ne: `Fit ${b} to the dashed line and stand in the middle.`, x: .5, b: .52, yp: { s, x: .5, y: .94, h: .86 }, p: { tek: 't17_2', cocuk: 't76_2', cift: 'c38_5', grup: 'u9_7' } },
+    { tr: `${B} yanında kalsın`, en: `${E2} at your side`, d: `Kadrajın bir kenarına geç, ${a} öteki yarıda boş alanda kalsın.`, de: `Move to one side of the frame and leave ${b} in the other half.`, n: `${B} çizginin olduğu yarıda kalsın, sen öteki yanda dur.`, ne: `Keep ${b} in the half with the dashed line and stand on the other side.`, x: .27, b: .8, yp: { s, x: .68, y: .88, h: .58 }, p: { tek: 't60_4', cocuk: 't78_8', cift: 'c3_1', grup: 'u18_3' } },
+    { tr: 'Sırtın dönük, ona bakarken', en: 'Back turned, looking at it', d: `Kameraya sırtını dön, yüzün ${a} tarafında olsun.`, de: `Turn your back to the camera and face ${b}.`, n: `${B} başının üstünde ve iki yanında görünsün.`, ne: `${E2} should show above and around your head.`, x: .5, b: .5, yp: { s, x: .5, y: .9, h: .82 }, p: { tek: 't79_3', cift: 'c18_5', grup: 'u24_1' } },
+    ...(DG ? [] : [{ tr: 'Avucunun içinde', en: 'In the palm of your hand', d: `${B} uzakta kalacak kadar öne gel, kolunu yana uzat.`, de: `Come forward until ${b} looks small, and reach out to the side.`, n: `Uzaktaki yapıyı avucunun tam üstüne getir.`, ne: `Place ${b} right on top of your palm.`, x: .36, b: .8, yp: { s, x: .8, y: .42, h: .24 }, p: { tek: 't26_4' } }])
+  ]; };
+  async function cevre(o) {
+    const j = await Y.getir(`https://photon.komoot.io/reverse?lat=${o.lat.toFixed(3)}&lon=${o.lon.toFixed(3)}&radius=0.4&limit=40&${['tourism', 'historic', 'natural', 'man_made', 'waterway:waterfall', 'amenity:place_of_worship', 'leisure:park', 'leisure:garden'].map(t => 'osm_tag=' + t).join('&')}`, {}, 12000);
+    const l = (j.features || []).filter(f => f.properties?.name).map(f => ({ q: f.properties, la: f.geometry.coordinates[1], lo: f.geometry.coordinates[0], t: TUR.find(t => t[1](f.properties)) })).filter(a => a.t).map(a => ({ ...a, m: Y.uzak(o, { lat: a.la, lon: a.lo }) + TUR.indexOf(a.t) * 8 })).filter(a => a.m < 420).sort((a, b) => a.m - b.m)[0];
+    return l ? { id: 'osm', tr: l.q.name, en: l.q.name, la: l.la, lo: l.lo, tip: l.t[2], g: l.t[3], o: 0, oz: genel(l.t[0], l.t[4], l.t[5]) } : null;
+  }
+
   const kaynak = () => p(L('Pozlar, Flickr\'da açık lisansla paylaşılmış gerçek gezi fotoğraflarındaki duruşlar incelenerek hazırlandı. Uygulamada kimsenin fotoğrafı yok, çizgiler yeniden çizildi.', 'The poses come from studying how people stand in real travel photos shared on Flickr under open licences. The app contains no one\'s photo; the outlines are drawn from scratch.'), 'dip');
   function sehirEkran(sid) {
     let bas = L('Çekim yerleri', 'Photo spots');
@@ -115,22 +182,25 @@ const Poz = (() => {
   }
   // Yere yakışan pozlar: o yerde sık görülen, türüne uyan, jürinin yüksek puanladıkları önce
   // z.u: 1 tehlikeli yerde, 2 saygı isteyen yerde önerilmez. z.d: 1 oturarak, 2 yaslanarak; y.o o yerdeki yasak
-  function sec(l, y, w) {
+  function sec(l, y, w) { return [...ozeller(l, y, w), ...klasik(l, y, w)].slice(0, 40); }
+  function klasik(l, y, w) {
     const uy = z => z.kim.includes(w) && !(y && (z.u & y.g || z.d & y.o)), a = (y?.p?.[w] || []).map(i => l.by[i]).filter(z => z && uy(z));
     const b = l.filter(z => uy(z) && !a.includes(z)).sort((q, r) => r.s - q.s), yer = z => !z.t.length || !y || z.t.includes(y.tip), o = [...a, ...b.filter(yer)];
     if (o.length < 16) o.push(...b.filter(z => z.a && !yer(z)).slice(0, 16 - o.length)); return o.slice(0, 36); // az kalırsa her yerde yapılabilen ayakta pozlar
   }
   function yerEkran(sid, yid) {
     const g = yukle(async d => {
-      const [s, l, k] = [(await S()).find(x => x.id === sid), await json(sid + '.json'), await K()], y = l.find(x => x.id === yid); if (!y) { Y.nav('poz', sid); return; }
+      const [s, l, k] = [(await S()).find(x => x.id === sid), await json(sid + '.json'), await K()], y = l.find(x => x.id === yid); if (!y) { Y.nav('poz', sid); return; } ozeller(k, y, kim());
       document.getElementById('title').textContent = ad(y);
-      const iz = el('div', { className: 'pozizgara' }), hep = btn('', () => ciz(kim(), true)), kart = w => z => el('button', { onclick: () => kamera(y, z.id, s) }, kucuk(z, w), el('b', { textContent: ad(z) }));
-      const ciz = (w, tam) => { const a = sec(k, y, w), n = tam === true ? a.length : 12; iz.replaceChildren(...a.slice(0, n).map(kart(w))); hep.hidden = a.length <= n; hep.textContent = L(`${a.length - n} poz daha göster`, `Show ${Cog(a.length - n, 'more pose')}`); }; ciz(kim());
+      const iz = el('div', { className: 'pozizgara' }), hep = btn('', () => ciz(kim(), true)), oz = el('ul', { className: 'pozozel' }), ozb = h2(y.gen ? L('Bu tür bir yere uyan çekimler', 'Shots for this kind of place') : L('Buraya özel çekimler', 'Shots made for this place')), kl = el(y.oz ? 'details' : 'div', y.oz ? { className: 'acilir' } : {}, y.oz ? el('summary', { textContent: L('Her yerde yapılabilen pozlar', 'Poses that work anywhere') }) : '', iz, hep);
+      const kart = w => z => el('button', { onclick: () => kamera(y, z.id, s) }, kucuk(z, w), el('b', { textContent: ad(z) }));
+      const satir = w => z => { const o = z.oz, D = DIL === 'en' ? o.de : o.d, C = DIL === 'en' ? o.ce : o.c; return el('li', {}, el('button', { onclick: () => kamera(y, z.id, s) }, kucuk(z, w, 112, 150, '', true), el('span', {}, el('b', { textContent: ad(z) }), ...(D ? [el('small', { textContent: D })] : []), ...(C ? [el('small', { textContent: L('Çeken: ', 'Photographer: ') + C })] : [])))); };
+      const ciz = (w, tam) => { const q = ozeller(k, y, w), a = klasik(k, y, w), n = tam === true ? a.length : 12; oz.replaceChildren(...q.map(satir(w))); ozb.hidden = oz.hidden = !q.length; if (y.oz && !q.length) kl.open = true; iz.replaceChildren(...a.slice(0, n).map(kart(w))); hep.hidden = a.length <= n; hep.textContent = L(`${a.length - n} poz daha göster`, `Show ${Cog(a.length - n, 'more pose')}`); }; ciz(kim());
       const N = DIL === 'en' ? y.ne : y.nr, Z = DIL === 'en' ? y.ze : y.zr, R = DIL === 'en' ? y.ke : y.kr;
       d.replaceChildren(el('div', { className: 'pozbilgi' }, el('small', { textContent: L('Nerede dur?', 'Where to stand') }), p(N), ...(Z ? [el('small', { textContent: L('Ne zaman?', 'When') }), p(Z)] : []), ...(R ? [el('small', { textContent: L('Kural', 'Rule') }), el('p', {}, R + ' ', y.ku ? el('a', { href: y.ku, target: '_blank', rel: 'noopener noreferrer', textContent: L('Kaynak', 'Source') }) : '')] : [])),
         ...(y.g & 1 ? [p(L('Dikkat: Burada güvenlik fotoğraftan önce gelir. Kenara, yola ya da raya çıkma.', 'Careful: safety comes before the photo here. Stay off edges, roads and tracks.'), 'uyar')] : []), ...(y.g & 2 ? [p(L('Burası saygı isteyen bir yer. Sessiz dur, ibadet edenleri çekme.', 'This is a place of respect. Stay quiet and do not photograph people at prayer.'), 'uyar')] : []),
-        btn('📷 ' + L('Kamerayı aç', 'Open camera'), () => kamera(y, null, s), 'main'), h2(L('Kim çekiliyor?', 'Who is in the photo?')), kimSec(ciz), iz, hep,
-        p(y.n >= 100 ? L(`Bu yerde çekilmiş ${say(y.f)} fotoğraf incelendi, ${say(y.n)} pozdan seçildi.`, `Chosen from ${say(y.n)} poses in ${Cog(say(y.f), 'photo')} taken here.`) : y.n ? L(`Bu yerde ${say(y.n)} poz bulunabildi. Kalan öneriler benzer yerlerdeki pozlardan seçildi.`, `Only ${say(y.n)} poses were found here. The rest come from similar places.`) : L('Bu yerde poz örneği bulunamadı. Öneriler benzer yerlerdeki pozlardan seçildi.', 'No pose examples were found here. Suggestions come from similar places.'), 'dip'),
+        btn('📷 ' + L('Kamerayı aç', 'Open camera'), () => kamera(y, null, s), 'main'), ...(son && Y.uzak(son, { lat: y.la, lon: y.lo }) < 2e5 ? [p(L(`Buraya uzaklığın: ${Y.metre(Y.uzak(son, { lat: y.la, lon: y.lo }))}`, `Distance from you: ${Y.metre(Y.uzak(son, { lat: y.la, lon: y.lo }))}`), 'dip')] : []), h2(L('Kim çekiliyor?', 'Who is in the photo?')), kimSec(ciz), ozb, oz, kl,
+        y.oz ? '' : p(y.n >= 100 ? L(`Bu yerde çekilmiş ${say(y.f)} fotoğraf incelendi, ${say(y.n)} pozdan seçildi.`, `Chosen from ${say(y.n)} poses in ${Cog(say(y.f), 'photo')} taken here.`) : y.n ? L(`Bu yerde ${say(y.n)} poz bulunabildi. Kalan öneriler benzer yerlerdeki pozlardan seçildi.`, `Only ${say(y.n)} poses were found here. The rest come from similar places.`) : L('Bu yerde poz örneği bulunamadı. Öneriler benzer yerlerdeki pozlardan seçildi.', 'No pose examples were found here. Suggestions come from similar places.'), 'dip'),
         Y.dis('🧭 ' + L('Yol tarifi', 'Directions'), Y.yol({ lat: y.la, lon: y.lo })));
     }); return [L('Çekim yeri', 'Photo spot'), [g]];
   }
@@ -187,24 +257,26 @@ const Poz = (() => {
   async function kamera(y, id, s) {
     if (!navigator.mediaDevices?.getUserMedia) return Y.uyar(L('Bu tarayıcı kamerayı açamıyor. Safari ya da Chrome ile dene.', 'This browser cannot open the camera. Try Safari or Chrome.'));
     let k; try { k = await K(); } catch { return Y.uyar(L('Pozlar indirilemedi. Bağlantını kontrol et.', 'Could not download the poses. Check your connection.')); }
-    let w = kim(), liste = sec(k, y, w), z = k.by[id] && k.by[id].kim.includes(w) ? k.by[id] : liste[0], ters = false, on = false, akis = null, dur = false, m = null, son = 0, iyi = 0, oto = Y.oku('pozoto', true), sesli = Y.oku('pozses', true), cekiyor = false, sinir = 750, yerles = null, sonuc = null, sonSoz = '', sozZ = 0, motorHata = false, acSay = 0, yuk = 0;
+    let w = kim(), liste = sec(k, y, w), z = liste.find(a => a.id === id) || (k.by[id]?.kim.includes(w) ? k.by[id] : liste[0]), ters = false, on = false, akis = null, dur = false, m = null, son = 0, iyi = 0, oto = Y.oku('pozoto', true), sesli = Y.oku('pozses', true), cekiyor = false, sinir = 750, yerles = null, sonuc = null, sonSoz = '', sozZ = 0, motorHata = false, cizgiler = Y.oku('pozyapi', true), acSay = 0, yuk = 0;
     const v = el('video', { playsInline: true, muted: true, autoplay: true }), c = el('canvas', {}), ip = el('div', { className: 'pozip', role: 'status' }), halka = el('i', {}), serit = el('div', { className: 'pozserit' }), kimler = el('div', { className: 'pozkimler' });
     const dug = (i, t, f, cls = '') => { const b = el('button', { className: cls, onclick: f }, Ikon(i)); b.setAttribute('aria-label', t); b.title = t; return b; };
     const otoB = el('button', { className: 'pozoto', onclick: () => { oto = !oto; Y.yaz('pozoto', oto); iyi = 0; ayar(); } }), sesB = dug('volume-2', L('Sesli yönlendirme', 'Voice guidance'), () => { sesli = !sesli; Y.yaz('pozses', sesli); if (!sesli) speechSynthesis?.cancel(); ayar(); });
+    const yapB = dug('landmark', L('Yapı çizgisi', 'Landmark outline'), () => { cizgiler = !cizgiler; Y.yaz('pozyapi', cizgiler); yapB.setAttribute('aria-pressed', cizgiler); }); yapB.setAttribute('aria-pressed', cizgiler); yapB.hidden = !y?.oz;
     const cek = dug('camera', L('Fotoğraf çek', 'Take photo'), () => geri(0), 'pozcek'); cek.append(halka);
-    const D = el('dialog', { id: 'pozd' }, v, c, el('div', { className: 'pozust' }, dug('x', L('Kapat', 'Close'), () => D.close()), el('b', { textContent: y ? ad(y) : L('Poz kamerası', 'Pose camera') }), sesB, dug('switch-camera', L('Ön ya da arka kamera', 'Switch camera'), () => { on = !on; ac(); })), ip,
+    const D = el('dialog', { id: 'pozd' }, v, c, el('div', { className: 'pozust' }, dug('x', L('Kapat', 'Close'), () => D.close()), el('b', { textContent: y ? ad(y) : L('Poz kamerası', 'Pose camera') }), yapB, sesB, dug('switch-camera', L('Ön ya da arka kamera', 'Switch camera'), () => { on = !on; ac(); })), ip,
       el('div', { className: 'pozalt' }, kimler, serit, el('div', { className: 'pozdug' }, otoB, cek, dug('flip-vertical-2', L('Çizgiyi ters çevir', 'Flip the outline'), () => { ters = !ters; sonraki(); }, 'pozters'))));
     const ayar = () => { otoB.replaceChildren(oto ? L('Otomatik', 'Auto') : L('Elle', 'Manual')); otoB.setAttribute('aria-pressed', oto); sesB.setAttribute('aria-pressed', sesli); sesB.replaceChildren(Ikon(sesli ? 'volume-2' : 'volume-x')); };
     const soz = (a, t, zorla) => { if (!sesli || !window.speechSynthesis) return; const n = Date.now(); if (!zorla && (n - sozZ < 3500 || a === sonSoz && n - sozZ < 9000)) return; sonSoz = a; sozZ = n; speechSynthesis.cancel(); const q = new SpeechSynthesisUtterance(t.replace(/[←→]/g, '')); q.lang = YEREL; q.rate = 1.05; speechSynthesis.speak(q); };
     const yaz = t => { if (ip.textContent !== t) ip.textContent = t; };
-    const seritCiz = () => { serit.replaceChildren(...liste.map(x => { const b = el('button', { onclick: () => { z = x; sonraki(); } }, kucuk(x, w, 62, 80, '#fff')); b.setAttribute('aria-label', ad(x)); b.setAttribute('aria-pressed', x === z); return b; })); kimler.replaceChildren(...KIM.map(([q, t]) => { const b = el('button', { textContent: t, onclick: () => { w = q; Y.yaz('pozkim', q); liste = sec(k, y, w); if (!liste.includes(z)) z = liste[0]; seritCiz(); sonraki(); } }); b.setAttribute('aria-pressed', q === w); return b; })); };
-    const sonraki = () => { yerles = null; iyi = 0; [...serit.children].forEach((b, i) => { const a = liste[i] === z; b.setAttribute('aria-pressed', a); if (a) serit.scrollTo({ left: b.offsetLeft - serit.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); }); if (!z) return; yaz(DIL === 'en' ? z.ne : z.nt); sozZ = Date.now() - 1500; bas = Date.now(); tut = bas + 2600; soz('poz', DIL === 'en' ? z.ne : z.nt, true); };
-    let bas = Date.now(), tut = 0; // yeni pozun tarifi ekranda bir süre kalsın
+    const seritCiz = () => { serit.replaceChildren(...liste.map(x => { const b = el('button', { onclick: () => { z = x; sonraki(); } }, kucuk(x, w, 62, 80, '#fff', true)); b.setAttribute('aria-label', ad(x)); b.setAttribute('aria-pressed', x === z); return b; })); kimler.replaceChildren(...KIM.map(([q, t]) => { const b = el('button', { textContent: t, onclick: () => { w = q; Y.yaz('pozkim', q); liste = sec(k, y, w); if (!liste.includes(z)) z = liste[0]; seritCiz(); sonraki(); } }); b.setAttribute('aria-pressed', q === w); return b; })); };
+    const sonraki = () => { yerles = null; iyi = 0; [...serit.children].forEach((b, i) => { const a = liste[i] === z; b.setAttribute('aria-pressed', a); if (a) serit.scrollTo({ left: b.offsetLeft - serit.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); }); if (!z) return; const n = ++sira, t = DIL === 'en' ? z.ne : z.nt, o = DIL === 'en' ? z.one : z.on; // yere özelse önce kadraj, sonra duruş
+      yaz(o || t); sozZ = Date.now() - 1500; bas = Date.now(); tut = bas + (o ? 8200 : 2600), cekZ = bas + 2600; soz('poz', o ? o + ' ' + t : t, true); if (o) setTimeout(() => { if (n === sira && !dur && !cekiyor) yaz(t); }, 4600); };
+    let bas = Date.now(), tut = 0, cekZ = 0, sira = 0; // yeni pozun tarifi ekranda bir süre kalsın
     // Çizginin yeri: kişiler sürükleyip iki parmakla büyütebilir
     const alan = () => { const r = D.getBoundingClientRect(), a = D.querySelector('.pozust').getBoundingClientRect().bottom + 44, b = D.querySelector('.pozalt').getBoundingClientRect().top - 10; return { W: r.width, H: r.height, a, b }; };
     const hedef = () => {
       if (!z) return []; const l = ters ? aynala(z.k) : z.k, b = kutu(l), A = alan();
-      if (!yerles) { const yuk = Math.min((A.b - A.a) * (z.y || .8), (A.b - A.a) * .96), s = Math.min(yuk / b.h, A.W * .9 / b.w), bos = A.W - b.w * s; yerles = { s, x: Math.max(8 + b.w * s / 2, Math.min(A.W - 8 - b.w * s / 2, A.W * (y?.x && z.n === 1 ? (ters ? 1 - y.x : y.x) : .5))), y: A.b - b.h * s / 2 }; if (bos < 16) yerles.x = A.W / 2; }
+      if (!yerles) { const yuk = Math.min((A.b - A.a) * (z.y || .8), (A.b - A.a) * .96), s = Math.min(yuk / b.h, A.W * .9 / b.w), bos = A.W - b.w * s; yerles = { s, x: Math.max(8 + b.w * s / 2, Math.min(A.W - 8 - b.w * s / 2, A.W * (z.yp || y?.x && z.n === 1 ? (a => ters ? 1 - a : a)(z.yp ? z.x : y.x) : .5))), y: A.b - b.h * s / 2 }; if (bos < 16) yerles.x = A.W / 2; if (z.yp) yerles.y -= (A.b - A.a) * .02; }
       return Object.assign(l.map(q => q.map(t => [yerles.x + (t[0] - b.x - b.w / 2) * yerles.s, yerles.y + (t[1] - b.y - b.h / 2) * yerles.s])), { l, b });
     };
     const par = new Map(); c.onpointerdown = e => { c.setPointerCapture(e.pointerId); par.set(e.pointerId, [e.clientX, e.clientY]); };
@@ -235,10 +307,10 @@ const Poz = (() => {
         const dt = Math.min(400, t - son), t1 = performance.now(); son = t; try { const q = bul(H); sonuc = grup(H, q); } catch (e) { console.warn(e); } yuk = performance.now() - t1; // yavaş telefonda ekran takılmasın
         const gr = sonuc?.length ? gorunen(sonuc) : [], tm = gr.length && gr.every(u => uyar(u, P)); sinir = gr.length < (sonuc?.length || 0) ? 1800 : 750; if (!tm) iyi = Math.max(0, iyi - dt * 1.5); else iyi += dt;
         if (Date.now() > tut && sonuc) { const [a, b] = ipucu(sonuc, P); yaz(b); if (oto || a !== 'tamam') soz(a, b); }
-        if (oto && iyi > sinir && Date.now() > tut) geri(z?.h ? 0 : 1);
+        if (oto && iyi > sinir && Date.now() > cekZ) geri(z?.h ? 0 : 1);
       }
       halka.style.setProperty('--d', Math.min(1, iyi / sinir)); D.classList.toggle('tam', iyi > 0);
-      x.clearRect(0, 0, c.width, c.height); if (H.length) siluet(x, H.l, turler(z, w), [yerles.s * o, (yerles.x - (H.b.x + H.b.w / 2) * yerles.s) * o, (yerles.y - (H.b.y + H.b.h / 2) * yerles.s) * o], 4 * o, H.map((_, i) => uyar(sonuc?.[i], P) ? '#4dffa0' : '#ffffff'), .1);
+      x.clearRect(0, 0, c.width, c.height); if (z?.yp && cizgiler) { const A = alan(), q = [0, A.a * o, c.width, (A.b - A.a) * o]; yapi(x, z.yp, q, 5 * o, '#0009', ters); yapi(x, z.yp, q, 2.4 * o, '#ffd23f', ters); } if (H.length) siluet(x, H.l, turler(z, w), [yerles.s * o, (yerles.x - (H.b.x + H.b.w / 2) * yerles.s) * o, (yerles.y - (H.b.y + H.b.h / 2) * yerles.s) * o], 4 * o, H.map((_, i) => uyar(sonuc?.[i], P) ? '#4dffa0' : '#ffffff'), .1);
     }
     async function geri(sure) { // sure: çekmeden önce kısa geri sayım (saniye)
       if (cekiyor || !akis || !v.videoWidth) return; cekiyor = true; iyi = 0;

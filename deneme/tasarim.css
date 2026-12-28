@@ -288,6 +288,11 @@ body:not([data-sayfa=tam]) #panel,body:not([data-sayfa=tam]) #panel *{touch-acti
 #pozd::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity 220ms ease}#pozd.flas::after{opacity:.85;transition-duration:0s}
 .pozson{position:absolute;inset:0;background:var(--bg);display:grid;grid-template-rows:minmax(0,1fr) auto;z-index:2}.pozson img{width:100%;height:100%;object-fit:contain}.pozson>div{padding:12px 18px calc(16px + var(--dip))}.pozson .two{margin-top:8px}.pozson p:empty{display:none}
 @media(min-width:860px){.pozalt>*{max-width:640px;margin-left:auto;margin-right:auto}}@media(max-height:640px){.pozserit button{width:50px;height:62px}.pozserit canvas{width:46px;height:58px}}@media(max-height:480px){.pozserit{display:none}}
+/* Yere özel çekimler: solda kadrajın küçüğü, sağda nerede durulacağı */
+.pozozel{list-style:none;margin:var(--b2) 0 var(--b4);padding:0}.pozozel li{border-bottom:1px solid var(--line)}.pozozel button{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center;width:100%;padding:var(--b3) 0;text-align:left;color:var(--ink)}
+.pozozel canvas{position:static;pointer-events:none;display:block;width:112px;height:150px;background:var(--fill);border:1px solid var(--line);border-radius:var(--k1)}.pozozel b{display:block;font-family:var(--baslik);font-size:23px;line-height:25px;font-weight:800;overflow-wrap:anywhere}.pozozel small{display:block;margin-top:6px;font-size:15px;line-height:21px;color:var(--soft)}
+.pozbilgi .pozbura{font-family:var(--baslik);font-size:32px;line-height:34px;font-weight:800;margin:2px 0 0}.pozyer:not(:empty){margin:var(--b4) 0}.pozara h2{margin-top:var(--b4)}
+.pozust button[aria-pressed=true]{color:#ffd23f}
 /* Poz rehberi sonu */
 
 /* ========== 13. Fotoğraf görüntüleyici: her zaman koyu ========== */

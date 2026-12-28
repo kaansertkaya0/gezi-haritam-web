@@ -21,7 +21,7 @@ const Canli = (() => {
     para: c => { const b = Y.birim(), p = Y.bilgi(c)?.p?.[0], pb = p && p !== b ? p : b === 'EUR' ? 'USD' : 'EUR'; return Y.kurlar().then(({ v }) => { const n = Y.cev(1, pb, b, v.r), m = n < .02 ? 10000 : n < .2 ? 1000 : n < 2 ? 100 : 20; return n ? `${Y.say(m, Y.kisa(pb))} = ${Y.say(m * n, Y.kisa(b))}` : ''; }); },
     konus: c => { const d = c && (Y.diller(c) || []).find(x => x !== DIL && Kalip.d[x]); if (!d) return L('Hazır cümleler, sesli okunur', 'Ready phrases, read aloud'); const [y, o] = Kalip.oku(d, 0); return `${Kalip.tr[0]}: ${o || y}`; },
     otelim: c => { const o = Durak.otel(c); return o.ad || o.adres || L('Adresi şoföre göster', 'Show the driver'); }, yemek: () => L('Garsona göster', 'Show the waiter'),
-    poz: () => L('100 şehirde nerede, nasıl durmalı', 'Where and how to stand in 100 cities'),
+    poz: () => L('Bulunduğun yere uygun duruşlar', 'Poses that suit where you are'),
     turlar: () => { const n = Turum.hepsi().filter(x => x.d >= Y.bugun()).length; return n ? L(`${n} tur seni bekliyor`, n === 1 ? '1 tour coming up' : `${n} tours coming up`) : L('Tura sorulacak sorular', 'Questions to ask before you book'); }
   };
   const bilgi = (k, c, e = el('small')) => { let v; try { v = BILGI[k]?.(c); } catch (h) { console.warn('canli', k, h.message); } if (v?.then) v.then(t => { e.textContent = t || ''; }, () => {}); else e.textContent = v || ''; return e; };
