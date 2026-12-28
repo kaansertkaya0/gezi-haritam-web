@@ -102,6 +102,7 @@ const Seyahat = (() => {
   }
   let yerUlke = [];
   async function ara(T, kutu, yeni) {
+    await null; // kutu ekrana bu çağrıdan sonra eklenir; saklı sonuç varken beklenmezse liste hiç yazılmaz
     // not: saklı sonuç gösterilirken tarih yazısı. Yerin ülkesi "Plana ekle" için bulunur
     const liste = async (l, not) => {
       if (!kutu.firstChild) kutu.replaceChildren(p(`Searching: ${T[2]}…`)); // saklı liste de ülke bulunana kadar boş görünmesin
