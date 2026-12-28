@@ -419,3 +419,4 @@ canvas.ucusharita{position:static;display:block;height:auto;width:calc(100% + 2*
 
 /* Vize dosyam ve evcil hayvan (evrak.js) */
 .vizetarih{margin:var(--b3) 0;padding:14px 16px;border-radius:var(--k2);background:var(--fill)}.vizetarih p{margin:4px 0 0;color:var(--ink)}.vizetarih b{font-family:var(--baslik);font-size:22px;line-height:26px;white-space:nowrap}.vizebilgi{margin:var(--b3) 0;border-top:1px solid var(--line)}.vizebilgi dt{font-weight:700;padding-top:12px}.vizebilgi dd{margin:2px 0 0;padding-bottom:12px;border-bottom:1px solid var(--line);color:var(--soft)}
+.temsil i.durum{display:block;font-style:normal;font-weight:700;color:var(--ink)}.temsil i.acik{color:var(--iyi)}.temsil i.kapali{color:var(--alarm)}
