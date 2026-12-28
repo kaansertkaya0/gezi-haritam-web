@@ -165,7 +165,7 @@ const Turum = (() => {
     if (!b && x.d > g) return ['', gunAd(x.d)]; return ['', b && n >= b ? 'Tur başladı, iyi gezmeler.' : 'Tur bugün.'];
   }
   function kart(x) {
-    const out = [], ip = el('div'), K = el('div', { className: 'tkart' }), dugme = el('div'), tak = el('div', { className: 'tam' }), harita = () => x.lat != null ? Y.yol(x, 'walking') : Y.harita([x.by, Y.ad(x.c)].filter(Boolean).join(', '));
+    const out = [], ip = el('div'), K = el('div', { className: 'tkart' }), dugme = el('div'), tak = el('div', { className: 'tam' }), harita = () => Y.yol(x.lat != null ? x : { q: [x.by, Y.ad(x.c)].filter(Boolean).join(', ') }, 'walking');
     const ciz = () => {
       const [a, b] = geri(x), T = telNo(x.tel), sat = (k, v) => v ? el('div', { className: 'sat' }, el('small', { textContent: k }), el('b', { textContent: v })) : '';
       ip.replaceChildren(TurEk.iptal(x, x.ad, 'tur-' + x.id), TurEk.sinir(x)); K.replaceChildren(el('small', { textContent: x.d ? (x.d === bugun(x) ? 'Bugün, ' : '') + gunAd(x.d) : x.ad }), a ? el('p', { className: 'say' }, el('b', { textContent: a }), ' ' + b) : el('p', { className: 'say', textContent: b }),

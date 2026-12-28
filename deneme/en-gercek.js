@@ -37,7 +37,7 @@ const Gercek = (() => {
   // Çok duraklı gezide durakları sırayla bağlayan hat; altında beyaz pervaz, uydu görüntüsünde de okunsun
   let hatli = false;
   function hatCiz() {
-    if (!M?.getStyle()) return; const l = hatli ? yerler : [], data = { type: 'FeatureCollection', features: l.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: l.map(o => [o.lon, o.lat]) } }] : [] }, s = M.getSource('hat'); if (s) return s.setData(data); if (!l.length) return;
+    if (!M?.getStyle()) return; const l = Array.isArray(hatli) ? hatli : hatli ? yerler.map(o => [o.lon, o.lat]) : [], data = { type: 'FeatureCollection', features: l.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: l } }] : [] }, s = M.getSource('hat'); if (s) return s.setData(data); if (!l.length) return;
     M.addSource('hat', { type: 'geojson', data }); for (const [id, renk, en] of [['hat-pervaz', '#fff', 8], ['hat', '#0f5b6e', 4]]) M.addLayer({ id, type: 'line', source: 'hat', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': renk, 'line-width': en } });
   }
   const kapali = r => { const a = r[0], b = r[r.length - 1]; return a[0] === b[0] && a[1] === b[1] ? r : [...r, a]; };
@@ -90,7 +90,7 @@ const Gercek = (() => {
     for (const i of igne) i.remove(); igne = yerler.map((o, i) => { const b = el('button', { className: 'igne', textContent: i + 1, ariaLabel: o.n }); b.onclick = e => { e.stopPropagation(); kart(o); M.easeTo({ center: [o.lon, o.lat], offset: [0, -Sayfa.alt / 2 - 30], duration: 400 }); }; return new maplibregl.Marker({ element: b, anchor: 'bottom' }).setLngLat([o.lon, o.lat]).addTo(M); });
   }
   let gitT = 0; // ekran boyu değişirken başlayan hareketi harita motoru yarıda keser; boy oturunca git
-  function git(b, hemen, ek) { if (!b) return; if (!M) { bekleyen = b; return; } clearTimeout(gitT); gitT = setTimeout(() => { M.resize(); M.fitBounds(b, { padding: ek ? { ...pay(24), top: 116, bottom: pay(0).bottom + 130 } : pay(0), maxZoom: 16, animate: !hemen, duration: 800 }); }, 150); }
+  function git(b, hemen, ek) { if (!b) return; if (!M) { bekleyen = b; return; } clearTimeout(gitT); gitT = setTimeout(() => { M.resize(); M.fitBounds(b, { padding: ek ? { ...pay(24), top: Array.isArray(hatli) ? 190 : 116, bottom: pay(0).bottom + 130 } : pay(0), maxZoom: 16, animate: !hemen, duration: 800 }); }, 150); }
 
   const G = {
     kur(a) { A = a; for (const b of $('tur').children) b.onclick = () => { try { localStorage.setItem('harita-tur', b.dataset.t); } catch {} G.sec(b.dataset.t); }; $('ben').onclick = G.bul; },
@@ -111,7 +111,9 @@ const Gercek = (() => {
     git, ciz,
     yenile() { for (const m of isaret.values()) m.remove(); isaret.clear(); ciz(); },
     // Seyahat listelerini haritada göster
-    async yerler(l, cizgi) { yerler = l; hatli = !!cizgi; kart(); if (M?.getSource('bolge')) hatCiz(); if (!l.length) { if (M) igneler(); return; } const lo = l.map(o => o.lon), la = l.map(o => o.lat), b = [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]]; if (M) igneler(); Sayfa.git('alt', { sessiz: true }); await G.sec(tur || 'sokak', b); git(b, false, true); },
+    async yerler(l, cizgi) { yerler = l; hatli = Array.isArray(cizgi) ? cizgi : !!cizgi; kart(); if (M?.getSource('bolge')) hatCiz(); if (!l.length) { if (M) igneler(); return; } const yol = Array.isArray(hatli) ? hatli : [], lo = [...l.map(o => o.lon), ...yol.map(q => q[0])], la = [...l.map(o => o.lat), ...yol.map(q => q[1])], b = [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]]; if (M) igneler(); Sayfa.git('alt', { sessiz: true }); await G.sec(tur || 'sokak', b); git(b, false, true); },
+    // Yol takibinde konum noktası; harita elle oynatılmadıysa noktayı izler
+    konum(k) { if (!M || !tur) return; if (!ben) ben = new maplibregl.Marker({ element: el('div', { className: 'ben' }) }).setLngLat([k.lon, k.lat]).addTo(M); else ben.setLngLat([k.lon, k.lat]); if (!M.getBounds().contains([k.lon, k.lat])) M.easeTo({ center: [k.lon, k.lat], duration: 500 }); },
     async bul() {
       const b = $('ben'); b.disabled = true; try { const k = await A.konumum(); if (!tur) await G.sec('sokak'); if (!M) return; ben?.remove(); ben = new maplibregl.Marker({ element: el('div', { className: 'ben' }) }).setLngLat([k.lon, k.lat]).addTo(M); if (Sayfa.yer === 'tam') Sayfa.git('yari', { sessiz: true }); const y = pay(0); M.flyTo({ center: [k.lon, k.lat], zoom: 15, duration: 1200, offset: [(y.left - y.right) / 2, (y.top - y.bottom) / 2] }); } catch { duyur("Could not get your location. Allow location access in settings."); setTimeout(() => duyur(''), 4000); } b.disabled = false;
     }
