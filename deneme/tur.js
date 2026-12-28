@@ -180,7 +180,7 @@ const Turum = (() => {
     const bos = !x.d && !x.s && !x.by, d = el('details', { className: 'acilir', open: bos }, el('summary', { textContent: bos ? 'Kartı doldur' : 'Bilgileri değiştir' }),
       el('div', { className: 'row' }, alan('d', 'Tur günü', { type: 'date' }), x.tu === 'cok' ? alan('dz', 'Dönüş günü', { type: 'date' }) : ''), el('div', { className: 'row' }, alan('s', 'Buluşma saati', { type: 'time' }), alan('don', 'Dönüş saati', { type: 'time' })),
       alan('by', 'Buluşma yeri', { placeholder: 'Örneğin otelin ana kapısı, adres' }), isle, yer, alan('tel', 'Rehberin ya da acentenin telefonu', { type: 'tel', placeholder: '+90 5…' }), el('div', { className: 'row' }, alan('reh', 'Rehberin adı'), alan('pl', 'Araç, plaka')), alan('nt', 'Not', { placeholder: 'Örneğin ikinci otobüs, koltuk 14' }));
-    out.push(K, dugme, d, h2('Unutma'), tak, p((dilim(x) ? `Saatler ${Y.ad(x.c)} saatiyle.` : 'Saatler telefonunun saatiyle.') + ' Kart internetsiz de açılır. Yazdıkların yalnız bu telefonda durur.', 'dip')); ciz();
+    out.push(K, dugme, Planek.turDugme(x), d, h2('Unutma'), tak, p((dilim(x) ? `Saatler ${Y.ad(x.c)} saatiyle.` : 'Saatler telefonunun saatiyle.') + ' Kart internetsiz de açılır. Yazdıkların yalnız bu telefonda durur.', 'dip')); ciz();
     clearInterval(sayac); sayac = setInterval(() => { if (!K.isConnected) return clearInterval(sayac); ciz(); }, 20000);
     return out;
   }

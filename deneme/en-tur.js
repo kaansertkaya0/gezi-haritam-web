@@ -180,7 +180,7 @@ const Turum = (() => {
     const bos = !x.d && !x.s && !x.by, d = el('details', { className: 'acilir', open: bos }, el('summary', { textContent: bos ? "Fill in the card" : "Edit details" }),
       el('div', { className: 'row' }, alan('d', "Tour date", { type: 'date' }), x.tu === 'cok' ? alan('dz', "Return date", { type: 'date' }) : ''), el('div', { className: 'row' }, alan('s', "Meeting time", { type: 'time' }), alan('don', "Return time", { type: 'time' })),
       alan('by', "Meeting point", { placeholder: "For example hotel main entrance, address" }), isle, yer, alan('tel', "Phone of the guide or agency", { type: 'tel', placeholder: '+90 5…' }), el('div', { className: 'row' }, alan('reh', "Guide's name"), alan('pl', "Vehicle, plate")), alan('nt', "Note", { placeholder: "For example second bus, seat 14" }));
-    out.push(K, dugme, d, h2("Do not forget"), tak, p((dilim(x) ? `Times are in the time zone of ${Y.ad(x.c)}.` : "Times are in your phone's time zone.") + " The card also opens offline. What you write stays on this phone.", 'dip')); ciz();
+    out.push(K, dugme, Planek.turDugme(x), d, h2("Do not forget"), tak, p((dilim(x) ? `Times are in the time zone of ${Y.ad(x.c)}.` : "Times are in your phone's time zone.") + " The card also opens offline. What you write stays on this phone.", 'dip')); ciz();
     clearInterval(sayac); sayac = setInterval(() => { if (!K.isConnected) return clearInterval(sayac); ciz(); }, 20000);
     return out;
   }
