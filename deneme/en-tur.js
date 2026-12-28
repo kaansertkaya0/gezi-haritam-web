@@ -59,7 +59,7 @@ const Turum = (() => {
   const sonGun = x => { const b = bitis(x); return b && x.don && x.s && x.don <= x.s && !(x.dz > x.d) ? ertesi(x.d) : x.dz && x.dz > x.d ? x.dz : x.d; };
   const bitti = x => !!x.d && (sonGun(x) < bugun(x) || (bitis(x) || Infinity) < Date.now() - 36e5);
   const gunAd = g => new Date(g + 'T12:00').toLocaleDateString(YEREL, { day: 'numeric', month: 'long', weekday: 'long' });
-  const sure = ms => { const d = Math.max(1, Math.ceil(ms / 6e4)), g = Math.floor(d / 1440), s = Math.floor(d % 1440 / 60), k = d % 60; return [g && g + " days", s && s + " h", !g && k && k + " min"].filter(Boolean).join(' '); };
+  const sure = ms => { const d = Math.max(1, Math.ceil(ms / 6e4)), g = Math.floor(d / 1440), s = Math.floor(d % 1440 / 60), k = d % 60; return [g && `${Cog(g, "day", "days")}`, s && s + " h", !g && k && k + " min"].filter(Boolean).join(' '); };
 
   // ---- 1. Tur almadan sor ----
   const cevapsiz = x => sorular(x).filter(([k]) => !x.so[k]?.trim());
@@ -78,8 +78,8 @@ const Turum = (() => {
     not.setAttribute('role', 'status');
     const tazele = () => {
       const n = cevapsiz(x).length, m = mesaj(x, dil), top = sorular(x).length;
-      say.textContent = n ? n === top ? `Ask these ${top} questions before you pay.` : `${top - n} answered, ${n} still open.` : "All questions are answered.";
-      kop.disabled = !n; kop.replaceChildren(Ikon('copy'), n ? `Copy ${n} questions` : "Nothing left to ask");
+      say.textContent = n ? n === top ? `Ask these ${Cog(top, "question", "questions")} before you pay.` : `${top - n} answered, ${n} still open.` : "All questions are answered.";
+      kop.disabled = !n; kop.replaceChildren(Ikon('copy'), n ? `Copy ${Cog(n, "question", "questions")}` : "Nothing left to ask");
       wa.href = 'https://wa.me/?text=' + encodeURIComponent(m); wa.hidden = !n; oniz.textContent = m; oniz.lang = dil; det.hidden = !n;
       for (const [k] of sorular(x)) { const v = x.so[k]?.trim(); rozet[k].textContent = v ? "Answered" : x.sz ? "Waiting for a reply" : "Not asked"; rozet[k].className = 'rozet' + (v ? ' var' : ''); }
       for (const b of L.children) b.setAttribute('aria-pressed', b.dataset.d === dil);
@@ -113,12 +113,12 @@ const Turum = (() => {
     const goster = n => n ? String(n).replace('.', ',') : '';
     const butce = el('div');
     const tazele = () => {
-      const o = hesap(x, kur?.r), ki = x.ki || 1, acik = o.sorulmadi + o.tutarsiz, bir = (o.ana || 0) + o.ek, not = [o.sorulmadi && `${o.sorulmadi} items not asked`, o.tutarsiz && `${o.tutarsiz} amounts unknown`].filter(Boolean).join(', ');
+      const o = hesap(x, kur?.r), ki = x.ki || 1, acik = o.sorulmadi + o.tutarsiz, bir = (o.ana || 0) + o.ek, not = [o.sorulmadi && `${Cog(o.sorulmadi, "item", "items")} not asked`, o.tutarsiz && `${Cog(o.tutarsiz, "amount", "amounts")} unknown`].filter(Boolean).join(', ');
       const L = [];
       if (o.kursuz.length) L.push(p(`No exchange rate for ${[...new Set(o.kursuz)].join(', ')} on this phone, so the total cannot be worked out. It will be when you are online.`));
       else if (!x.fi && !o.ek) L.push(p("Enter the advertised price and we will add up the rest."));
       else {
-        L.push(el('small', { textContent: (ki > 1 ? `For ${ki} people: ` : '') + (acik ? "at least" : "real price") }), el('b', { className: 'buyuk', textContent: Y.say(bir * ki, Y.kisa(Y.birim())) }));
+        L.push(el('small', { textContent: (ki > 1 ? `For ${Cog(ki, "person", "people")}: ` : '') + (acik ? "at least" : "real price") }), el('b', { className: 'buyuk', textContent: Y.say(bir * ki, Y.kisa(Y.birim())) }));
         if (ki > 1) L.push(p(`${Y.say(bir, Y.kisa(Y.birim()))} per person`));
         if (o.ek) L.push(p(`Bring another ${Y.say(o.ek * ki, Y.kisa(Y.birim()))} with you.` + (o.ana ? ` That adds ${Math.round(o.ek / o.ana * 100)}% to the advertised price.` : ''), 'uyar'));
       }

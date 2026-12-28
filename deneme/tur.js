@@ -59,7 +59,7 @@ const Turum = (() => {
   const sonGun = x => { const b = bitis(x); return b && x.don && x.s && x.don <= x.s && !(x.dz > x.d) ? ertesi(x.d) : x.dz && x.dz > x.d ? x.dz : x.d; };
   const bitti = x => !!x.d && (sonGun(x) < bugun(x) || (bitis(x) || Infinity) < Date.now() - 36e5);
   const gunAd = g => new Date(g + 'T12:00').toLocaleDateString(YEREL, { day: 'numeric', month: 'long', weekday: 'long' });
-  const sure = ms => { const d = Math.max(1, Math.ceil(ms / 6e4)), g = Math.floor(d / 1440), s = Math.floor(d % 1440 / 60), k = d % 60; return [g && g + ' gün', s && s + ' saat', !g && k && k + ' dakika'].filter(Boolean).join(' '); };
+  const sure = ms => { const d = Math.max(1, Math.ceil(ms / 6e4)), g = Math.floor(d / 1440), s = Math.floor(d % 1440 / 60), k = d % 60; return [g && `${g} gün`, s && s + ' saat', !g && k && k + ' dakika'].filter(Boolean).join(' '); };
 
   // ---- 1. Tur almadan sor ----
   const cevapsiz = x => sorular(x).filter(([k]) => !x.so[k]?.trim());

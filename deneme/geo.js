@@ -51,7 +51,7 @@ const Geo = (() => {
   const near = (fs, x, y, m) => { let b = null, bd = m; for (const f of fs) if (inB(f.b, x, y, m * 3)) { const d = dist(f, x, y); if (d < bd) { bd = d; b = f; } } return b && { f: b, d: bd }; };
 
   const G = {
-    countries: [], by: {}, world: [], has,
+    countries: [], by: Object.create(null), world: [], has,
     async init() {
       const [c, w, b] = await Promise.all([getJSON('countries.json'), getJSON('world.json'), DIL === 'en' ? getJSON('bolge-en.json').catch(() => ({})) : {}]); BOLGE_AD = b;
       G.countries = c; for (const x of c) { if (DIL === 'en' && x.e) { x.a = [x.n, ...x.a || []]; x.n = x.c === 'TR' ? x.e = 'Türkiye' : x.e; } G.by[x.c] = x; }

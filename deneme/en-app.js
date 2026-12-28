@@ -210,6 +210,13 @@ const bayrak = x => /^[A-Z]{2}$/.test(x.id) && Geo.by[x.id] ? el('i', { classNam
 
 // Kutuya yazıp başka yere dokununca 'change' gelir. Ekran o an baştan çizilirse dokunulan kutu ya da düğme kaybolur; çizim dokunuş bitince yapılır
 let basili = false, bekleyen = 0; addEventListener('pointerdown', () => { basili = true; }, true); for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => { basili = false; }, true);
+// Hızlı çift dokunma: ilk dokunuş ekranı baştan çizince ikincisi parmağın altına gelen başka düğmeye düşer ("Ekle"den sonra "Sil" gibi).
+// Az önce dokunulan öğe ekrandan gittiyse, aynı noktadaki yeni ve farklı öğe o an tıklanmaz. Aynı düğme (artı, eksi) çalışır
+let sonDok = null; addEventListener('click', e => {
+  if (!e.detail) return; const o = e.target.closest?.('button,a,label,summary') || e.target, s = sonDok, ad = o.tagName + (o.ariaLabel || o.textContent), z = performance.now();
+  if (s && z - s.z < 400 && !s.o.isConnected && ad !== s.ad && Math.hypot(e.clientX - s.x, e.clientY - s.y) < 24) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+  sonDok = { o, ad, z, x: e.clientX, y: e.clientY };
+}, true);
 function tazeleSeyahat() {
   const e = window.event; clearTimeout(bekleyen); if (!(e?.type === 'change' && e.target.matches?.('textarea,input:not([type=checkbox],[type=radio],[type=file])'))) return side();
   const h = location.hash, f = () => { if (location.hash !== h) return; if (basili) return bekleyen = setTimeout(f, 40); side(); }; bekleyen = setTimeout(f, 40);
@@ -247,7 +254,7 @@ function side() {
   if (!C) {
     const u = k => new Set(photos.map(p => p[k]).filter(Boolean)).size;
     const say = Seyahat.ulkeler().map(x => x.c), gz = new Set([...gittim(), ...photos.map(p => p.c)].filter(c => say.includes(c))).size; // fotoğraftan ya da elle işaretlenen
-    if (gz) out.push(el('button', { className: 'karnem', onclick: () => nav('karne') }, el('span', {}, el('em', { textContent: `${gz} / ${say.length}` }), el('b', { textContent: "countries and regions" })), damgalik([...new Set([...photos.map(p => p.c), ...gittim()])].filter(c => say.includes(c)), 2), el('progress', { max: say.length, value: gz, ariaLabel: "My world map" })));
+    if (gz) out.push(el('button', { className: 'karnem', onclick: () => nav('karne') }, el('span', {}, el('em', { textContent: `${gz} / ${say.length}` }), el('b', { textContent: "countries and regions" })), damgalik([...new Set([...photos.map(p => p.c), ...gittim()])].filter(c => say.includes(c)), gz > 9 && innerWidth < 480 ? 1 : 2), el('progress', { max: say.length, value: gz, ariaLabel: "My world map" })));
     if (photos.length) out.push(el('div', { className: 'stats' }, ...[[u('r'), "regions"], [photos.length, "photos"]].map(([x, t]) => el('span', {}, el('b', { textContent: x }), ' ' + t))));
   } else if (m) out.push(el('p', { textContent: at.d || (at.r && !kids) ? [at.d && !m.flat && m.by[at.r].n, C.n].filter(Boolean).join(', ') + ' · ' + mine.length + " photos" : [at.r ? kids + ' ' + n2 : C.r ? C.r + ' ' + n1 : "One area", !at.r && C.r && C.d ? C.d + ' ' + n2 : '', mine.length + " photos"].filter(Boolean).join(' · ') }));
   if (C && m) out.push(el('div', { className: 'two ust' }, el('button', { className: 'soft', onclick: () => nav('rehber', at.c) }, Ikon('book-open'), "Guide"), el('button', { className: 'soft', onclick: () => nav('gez', at.c, !m.flat || at.d ? at.r : null, at.d) }, Ikon('landmark'), "Sights")));
@@ -302,14 +309,14 @@ const trips = () => plan().list;
 const fmt = (t, o) => new Date(t.slice(0, 10) + 'T12:00').toLocaleDateString(YEREL, o);
 function span(a, b) {
   const f = { day: 'numeric', month: 'long', year: 'numeric' }; if (a.slice(0, 10) === b.slice(0, 10)) return fmt(a, f);
-  return (a.slice(0, 7) === b.slice(0, 7) ? fmt(a, { day: 'numeric' }) : fmt(a, a.slice(0, 4) === b.slice(0, 4) ? { day: 'numeric', month: 'long' } : f)) + ' – ' + fmt(b, f);
+  return (a.slice(0, 7) === b.slice(0, 7) ? fmt(a, { day: 'numeric' }) : fmt(a, a.slice(0, 4) === b.slice(0, 4) ? { day: 'numeric', month: 'long' } : f)) + ' - ' + fmt(b, f);
 }
 function tripFit() {
   const q = trip.ps.map(pos).filter(Boolean); if (!q.length) return fit(m ? m.r : Geo.world);
   const x = q.map(p => fx(p[0])), y = q.map(p => p[1]), lo = l => l.reduce((a, b) => Math.min(a, b)), hi = l => l.reduce((a, b) => Math.max(a, b)), b = [lo(x), lo(y), hi(x), hi(y)];
   const w = Math.max((b[2] - b[0]) * .3, (b[3] - b[1]) * .3, at.c ? .12 : 2); return fitBox([b[0] - w, Math.max(-80, b[1] - w), b[2] + w, Math.min(82, b[3] + w)]);
 }
-const count = t => `${t.days} days · ${t.ps.length} photos`;
+const count = t => `${Cog(t.days, "day", "days")} · ${Cog(t.ps.length, "photo", "photos")}`;
 function tripSide() {
   const P = plan(), out = [], b = $('body');
   yol([["World", []], ["Trips", ['geziler']], trip && [trip.n, ['gezi', trip.id]]].filter(Boolean));
@@ -331,9 +338,9 @@ function tripSide() {
     }
     if (P.homes.length > 1 || P.home) {
       const s = el('select', { className: 'field', onchange: e => { ev.set(e.target.value); side(); } }, el('option', { value: '', textContent: "Find it for me" + (P.auto ? ` (${P.auto.n})` : '') }), ...P.homes.slice(0, 20).map(h => el('option', { value: h.k, textContent: h.n + (h.c !== P.homes[0].c ? ', ' + Geo.by[h.c]?.n : '') })), el('option', { value: 'yok', textContent: "No home, count everything as a trip" })); s.value = ev.get(); if (s.selectedIndex < 0) s.value = '';
-      out.push(el('h2', { textContent: "Where you live" }), el('p', { textContent: P.home ? `${P.home.n} counts as home, so its ${P.atHome} photos are not in your trips.` : "Choose where you live and photos from there will not count as trips." }), s);
+      out.push(el('h2', { textContent: "Where you live" }), el('p', { textContent: P.home ? `${P.home.n} counts as home, so its ${Cog(P.atHome, "photo is", "photos are")} not in your trips.` : "Choose where you live and photos from there will not count as trips." }), s);
     }
-    if (P.none) out.push(el('p', { textContent: `${P.none} photos have no date, so they are not shown in trips.` }), P.list.length || P.home ? el('button', { className: 'soft', textContent: "Add the date", onclick: tarihYaz }) : '');
+    if (P.none && (P.list.length || P.home)) out.push(el('p', { textContent: `${Cog(P.none, "photo has no date, so it is", "photos have no date, so they are")} not shown in trips.` }), el('button', { className: 'soft', textContent: "Add the date", onclick: tarihYaz }));
   }
   b.replaceChildren(...out);
 }
@@ -372,9 +379,9 @@ $('file').onchange = async e => {
     } catch (err) { console.error(err); bad.push(f.name + (/quota/.test(err?.code) ? " (storage is full)" : " (could not be saved)")); }
   }
   busy = ''; const s = [];
-  if (tagged) s.push(`${tagged} photos placed by their location tag: ${[...places].slice(0, 6).join(', ')}${places.size > 6 ? " and others" : ''}.`);
-  if (ok - tagged) s.push(`${ok - tagged} photos have no location tag, ${into.c ? "added to the open place" : "you can choose their place below"}.`);
-  if (dup) s.push(`${dup} photos were already in the album.`); if (bad.length) s.push("Not added: " + bad.join(', ') + '.');
+  if (tagged) s.push(`${Cog(tagged, "photo", "photos")} placed by their location tag: ${[...places].slice(0, 6).join(', ')}${places.size > 6 ? " and others" : ''}.`);
+  if (ok - tagged) s.push(`${Cog(ok - tagged, "photo has", "photos have")} no location tag, ${into.c ? "added to the open place" : "you can choose their place below"}.`);
+  if (dup) s.push(`${Cog(dup, "photo was", "photos were")} already in the album.`); if (bad.length) s.push("Not added: " + bad.join(', ') + '.');
   note = s.join(' '); side(); draw(); $('panel').scrollTop = 0; $('note')?.classList.add('yeni');
   if (yersiz) { await show(photos.find(p => p.id === yersiz.id) || yersiz, photos.filter(p => !p.c)); $('meta').append(el('span', { className: 'uyar', textContent: "This photo has no location. Choose its country below to put it on the map." })); } // yoksa fotoğraf hiçbir yerde görünmüyor sanılıyor
 };
@@ -394,7 +401,7 @@ const past = { get: () => localStorage.getItem('galeri-son') || '0', set: v => l
 function galBox() {
   if (!gal) return null;
   const b = el('div', { id: 'gal' });
-  if (gal.run) b.append(el('b', { textContent: `Scanning your gallery: ${gal.n} / ${gal.top || '…'}` }), el('progress', { max: gal.top || 1, value: gal.n }), el('p', { textContent: `${gal.yeni} photos placed on the map.` }));
+  if (gal.run) b.append(el('b', { textContent: `Scanning your gallery: ${gal.n} / ${gal.top || '…'}` }), el('progress', { max: gal.top || 1, value: gal.n }), el('p', { textContent: `${Cog(gal.yeni, "photo", "photos")} placed on the map.` }));
   else if (gal.izin === 'yok') b.append(el('b', { textContent: "Let me place your photos on the map" }), el('p', { textContent: "If you allow it, all gallery photos with a location go to where they were taken. Your photos never leave your phone." }), el('button', { className: 'main', textContent: "Allow gallery access", onclick: () => { if (gal.asked++) Cihaz.ayarlar(); else Cihaz.izinIste(); } }));
   else b.append(el('p', { textContent: (gal.msg || "New photos are added when you open the app.") + (gal.izin === 'kismi' ? " At the moment I can only see the photos you selected." : '') }), el('button', { className: 'soft', textContent: gal.izin === 'kismi' ? "Allow all" : "Scan again", onclick: () => gal.izin === 'kismi' ? Cihaz.ayarlar() : scan(true) }));
   return b;
@@ -431,7 +438,7 @@ window.galeriParti = (ps, n, top, son) => { gal.q = gal.q.then(async () => {
   }
   await Store.many(Seyahat.bekleyen(out)); gal.n = n; gal.top = top; gal.yeni += out.length; if (gal.izin === 'tam') past.set(son); galDraw();
 }).catch(e => { console.error(e); gal.err = 1; }); };
-window.galeriBitti = err => { gal.q = gal.q.then(() => { gal.run = 0; gal.msg = err || gal.err ? "The scan stopped. Try again." : gal.yeni ? `${gal.yeni} photos placed on the map.` : gal.top && !photos.some(p => p.g) ? "No locations found in your gallery photos. Turn on location tags in your camera settings." : gal.eski || ''; gal.err = 0; tazele(); draw(); }); };
+window.galeriBitti = err => { gal.q = gal.q.then(() => { gal.run = 0; gal.msg = err || gal.err ? "The scan stopped. Try again." : gal.yeni ? `${Cog(gal.yeni, "photo", "photos")} placed on the map.` : gal.top && !photos.some(p => p.g) ? "No locations found in your gallery photos. Turn on location tags in your camera settings." : gal.eski || ''; gal.err = 0; tazele(); draw(); }); };
 const tazele = () => { if (!at.tool) side(); }; // Seyahat'te yazılanı silmesin
 window.izinGeldi = i => { gal.izin = i; tazele(); scan(); };
 window.cihazDondu = () => { if (!gal) return; const i = Cihaz.izin(), old = gal.izin; gal.izin = i; if (i !== old) tazele(); scan(i !== old); };

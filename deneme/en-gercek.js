@@ -59,7 +59,7 @@ const Gercek = (() => {
     const yeni = new Map(); for (const o of g) yeni.set(o.ps[0].id + '|' + o.ps.length, o);
     for (const [k, m] of isaret) if (!yeni.has(k)) { m.remove(); isaret.delete(k); }
     for (const [k, o] of yeni) {
-      if (isaret.has(k)) { boy(isaret.get(k).getElement(), d, o.ps.length); continue; } const p = o.ps[0], b = el('button', { className: 'balon', ariaLabel: `${A.nerede(p)}, ${o.ps.length} photos` }, el('img', { src: Store.url(p, 'thumb'), alt: '' })); if (o.ps.length > 1) b.append(el('span', { textContent: o.ps.length }));
+      if (isaret.has(k)) { boy(isaret.get(k).getElement(), d, o.ps.length); continue; } const p = o.ps[0], b = el('button', { className: 'balon', ariaLabel: `${A.nerede(p)}, ${Cog(o.ps.length, "photo", "photos")}` }, el('img', { src: Store.url(p, 'thumb'), alt: '' })); if (o.ps.length > 1) b.append(el('span', { textContent: o.ps.length }));
       boy(b, d, o.ps.length); b.onclick = e => { e.stopPropagation(); ac2(o.ps); }; isaret.set(k, new maplibregl.Marker({ element: b }).setLngLat(o.q).addTo(M));
     }
   }

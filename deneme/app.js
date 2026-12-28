@@ -210,6 +210,13 @@ const bayrak = x => /^[A-Z]{2}$/.test(x.id) && Geo.by[x.id] ? el('i', { classNam
 
 // Kutuya yazıp başka yere dokununca 'change' gelir. Ekran o an baştan çizilirse dokunulan kutu ya da düğme kaybolur; çizim dokunuş bitince yapılır
 let basili = false, bekleyen = 0; addEventListener('pointerdown', () => { basili = true; }, true); for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => { basili = false; }, true);
+// Hızlı çift dokunma: ilk dokunuş ekranı baştan çizince ikincisi parmağın altına gelen başka düğmeye düşer ("Ekle"den sonra "Sil" gibi).
+// Az önce dokunulan öğe ekrandan gittiyse, aynı noktadaki yeni ve farklı öğe o an tıklanmaz. Aynı düğme (artı, eksi) çalışır
+let sonDok = null; addEventListener('click', e => {
+  if (!e.detail) return; const o = e.target.closest?.('button,a,label,summary') || e.target, s = sonDok, ad = o.tagName + (o.ariaLabel || o.textContent), z = performance.now();
+  if (s && z - s.z < 400 && !s.o.isConnected && ad !== s.ad && Math.hypot(e.clientX - s.x, e.clientY - s.y) < 24) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+  sonDok = { o, ad, z, x: e.clientX, y: e.clientY };
+}, true);
 function tazeleSeyahat() {
   const e = window.event; clearTimeout(bekleyen); if (!(e?.type === 'change' && e.target.matches?.('textarea,input:not([type=checkbox],[type=radio],[type=file])'))) return side();
   const h = location.hash, f = () => { if (location.hash !== h) return; if (basili) return bekleyen = setTimeout(f, 40); side(); }; bekleyen = setTimeout(f, 40);
@@ -247,7 +254,7 @@ function side() {
   if (!C) {
     const u = k => new Set(photos.map(p => p[k]).filter(Boolean)).size;
     const say = Seyahat.ulkeler().map(x => x.c), gz = new Set([...gittim(), ...photos.map(p => p.c)].filter(c => say.includes(c))).size; // fotoğraftan ya da elle işaretlenen
-    if (gz) out.push(el('button', { className: 'karnem', onclick: () => nav('karne') }, el('span', {}, el('em', { textContent: `${gz} / ${say.length}` }), el('b', { textContent: 'ülke ve bölge' })), damgalik([...new Set([...photos.map(p => p.c), ...gittim()])].filter(c => say.includes(c)), 2), el('progress', { max: say.length, value: gz, ariaLabel: 'Dünya karnem' })));
+    if (gz) out.push(el('button', { className: 'karnem', onclick: () => nav('karne') }, el('span', {}, el('em', { textContent: `${gz} / ${say.length}` }), el('b', { textContent: 'ülke ve bölge' })), damgalik([...new Set([...photos.map(p => p.c), ...gittim()])].filter(c => say.includes(c)), gz > 9 && innerWidth < 480 ? 1 : 2), el('progress', { max: say.length, value: gz, ariaLabel: 'Dünya karnem' })));
     if (photos.length) out.push(el('div', { className: 'stats' }, ...[[u('r'), 'il ya da bölge'], [photos.length, 'fotoğraf']].map(([x, t]) => el('span', {}, el('b', { textContent: x }), ' ' + t))));
   } else if (m) out.push(el('p', { textContent: at.d || (at.r && !kids) ? [at.d && !m.flat && m.by[at.r].n, C.n].filter(Boolean).join(', ') + ' · ' + mine.length + ' fotoğraf' : [at.r ? kids + ' ' + n2 : C.r ? C.r + ' ' + n1 : 'Tek parça', !at.r && C.r && C.d ? C.d + ' ' + n2 : '', mine.length + ' fotoğraf'].filter(Boolean).join(' · ') }));
   if (C && m) out.push(el('div', { className: 'two ust' }, el('button', { className: 'soft', onclick: () => nav('rehber', at.c) }, Ikon('book-open'), 'Rehber'), el('button', { className: 'soft', onclick: () => nav('gez', at.c, !m.flat || at.d ? at.r : null, at.d) }, Ikon('landmark'), 'Gezilecek')));
@@ -302,7 +309,7 @@ const trips = () => plan().list;
 const fmt = (t, o) => new Date(t.slice(0, 10) + 'T12:00').toLocaleDateString(YEREL, o);
 function span(a, b) {
   const f = { day: 'numeric', month: 'long', year: 'numeric' }; if (a.slice(0, 10) === b.slice(0, 10)) return fmt(a, f);
-  return (a.slice(0, 7) === b.slice(0, 7) ? fmt(a, { day: 'numeric' }) : fmt(a, a.slice(0, 4) === b.slice(0, 4) ? { day: 'numeric', month: 'long' } : f)) + ' – ' + fmt(b, f);
+  return (a.slice(0, 7) === b.slice(0, 7) ? fmt(a, { day: 'numeric' }) : fmt(a, a.slice(0, 4) === b.slice(0, 4) ? { day: 'numeric', month: 'long' } : f)) + ' - ' + fmt(b, f);
 }
 function tripFit() {
   const q = trip.ps.map(pos).filter(Boolean); if (!q.length) return fit(m ? m.r : Geo.world);
@@ -333,7 +340,7 @@ function tripSide() {
       const s = el('select', { className: 'field', onchange: e => { ev.set(e.target.value); side(); } }, el('option', { value: '', textContent: 'Kendin bul' + (P.auto ? ` (${P.auto.n})` : '') }), ...P.homes.slice(0, 20).map(h => el('option', { value: h.k, textContent: h.n + (h.c !== P.homes[0].c ? ', ' + Geo.by[h.c]?.n : '') })), el('option', { value: 'yok', textContent: 'Ev yok, hepsini gezi say' })); s.value = ev.get(); if (s.selectedIndex < 0) s.value = '';
       out.push(el('h2', { textContent: 'Yaşadığın yer' }), el('p', { textContent: P.home ? `${P.home.n} evin sayılıyor, oradaki ${P.atHome} fotoğraf gezilere eklenmiyor.` : 'Yaşadığın ili seçersen oradaki fotoğraflar gezi sayılmaz.' }), s);
     }
-    if (P.none) out.push(el('p', { textContent: `${P.none} fotoğrafın çekim tarihi yok, bu yüzden gezilerde görünmüyor.` }), P.list.length || P.home ? el('button', { className: 'soft', textContent: 'Tarihini yaz', onclick: tarihYaz }) : '');
+    if (P.none && (P.list.length || P.home)) out.push(el('p', { textContent: `${P.none} fotoğrafın çekim tarihi yok, bu yüzden gezilerde görünmüyor.` }), el('button', { className: 'soft', textContent: 'Tarihini yaz', onclick: tarihYaz }));
   }
   b.replaceChildren(...out);
 }

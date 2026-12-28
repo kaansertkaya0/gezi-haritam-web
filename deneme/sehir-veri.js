@@ -95,5 +95,6 @@ VA:Vatikan|Vatican`.split('\n').flatMap(s => s.slice(3).split(',').map(x => [s.s
     const uy = x => Math.max(...x.slice(1).map(n => { n = sade(n); return n === q ? 3 : n.startsWith(q) ? 2 : (' ' + n).includes(' ' + q) ? 1 : 0; }));
     return T.map(x => [x, uy(x)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([x]) => [x[0], ad(x)]);
   }
-  return { V, bul };
+  const liste = c => V.filter(x => x[0] === c).map(ad), baskent = (c, b) => ad(V.find(x => x[0] === c && x.includes(b)) || [c, b]);
+  return { V, bul, liste, baskent };
 })();
