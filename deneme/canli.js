@@ -29,7 +29,7 @@ const Canli = (() => {
   const ANA = {
     senlik: () => { const e = SenlikVeri.find(e => e.a >= Y.bugun()); return e && L(`Sıradaki: ${iki(e.ad)}, ${gunAy(e.a)}`, `Next: ${iki(e.ad)}, ${gunAy(e.a)}`); },
     saat: () => { const z = Y.bilgi(Y.yurt())?.z; return z && L(`Evde saat ${saatYaz(z)}`, `It is ${saatYaz(z)} at home`); },
-    karne: () => { const u = new Set(Y.ulkeler().map(x => x.c)), n = new Set([...Y.oku('gittim', []), ...Y.fotolar().map(f => f.c)].filter(c => u.has(c))).size; return n && L(`${n} / ${u.size} ülke ve bölge`, `${n} / ${u.size} countries and regions`); },
+    karne: () => { const u = new Set(Y.ulkeler().map(x => x.c)), n = new Set([...Y.oku('gittim', []), ...(k => Y.fotolar().map(f => f.c).filter(c => !k.has(c)))(TurEk.sayma())].filter(c => u.has(c))).size; return n && L(`${n} / ${u.size} ülke ve bölge`, `${n} / ${u.size} countries and regions`); },
     yerim: () => Y.oku('yerim', []).length > 0 && L('Kayıtlı yerin var, geri dön', 'You have a saved spot, go back')
   };
   const ana = (k, a) => { try { return ANA[k]?.() || a; } catch { return a; } };

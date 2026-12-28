@@ -165,10 +165,10 @@ const Turum = (() => {
     if (!b && x.d > g) return ['', gunAd(x.d)]; return ['', b && n >= b ? "The tour has started. Enjoy!" : "The tour is today."];
   }
   function kart(x) {
-    const out = [], K = el('div', { className: 'tkart' }), dugme = el('div'), tak = el('div', { className: 'tam' }), harita = () => x.lat != null ? Y.yol(x, 'walking') : Y.harita([x.by, Y.ad(x.c)].filter(Boolean).join(', '));
+    const out = [], ip = el('div'), K = el('div', { className: 'tkart' }), dugme = el('div'), tak = el('div', { className: 'tam' }), harita = () => x.lat != null ? Y.yol(x, 'walking') : Y.harita([x.by, Y.ad(x.c)].filter(Boolean).join(', '));
     const ciz = () => {
       const [a, b] = geri(x), T = telNo(x.tel), sat = (k, v) => v ? el('div', { className: 'sat' }, el('small', { textContent: k }), el('b', { textContent: v })) : '';
-      K.replaceChildren(el('small', { textContent: x.d ? (x.d === bugun(x) ? "Today, " : '') + gunAd(x.d) : x.ad }), a ? el('p', { className: 'say' }, el('b', { textContent: a }), ' ' + b) : el('p', { className: 'say', textContent: b }),
+      ip.replaceChildren(TurEk.iptal(x, x.ad, 'tur-' + x.id), TurEk.sinir(x)); K.replaceChildren(el('small', { textContent: x.d ? (x.d === bugun(x) ? "Today, " : '') + gunAd(x.d) : x.ad }), a ? el('p', { className: 'say' }, el('b', { textContent: a }), ' ' + b) : el('p', { className: 'say', textContent: b }),
         el('div', { className: 'saatler' }, x.s ? el('div', {}, el('small', { textContent: "Meeting point" }), el('b', { textContent: x.s })) : '', x.don ? el('div', {}, el('small', { textContent: "Return" }), el('b', { textContent: x.don }), sonGun(x) !== x.d && x.d ? el('small', { textContent: gunAd(sonGun(x)) }) : '') : ''),
         sat("Meeting point", x.by), sat("Guide", x.reh), sat("Vehicle", x.pl), sat("Note", x.nt));
       dugme.replaceChildren(T.length > 2 ? el('a', { className: 'main ara', href: 'tel:' + T }, Ikon('phone'), x.reh ? "Call " + x.reh : "Call the guide") : '', x.by || x.lat != null ? Y.dis("📍 Directions to the meeting point", harita()) : '');
@@ -179,8 +179,8 @@ const Turum = (() => {
     const isle = btn("📍 I am at the meeting point now, save it", () => { yer.textContent = "Finding your location…"; Y.konum().then(o => { yaz(x, y => { y.lat = +o.lat.toFixed(5); y.lon = +o.lon.toFixed(5); }); yer.textContent = "Place saved on the map."; ciz(); }, () => { yer.textContent = "Could not get your location. Allow location access and try again."; }); });
     const bos = !x.d && !x.s && !x.by, d = el('details', { className: 'acilir', open: bos }, el('summary', { textContent: bos ? "Fill in the card" : "Edit details" }),
       el('div', { className: 'row' }, alan('d', "Tour date", { type: 'date' }), x.tu === 'cok' ? alan('dz', "Return date", { type: 'date' }) : ''), el('div', { className: 'row' }, alan('s', "Meeting time", { type: 'time' }), alan('don', "Return time", { type: 'time' })),
-      alan('by', "Meeting point", { placeholder: "For example hotel main entrance, address" }), isle, yer, alan('tel', "Phone of the guide or agency", { type: 'tel', placeholder: '+90 5…' }), el('div', { className: 'row' }, alan('reh', "Guide's name"), alan('pl', "Vehicle, plate")), alan('nt', "Note", { placeholder: "For example second bus, seat 14" }));
-    out.push(K, dugme, Planek.turDugme(x), d, h2("Do not forget"), tak, p((dilim(x) ? `Times are in the time zone of ${Y.ad(x.c)}.` : "Times are in your phone's time zone.") + " The card also opens offline. What you write stays on this phone.", 'dip')); ciz();
+      alan('by', "Meeting point", { placeholder: "For example hotel main entrance, address" }), isle, yer, alan('tel', "Phone of the guide or agency", { type: 'tel', placeholder: '+90 5…' }), el('div', { className: 'row' }, alan('reh', "Guide's name"), alan('pl', "Vehicle, plate")), alan('nt', "Note", { placeholder: "For example second bus, seat 14" }), alan('ip', "Last day for free cancellation", { type: 'date' }), TurEk.sinirSor(x, v => { yaz(x, y => { y.si = v; }); ciz(); }));
+    out.push(K, dugme, TurEk.bitince(x), ip, Planek.turDugme(x), TurEk.dinleDugme(x), d, bitti(x) ? '' : TurEk.canta(x), ...TurEk.fotolar(x), h2("Share the card"), ...TurEk.gonder(x), h2("Do not forget"), tak, p((dilim(x) ? `Times are in the time zone of ${Y.ad(x.c)}.` : "Times are in your phone's time zone.") + " The card also opens offline. What you write stays on this phone.", 'dip')); ciz();
     clearInterval(sayac); sayac = setInterval(() => { if (!K.isConnected) return clearInterval(sayac); ciz(); }, 20000);
     return out;
   }
@@ -192,8 +192,9 @@ const Turum = (() => {
     const x = bul(id); if (!x) { setTimeout(() => nav('turlar')); return ["Tour", []]; } x.so ||= {}; x.k ||= {};
     const s = SEKME.find(q => q[0] === sk) || SEKME.find(q => q[0] === (yakinMi(x) ? 'kart' : 'sor')), T = el('div', { className: 'ikili sekme' }, ...SEKME.map(([k, t]) => { const b = el('button', { textContent: t, onclick: () => k !== s[0] && nav('tur', id, k) }); b.setAttribute('aria-pressed', k === s[0]); return b; })); T.setAttribute('role', 'group'); T.setAttribute('aria-label', "Tour sections");
     const ad = el('input', { className: 'field', value: x.ad, maxLength: 80, oninput: e => { yaz(x, y => y.ad = e.target.value.trim() || tur(y)[2]); document.getElementById('title').textContent = x.ad; }, onchange: () => s[0] === 'sor' && Y.side() });
-    const sl = btn("Delete this tour", () => { if (sl.dataset.e) { kaydet(hepsi().filter(y => y.id !== id)); return nav('turlar'); } sl.dataset.e = 1; sl.textContent = "Are you sure? Yes, delete it"; });
-    return [x.ad, [T, el('div', { id: 'tkay', className: 'not' }), ...s[2](x), h2("Tour"), el('label', { textContent: "Tour name" }, ad), p(`${tur(x)[2]}, ${Y.ad(x.c)}`), sl]];
+    const sl = btn("Delete this tour", () => { if (sl.dataset.e) { kaydet(hepsi().filter(y => y.id !== id)); TurEk.temizle(id); return nav('turlar'); } sl.dataset.e = 1; sl.textContent = "Are you sure? Yes, delete it"; });
+    const ac = el('input', { className: 'field', value: x.ac || '', maxLength: 80, placeholder: "The company selling the tour", oninput: e => yaz(x, y => { y.ac = e.target.value.trim(); }), onchange: () => Y.side() });
+    return [x.ad, [T, el('div', { id: 'tkay', className: 'not' }), TurEk.gecmis(x), ...s[2](x), h2("Tour"), el('label', { textContent: "Tour name" }, ad), el('label', { textContent: "Name of the agency" }, ac), p(`${tur(x)[2]}, ${Y.ad(x.c)}`), sl]];
   }
   function yeni() {
     const pl = Y.planlar().find(q => !q.z || q.z >= new Date().toISOString().slice(0, 10)), s = el('select', { className: 'field' }, ...Y.ulkeler().map(u => el('option', { value: u.c, textContent: u.n }))); s.value = hepsi()[0]?.c || pl?.c || 'TR';
@@ -215,5 +216,5 @@ const Turum = (() => {
     return el('button', { className: 'tkart onde', onclick: () => nav('tur', x.id, 'kart') }, el('small', { textContent: x.d <= bugun(x) ? "Today's tour" : "Tomorrow's tour" }), el('b', { textContent: x.ad }), el('span', { textContent: [x.s && "Meet at " + x.s, x.by].filter(Boolean).join(', ') || "Open the card" }));
   }
   const gecerli = x => x && typeof x.id === 'string' && /^\w+$/.test(x.id) && typeof x.ad === 'string';
-  return { kur: y => { Y = y; }, ekran: { turlar: liste, turyeni: yeni, tur: ac }, onde, hepsi, ulke: id => bul(id)?.c, birlestir: l => { const v = hepsi(), s = new Set(v.map(x => x.id)), y = (Array.isArray(l) ? l : []).filter(x => gecerli(x) && !s.has(x.id)); return !y.length || kaydet([...v, ...y]); } };
+  return { kur: y => { Y = y; }, ekran: { turlar: liste, turyeni: yeni, tur: ac }, onde, hepsi, bul, bitti, sonGun, kopyala, TURLER: TUR.map(t => t[0]), degis: (id, f) => { const x = bul(id); if (x) yaz(x, f); }, ekle: x => { const y = { ...x, id: Date.now().toString(36) }; return kaydet([y, ...hepsi()]) && y.id; }, ulke: id => bul(id)?.c, birlestir: l => { const v = hepsi(), s = new Set(v.map(x => x.id)), y = (Array.isArray(l) ? l : []).filter(x => gecerli(x) && !s.has(x.id)); return !y.length || kaydet([...v, ...y]); } };
 })();

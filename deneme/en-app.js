@@ -456,7 +456,7 @@ let cur = null, set = [], capT = 0;
 const sel = (s, l, val, none) => s.replaceChildren(...(none ? [el('option', { value: '', textContent: none })] : []), ...l.map(x => el('option', { value: x.id, textContent: x.n, selected: x.id === val })));
 async function show(p, ps) {
   flush(); cur = p; set = ps; const i = ps.findIndex(q => q.id === p.id); $('pv').hidden = i <= 0; $('nx').hidden = i >= ps.length - 1;
-  $('big').src = Store.url(p, 'full'); $('big').alt = where(p); $('cap').value = p.cap || ''; $('del').className = ''; $('del').textContent = p.g ? "Remove from the map" : "Delete photo";
+  TurEk.ses(p); $('big').src = Store.url(p, 'full'); $('big').alt = where(p); $('cap').value = p.cap || ''; $('del').className = ''; $('del').textContent = p.g ? "Remove from the map" : "Delete photo";
   const w = el('b', { textContent: where(p) }), t = p.t ? new Date(p.t).toLocaleDateString(YEREL, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   $('meta').replaceChildren(w, [t, p.lat != null && "with location tag"].filter(Boolean).join(' · '));
   $('yerdeg').firstElementChild.textContent = p.c ? "Change place" : "Choose place"; tardeg.firstElementChild.textContent = p.t ? "Change date" : "Add the date"; tarihKutu.value = (p.t || '').slice(0, 10);
@@ -488,13 +488,13 @@ function kaydir() {
   };
 }
 const step = n => { const q = set[set.findIndex(p => p.id === cur.id) + n]; if (q) show(q, set); };
-$('pv').onclick = () => step(-1); $('nx').onclick = () => step(1); $('x').onclick = () => $('dlg').close(); $('dlg').onclose = () => { flush(); cur = null; setTimeout(() => { if (!cur) $('big').removeAttribute('src'); }, 260); side(); };
+$('pv').onclick = () => step(-1); $('nx').onclick = () => step(1); $('x').onclick = () => $('dlg').close(); $('dlg').onclose = () => { flush(); TurEk.ses(null); cur = null; setTimeout(() => { if (!cur) $('big').removeAttribute('src'); }, 260); side(); };
 kaydir();
-$('alt').prepend(Ani.fotoDugme(() => cur));
+$('alt').prepend(Ani.fotoDugme(() => cur)); $('cap').after(TurEk.kutu);
 $('dlg').onkeydown = e => { if (/TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); };
 $('del').onclick = async () => {
   if (!$('del').className) { $('del').className = 'sure'; $('del').textContent = cur.g ? "Remove from the map, keep in the gallery" : "Delete permanently? Yes, delete"; return; }
-  const p = cur; try { p.g ? await Store.update(p, { hid: 1 }) : await Store.del(p); } catch (e) { console.error(e); $('del').textContent = "Could not delete. Try again"; return; } photos = photos.filter(q => q.id !== p.id); delete imgs[p.id]; $('cap').value = p.cap || ''; $('dlg').close(); draw();
+  const p = cur; try { p.g ? await Store.update(p, { hid: 1 }) : (await Store.del(p), TurEk.sesSil(p)); } catch (e) { console.error(e); $('del').textContent = "Could not delete. Try again"; return; } photos = photos.filter(q => q.id !== p.id); delete imgs[p.id]; $('cap').value = p.cap || ''; $('dlg').close(); draw();
 };
 
 // ---- Başlangıç ----

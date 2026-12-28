@@ -165,10 +165,10 @@ const Turum = (() => {
     if (!b && x.d > g) return ['', gunAd(x.d)]; return ['', b && n >= b ? 'Tur başladı, iyi gezmeler.' : 'Tur bugün.'];
   }
   function kart(x) {
-    const out = [], K = el('div', { className: 'tkart' }), dugme = el('div'), tak = el('div', { className: 'tam' }), harita = () => x.lat != null ? Y.yol(x, 'walking') : Y.harita([x.by, Y.ad(x.c)].filter(Boolean).join(', '));
+    const out = [], ip = el('div'), K = el('div', { className: 'tkart' }), dugme = el('div'), tak = el('div', { className: 'tam' }), harita = () => x.lat != null ? Y.yol(x, 'walking') : Y.harita([x.by, Y.ad(x.c)].filter(Boolean).join(', '));
     const ciz = () => {
       const [a, b] = geri(x), T = telNo(x.tel), sat = (k, v) => v ? el('div', { className: 'sat' }, el('small', { textContent: k }), el('b', { textContent: v })) : '';
-      K.replaceChildren(el('small', { textContent: x.d ? (x.d === bugun(x) ? 'Bugün, ' : '') + gunAd(x.d) : x.ad }), a ? el('p', { className: 'say' }, el('b', { textContent: a }), ' ' + b) : el('p', { className: 'say', textContent: b }),
+      ip.replaceChildren(TurEk.iptal(x, x.ad, 'tur-' + x.id), TurEk.sinir(x)); K.replaceChildren(el('small', { textContent: x.d ? (x.d === bugun(x) ? 'Bugün, ' : '') + gunAd(x.d) : x.ad }), a ? el('p', { className: 'say' }, el('b', { textContent: a }), ' ' + b) : el('p', { className: 'say', textContent: b }),
         el('div', { className: 'saatler' }, x.s ? el('div', {}, el('small', { textContent: 'Buluşma' }), el('b', { textContent: x.s })) : '', x.don ? el('div', {}, el('small', { textContent: 'Dönüş' }), el('b', { textContent: x.don }), sonGun(x) !== x.d && x.d ? el('small', { textContent: gunAd(sonGun(x)) }) : '') : ''),
         sat('Buluşma yeri', x.by), sat('Rehber', x.reh), sat('Araç', x.pl), sat('Not', x.nt));
       dugme.replaceChildren(T.length > 2 ? el('a', { className: 'main ara', href: 'tel:' + T }, Ikon('phone'), x.reh ? 'Ara: ' + x.reh : 'Rehberi ara') : '', x.by || x.lat != null ? Y.dis('📍 Buluşma yerine yol tarifi', harita()) : '');
@@ -179,8 +179,8 @@ const Turum = (() => {
     const isle = btn('📍 Şu an buluşma yerindeyim, kaydet', () => { yer.textContent = 'Konumun bulunuyor…'; Y.konum().then(o => { yaz(x, y => { y.lat = +o.lat.toFixed(5); y.lon = +o.lon.toFixed(5); }); yer.textContent = 'Haritadaki yeri kaydedildi.'; ciz(); }, () => { yer.textContent = 'Konumuna ulaşamadım. Konum iznini açıp yeniden dene.'; }); });
     const bos = !x.d && !x.s && !x.by, d = el('details', { className: 'acilir', open: bos }, el('summary', { textContent: bos ? 'Kartı doldur' : 'Bilgileri değiştir' }),
       el('div', { className: 'row' }, alan('d', 'Tur günü', { type: 'date' }), x.tu === 'cok' ? alan('dz', 'Dönüş günü', { type: 'date' }) : ''), el('div', { className: 'row' }, alan('s', 'Buluşma saati', { type: 'time' }), alan('don', 'Dönüş saati', { type: 'time' })),
-      alan('by', 'Buluşma yeri', { placeholder: 'Örneğin otelin ana kapısı, adres' }), isle, yer, alan('tel', 'Rehberin ya da acentenin telefonu', { type: 'tel', placeholder: '+90 5…' }), el('div', { className: 'row' }, alan('reh', 'Rehberin adı'), alan('pl', 'Araç, plaka')), alan('nt', 'Not', { placeholder: 'Örneğin ikinci otobüs, koltuk 14' }));
-    out.push(K, dugme, Planek.turDugme(x), d, h2('Unutma'), tak, p((dilim(x) ? `Saatler ${Y.ad(x.c)} saatiyle.` : 'Saatler telefonunun saatiyle.') + ' Kart internetsiz de açılır. Yazdıkların yalnız bu telefonda durur.', 'dip')); ciz();
+      alan('by', 'Buluşma yeri', { placeholder: 'Örneğin otelin ana kapısı, adres' }), isle, yer, alan('tel', 'Rehberin ya da acentenin telefonu', { type: 'tel', placeholder: '+90 5…' }), el('div', { className: 'row' }, alan('reh', 'Rehberin adı'), alan('pl', 'Araç, plaka')), alan('nt', 'Not', { placeholder: 'Örneğin ikinci otobüs, koltuk 14' }), alan('ip', 'Ücretsiz iptal için son gün', { type: 'date' }), TurEk.sinirSor(x, v => { yaz(x, y => { y.si = v; }); ciz(); }));
+    out.push(K, dugme, TurEk.bitince(x), ip, Planek.turDugme(x), TurEk.dinleDugme(x), d, bitti(x) ? '' : TurEk.canta(x), ...TurEk.fotolar(x), h2('Kartı paylaş'), ...TurEk.gonder(x), h2('Unutma'), tak, p((dilim(x) ? `Saatler ${Y.ad(x.c)} saatiyle.` : 'Saatler telefonunun saatiyle.') + ' Kart internetsiz de açılır. Yazdıkların yalnız bu telefonda durur.', 'dip')); ciz();
     clearInterval(sayac); sayac = setInterval(() => { if (!K.isConnected) return clearInterval(sayac); ciz(); }, 20000);
     return out;
   }
@@ -192,8 +192,9 @@ const Turum = (() => {
     const x = bul(id); if (!x) { setTimeout(() => nav('turlar')); return ['Tur', []]; } x.so ||= {}; x.k ||= {};
     const s = SEKME.find(q => q[0] === sk) || SEKME.find(q => q[0] === (yakinMi(x) ? 'kart' : 'sor')), T = el('div', { className: 'ikili sekme' }, ...SEKME.map(([k, t]) => { const b = el('button', { textContent: t, onclick: () => k !== s[0] && nav('tur', id, k) }); b.setAttribute('aria-pressed', k === s[0]); return b; })); T.setAttribute('role', 'group'); T.setAttribute('aria-label', 'Tur bölümleri');
     const ad = el('input', { className: 'field', value: x.ad, maxLength: 80, oninput: e => { yaz(x, y => y.ad = e.target.value.trim() || tur(y)[2]); document.getElementById('title').textContent = x.ad; }, onchange: () => s[0] === 'sor' && Y.side() });
-    const sl = btn('Bu turu sil', () => { if (sl.dataset.e) { kaydet(hepsi().filter(y => y.id !== id)); return nav('turlar'); } sl.dataset.e = 1; sl.textContent = 'Emin misin? Evet, turu sil'; });
-    return [x.ad, [T, el('div', { id: 'tkay', className: 'not' }), ...s[2](x), h2('Tur'), el('label', { textContent: 'Turun adı' }, ad), p(`${tur(x)[2]}, ${Y.ad(x.c)}`), sl]];
+    const sl = btn('Bu turu sil', () => { if (sl.dataset.e) { kaydet(hepsi().filter(y => y.id !== id)); TurEk.temizle(id); return nav('turlar'); } sl.dataset.e = 1; sl.textContent = 'Emin misin? Evet, turu sil'; });
+    const ac = el('input', { className: 'field', value: x.ac || '', maxLength: 80, placeholder: 'Turu satan şirket', oninput: e => yaz(x, y => { y.ac = e.target.value.trim(); }), onchange: () => Y.side() });
+    return [x.ad, [T, el('div', { id: 'tkay', className: 'not' }), TurEk.gecmis(x), ...s[2](x), h2('Tur'), el('label', { textContent: 'Turun adı' }, ad), el('label', { textContent: 'Acentenin adı' }, ac), p(`${tur(x)[2]}, ${Y.ad(x.c)}`), sl]];
   }
   function yeni() {
     const pl = Y.planlar().find(q => !q.z || q.z >= new Date().toISOString().slice(0, 10)), s = el('select', { className: 'field' }, ...Y.ulkeler().map(u => el('option', { value: u.c, textContent: u.n }))); s.value = hepsi()[0]?.c || pl?.c || 'TR';
@@ -215,5 +216,5 @@ const Turum = (() => {
     return el('button', { className: 'tkart onde', onclick: () => nav('tur', x.id, 'kart') }, el('small', { textContent: x.d <= bugun(x) ? 'Bugünkü turun' : 'Yarınki turun' }), el('b', { textContent: x.ad }), el('span', { textContent: [x.s && 'Buluşma ' + x.s, x.by].filter(Boolean).join(', ') || 'Kartı aç' }));
   }
   const gecerli = x => x && typeof x.id === 'string' && /^\w+$/.test(x.id) && typeof x.ad === 'string';
-  return { kur: y => { Y = y; }, ekran: { turlar: liste, turyeni: yeni, tur: ac }, onde, hepsi, ulke: id => bul(id)?.c, birlestir: l => { const v = hepsi(), s = new Set(v.map(x => x.id)), y = (Array.isArray(l) ? l : []).filter(x => gecerli(x) && !s.has(x.id)); return !y.length || kaydet([...v, ...y]); } };
+  return { kur: y => { Y = y; }, ekran: { turlar: liste, turyeni: yeni, tur: ac }, onde, hepsi, bul, bitti, sonGun, kopyala, TURLER: TUR.map(t => t[0]), degis: (id, f) => { const x = bul(id); if (x) yaz(x, f); }, ekle: x => { const y = { ...x, id: Date.now().toString(36) }; return kaydet([y, ...hepsi()]) && y.id; }, ulke: id => bul(id)?.c, birlestir: l => { const v = hepsi(), s = new Set(v.map(x => x.id)), y = (Array.isArray(l) ? l : []).filter(x => gecerli(x) && !s.has(x.id)); return !y.length || kaydet([...v, ...y]); } };
 })();
