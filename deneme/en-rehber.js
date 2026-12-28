@@ -100,10 +100,12 @@ const Seyahat = (() => {
   async function uzakta(T, l) {
     const v = new Set(l.map(e => e.id)), o = { ...yer }; return (await osmDene(`[out:json][timeout:20];${cevresi(T, 6000, o.lat.toFixed(3), o.lon.toFixed(3), '["wheelchair"~"^(yes|limited)$"]')}out tags center 120;`)).filter(e => !v.has(e.id)).map(e => ({ ...e, zn: 1, m: uzak(o, e) })).sort((a, b) => a.m - b.m).slice(0, 15);
   }
+  let yerUlke = [];
   async function ara(T, kutu, yeni) {
     // not: saklı sonuç gösterilirken tarih yazısı. Yerin ülkesi "Plana ekle" için bulunur
     const liste = async (l, not) => {
-      const ulk = l[0] ? (await Geo.locate(l[0].lon, l[0].lat).catch(() => null))?.c : null; if (!kutu.isConnected) return;
+      if (!kutu.firstChild) kutu.replaceChildren(p(`Searching: ${T[2]}…`)); // saklı liste de ülke bulunana kadar boş görünmesin
+      const yk = l[0] && `${l[0].lat.toFixed(1)},${l[0].lon.toFixed(1)}`; if (yk && yerUlke[0] !== yk) { const c = (await Geo.locate(l[0].lon, l[0].lat).catch(() => null))?.c; if (c) yerUlke = [yk, c]; } const ulk = yk && yerUlke[0] === yk ? yerUlke[1] : null; if (!kutu.isConnected) return;
       const satir = (e, durum) => el('li', {}, el('div', {}, el('b', { textContent: isim(e.t) || T[2] }), ...durum, el('i', { textContent: [e.m != null && metre(e.m), e.t.adres, e.t.cuisine?.replace(/[;_]/g, ' '), e.t['diet:halal'] && "halal", ...Yeni.etiket(e.t), !(durum.length && /^\s*24\/7\s*$/.test(e.t.opening_hours)) && Yeni.saatler(e.t.opening_hours)].filter(Boolean).join(' · ') })), el('div', { className: 'yandugme' }, Object.assign(dis("Directions", yol(e, !yer?.ad && e.m != null && e.m < 2500 ? 'walking' : ''), 'mini'), { ariaLabel: `${isim(e.t) || T[2]}, yol tarifi` }), isim(e.t) && ulk ? plusBtn(ulk, isim(e.t), e) : '')),
         L2 = l.length ? Yakin2.liste(l, { tur: T[0], ulk, satir, ...not ? {} : { zengin: () => zengin(T, l), uzakta: () => uzakta(T, l) } }) : null;
       kutu.replaceChildren(not ? p(not, 'uyar') : '', yer?.ad ? p(`Around the centre of ${yer.ad}. Distances are measured from the city centre.`, 'dip') : '', ...(l.length ? [L2.dugum] : [p("Nothing on record within 6 km.")]), ...Yeni.yakinNot(T[0]), l.length ? btn("🗺️ Show all on the map", () => A.haritada((L2.gorunen().length ? L2.gorunen() : l).map(e => ({ n: isim(e.t) || T[2], a: e.m != null ? metre(e.m) : '', lat: e.lat, lon: e.lon })))) : '', git(yer), yer?.ad ? btn("Search where I am", () => ara(T, kutu, 1)) : btn("Refresh my location", () => ara(T, kutu, 1)), yer?.ad ? '' : durakta, p("Places: © OpenStreetMap contributors. Some may be closed or missing.", 'dip'));
