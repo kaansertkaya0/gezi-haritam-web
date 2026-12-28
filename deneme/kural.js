@@ -116,6 +116,6 @@ const Kural = (() => {
     CA: { c: ['Parks Canada\'nın millî park ve tarihî yerleri 17 yaşına kadar ücretsiz.', 'Parks Canada\'s national parks and historic sites are free up to age 17.'], k: [['Parks Canada', 'https://parks.canada.ca/voyage-travel/admission/jeunes-youth']] }
   };
   // Türkiye'ye hediyelik: 430 avroya kadar vergisiz (15 yaş altı 150), 1.500 avroya kadar aşan kısma AB'den %30, başka yerden %60
-  const hediye = (m, ab, cocuk) => { const s = cocuk ? 150 : 430; return m <= s ? 0 : m > 1500 ? null : (m - s) * (ab ? .3 : .6); };
-  return { VN, bakildi: '2026-12-27', K, GENEL, V, M, G, hediye, uygun: (c, y) => c !== y && !(AB.includes(c) && AB.includes(y)), ab: c => AB.includes(c) };
+  const SINIR = { yetiskin: 430, cocuk: 150, ust: 1500 }, hediye = (m, ab, cocuk) => { const s = cocuk ? SINIR.cocuk : SINIR.yetiskin; return m <= s ? 0 : m > SINIR.ust ? null : (m - s) * (ab ? .3 : .6); };
+  return { VN, bakildi: '2026-12-27', K, GENEL, V, M, G, SINIR, hediye, uygun: (c, y) => c !== y && !(AB.includes(c) && AB.includes(y)), ab: c => AB.includes(c) };
 })();

@@ -17,7 +17,7 @@ const Gercek = (() => {
       adli = L.filter(l => l.type === 'symbol' && /name/.test(JSON.stringify(l.layout?.['text-field'] || ''))).map(l => l.id); for (const id of adli) M.setLayoutProperty(id, 'text-field', AD);
       for (const l of L) if (/^(boundary|label_state)/.test(l.id)) M.setLayoutProperty(l.id, 'visibility', 'none'); // sınırlar bizim bölünmemizden gelir
       M.addSource('uydu', { type: 'raster', tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg'], tileSize: 256, maxzoom: 14, attribution: '<a href="https://cloudless.eox.at" target="_blank">EOxCloudless</a> by <a href="https://eox.at" target="_blank">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2024)' });
-      M.addLayer({ id: 'uydu', type: 'raster', source: 'uydu', layout: { visibility: 'none' } }, ilk); bolgeKur(ilk); katman(); bolgeCiz();
+      M.addLayer({ id: 'uydu', type: 'raster', source: 'uydu', layout: { visibility: 'none' } }, ilk); bolgeKur(ilk); katman(); bolgeCiz(); hatCiz();
     });
     M.once('idle', () => duyur(''));
     let hata = 0; M.on('error', e => { console.warn('harita', e.error?.message); if (!hata++ && !M.isStyleLoaded()) duyur('Harita indirilemedi, internet gerekiyor.'); }); M.on('data', e => { if (e.dataType === 'style' && hata) { hata = 0; duyur(''); } });
@@ -33,6 +33,12 @@ const Gercek = (() => {
     M.addLayer({ id: 'bolge-secili', type: 'line', source: 'bolge', filter: ['==', ['get', 's'], 1], layout: { 'line-join': 'round' }, paint: { 'line-width': 3.5 } }, ilk);
     M.addLayer({ id: 'bolge-ad', type: 'symbol', source: 'bolge-ad', maxzoom: SON, layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-max-width': 8, 'text-padding': 4, 'symbol-sort-key': ['get', 'o'] }, paint: { 'text-color': '#14183a', 'text-halo-color': '#fffffff2', 'text-halo-width': 1.6 } });
     imza = '';
+  }
+  // Çok duraklı gezide durakları sırayla bağlayan hat; altında beyaz pervaz, uydu görüntüsünde de okunsun
+  let hatli = false;
+  function hatCiz() {
+    if (!M?.getStyle()) return; const l = hatli ? yerler : [], data = { type: 'FeatureCollection', features: l.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: l.map(o => [o.lon, o.lat]) } }] : [] }, s = M.getSource('hat'); if (s) return s.setData(data); if (!l.length) return;
+    M.addSource('hat', { type: 'geojson', data }); for (const [id, renk, en] of [['hat-pervaz', '#fff', 8], ['hat', '#0f5b6e', 4]]) M.addLayer({ id, type: 'line', source: 'hat', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': renk, 'line-width': en } });
   }
   const kapali = r => { const a = r[0], b = r[r.length - 1]; return a[0] === b[0] && a[1] === b[1] ? r : [...r, a]; };
   const sekil = (f, properties) => ({ type: 'Feature', properties, geometry: { type: 'MultiPolygon', coordinates: f.polys.map(q => q.map(kapali)) } });
@@ -105,7 +111,7 @@ const Gercek = (() => {
     git, ciz,
     yenile() { for (const m of isaret.values()) m.remove(); isaret.clear(); ciz(); },
     // Seyahat listelerini haritada göster
-    async yerler(l) { yerler = l; kart(); if (!l.length) { if (M) igneler(); return; } const lo = l.map(o => o.lon), la = l.map(o => o.lat), b = [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]]; if (M) igneler(); Sayfa.git('alt', { sessiz: true }); await G.sec(tur || 'sokak', b); git(b, false, true); },
+    async yerler(l, cizgi) { yerler = l; hatli = !!cizgi; kart(); if (M?.getSource('bolge')) hatCiz(); if (!l.length) { if (M) igneler(); return; } const lo = l.map(o => o.lon), la = l.map(o => o.lat), b = [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]]; if (M) igneler(); Sayfa.git('alt', { sessiz: true }); await G.sec(tur || 'sokak', b); git(b, false, true); },
     async bul() {
       const b = $('ben'); b.disabled = true; try { const k = await A.konumum(); if (!tur) await G.sec('sokak'); if (!M) return; ben?.remove(); ben = new maplibregl.Marker({ element: el('div', { className: 'ben' }) }).setLngLat([k.lon, k.lat]).addTo(M); if (Sayfa.yer === 'tam') Sayfa.git('yari', { sessiz: true }); const y = pay(0); M.flyTo({ center: [k.lon, k.lat], zoom: 15, duration: 1200, offset: [(y.left - y.right) / 2, (y.top - y.bottom) / 2] }); } catch { duyur('Konumuna ulaşamadım. Konum iznini ayarlardan aç.'); setTimeout(() => duyur(''), 4000); } b.disabled = false;
     }

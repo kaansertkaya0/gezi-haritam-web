@@ -124,7 +124,7 @@ const Turum = (() => {
       }
       if (not) L.push(p(not + ". The real amount may be higher."));
       ozet.replaceChildren(...L);
-      const pl = Y.planlar().filter(q => q.c === x.c && (!q.z || q.z >= bugun(x))), tam = !o.kursuz.length && bir > 0;
+      const pl = Y.planlar().filter(q => Durak.gecer(q, x.c) && (!q.z || q.z >= bugun(x))), tam = !o.kursuz.length && bir > 0;
       butce.replaceChildren(...(tam && pl.length ? pl.slice(0, 3).map(q => { const var_ = q.h.find(h => h.tur === x.id), ayni = var_ && Math.abs(var_.m - bir * ki) < 1; return btn(ayni ? `✓ In the budget of ${q.ad}` : var_ ? `Update the amount in ${q.ad}` : `Add to the budget of ${q.ad}`, () => { Y.planDegis(q.id, y => { y.h = y.h.filter(h => h.tur !== x.id); y.h.push({ t: x.ad, m: Math.round(bir * ki), p: Y.birim(), tur: x.id }); }); tazele(); }); }) : []));
     };
     const m = el('input', { className: 'field', inputMode: 'decimal', value: goster(x.fi), placeholder: "For example 45", oninput: e => { yaz(x, y => y.fi = Y.sayi(e.target.value)); tazele(); } });
