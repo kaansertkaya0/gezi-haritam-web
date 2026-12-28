@@ -46,15 +46,17 @@ const Dert = (() => {
     ], k: [['Citizens Advice', 'https://www.citizensadvice.org.uk/consumer/holiday-cancellations-and-compensation/get-airline-compensation-for-lost-or-delayed-luggage/'], ['service-public.gouv.fr', 'https://www.service-public.gouv.fr/particuliers/vosdroits/F11370?lang=en']] },
     { id: 'ucus', i: '✈️', t: ['Uçağım gecikti', 'Flight delayed'], hesap: 1, a: [
       { t: ['Beklerken', 'While you wait'], n: ['AB ve Türkiye çıkışlı uçuşlarda uzun gecikmede yiyecek ve içecek, gece kalırsan otel ve ulaşım bedavadır. Masadan iste; vermezlerse fişleri sakla.', 'On flights from the EU and Türkiye, food and drinks are free during a long delay, and so are a hotel and transfer overnight. Ask at the desk; if they refuse, keep your receipts.'] },
-      { t: ['Gecikmenin nedenini yazılı iste', 'Get the reason in writing'], n: ['Fırtına ya da grev gibi olağanüstü nedenlerde para ödenmeyebilir.', 'No money may be due for extraordinary reasons such as storms or some strikes.'] },
+      { t: ['Gecikmenin nedenini yazılı iste', 'Get the reason in writing'], n: ['Fırtına ya da bazı grevler gibi olağanüstü nedenlerde para ödenmeyebilir.', 'No money may be due for extraordinary reasons such as storms or some strikes.'] },
       { t: ['Önce havayoluna başvur', 'Claim from the airline first'], n: ['Sitesindeki formu kendin doldur. Aracı şirketler paradan pay alır.', 'Fill in the form on its site yourself. Claim companies keep a share.'] }
     ], k: [['SHGM yönetmeliği|Turkish rules (SHGM)', 'https://web.shgm.gov.tr/doc4/shy-yolcu.pdf'], ['UK CAA', 'https://www.caa.co.uk/air-passengers/travel-problems-and-rights/delays-and-cancellations/delays/'], ['Flightclaim24 (AB)|Flightclaim24 (EU)', 'https://flightclaim24.com/blog/eu261-reform-what-changes']] }
   ];
-  // Uçuş tazminatı. k: kalkış, v: varış (AB, TR, GB, X); s: AB havayolu mu; m: 0 1.500 km'ye kadar, 1 3.500'e kadar, 2 üstü; o: '3', '4' saat gecikme ya da 'i' iptal
-  function ucus(k, v, s, m, o) {
+  // Uçuş tazminatı. k: kalkış, v: varış (AB, TR, GB, X); s: havayolu (0 başka, 1 AB ya da İngiliz, 2 Türk); m: 0 1.500 km'ye kadar, 1 3.500'e kadar, 2 üstü; o: '3', '4' saat gecikme ya da 'i' iptal
+  function ucus(k, v, hy, m, o) {
+    const s = +hy === 1;
     if (k === 'GB' || (v === 'GB' && k !== 'AB' && k !== 'TR' && s)) return { kural: 'GB', para: 'GBP', tutar: m === 2 ? (o === '3' ? 260 : 520) : [220, 350][m] };
     if (k === 'AB' || (v === 'AB' && s)) return { kural: 'AB', para: 'EUR', tutar: k === 'AB' && v === 'AB' && m === 2 ? 400 : [250, 400, 600][m], yarim: m === 2 && o === '3' && !(k === 'AB' && v === 'AB') };
     if (k === 'TR') return { kural: 'TR', para: 'EUR', tutar: v === 'TR' ? 100 : [250, 400, 600][m] };
+    if (v === 'TR' && +hy === 2) return { kural: 'TR', para: 'EUR', tutar: [250, 400, 600][m] }; // SHY-YOLCU 2. madde: Türk havayolunun Türkiye'ye uçuşu da kapsamda
     return null;
   }
   return { bakildi: '2026-12-27', KONU, ucus };

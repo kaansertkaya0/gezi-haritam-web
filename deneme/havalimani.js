@@ -101,7 +101,7 @@ const Havalimani = { bakildi: '2026-12-27', l: {
   GE: [{ a: ['Tiflis (TBS)', 'Tbilisi (TBS)'], p: 'GEL', y: [
       ['🚌', '337', 'Rustaveli, Station Square', [1, 1], [45, 60], ['Metro Money kartı (2 lari) ya da bazı banka kartları geçer. 06.59-22.59.', 'Pay with a Metro Money card (2 GEL) or some bank cards. 06:59-22:59.']],
       ['🚕', 'Bolt, Yandex Go', 'Merkez|Centre', [15, 35], [20, 30]],
-      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', [40, 60], [20, 30], ['Duraktaki taksi uygulamadan pahalıdır.', 'The rank costs more than an app.']]],
+      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', [40, 60], [20, 30], ['Duraktaki taksi uygulamadan pahalıdır.', 'Taxis at the rank cost more than taxis booked in an app.']]],
       k: [['Tbilisi Airport', 'https://www.tbilisiairport.com/en-EN/bus/page/bus', 1], ['Wego', 'https://blog.wego.com/tbilisi-airport-transfer/']] }],
   BA: [{ a: ['Saraybosna (SJJ)', 'Sarajevo (SJJ)'], p: 'BAM', y: [
       ['🚌', 'Centrotrans', 'Baščaršija', [5, 5], [35, 35], ['Şoföre nakit ödenir. Günde 8-9 sefer, son sefer 20.30. Fiyat Ağustos 2025\'ten.', 'Pay the driver in cash. 8-9 a day, the last at 20:30. Price from August 2025.']],
@@ -199,7 +199,7 @@ const Havalimani = { bakildi: '2026-12-27', l: {
       ['🚆', 'SKM S2, S3', 'Merkez|Centre', [4.4, 4.4], [20, 20], ['Şehir içi bilet geçer, okutmayı unutma.', 'A normal city ticket works; validate it.']],
       ['🚌', '175', 'Merkez|Centre', [4.4, 4.4], [35, 45]],
       ['🚕', 'Bolt, Uber, Free Now', 'Merkez|Centre', [40, 70], [20, 30]],
-      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', [60, 90], [20, 30], ['Yalnız resmî duraktan bin, korsan üç dört kat ister.', 'Use only the official rank; unlicensed drivers ask three or four times more.']]],
+      ['🚕', 'Taksi|Taxi', 'Merkez|Centre', [60, 90], [20, 30], ['Yalnız resmî duraktan bin, korsan üç dört kat ister.', 'Use only the official rank; unlicensed drivers ask three or four times as much.']]],
       k: [['AirConnect', 'https://airconnect.live/en/airports/warsaw-airport-transport-guide'], ['In Your Pocket', 'https://inyourpocket.com/poland/warsaw/venues/warsaw-chopin-airport']] }],
   RO: [{ a: ['Bükreş Otopeni (OTP)', 'Bucharest Otopeni (OTP)'], p: 'RON', y: [
       ['🚌', '100', 'Piața Unirii', [3, 3], [60, 60], ['24 saat. Temassız kartla bir kez okut.', '24 hours. Tap a contactless card once.']],
