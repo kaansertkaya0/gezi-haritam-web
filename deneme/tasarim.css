@@ -124,7 +124,7 @@ body:not([data-sayfa=tam]) #panel,body:not([data-sayfa=tam]) #panel *{touch-acti
 /* Çarpma: beyaz gök bile perde renginden açık kalmaz. Üst perde yazının boyunu izler, alttaki fotoğraf hakkını taşır */
 .tepe:is(.foto,:has(.geldi))::before{content:"";position:absolute;inset:0;z-index:-1;mix-blend-mode:multiply;background:linear-gradient(to top,var(--p2) 14px,#fff 74px)}
 .tepe .ustu{position:relative;display:block;text-align:left}.tepe:is(.foto,:has(.geldi)) .ustu::before{content:"";position:absolute;z-index:-1;inset:-38px calc(var(--kenar)*-1) -36px;mix-blend-mode:multiply;pointer-events:none;background:linear-gradient(var(--p1) 66px,var(--p0) 104px calc(100% - 60px),#fff)}
-.kunye{display:flex;align-items:center;gap:8px;font-size:16px;line-height:22px;font-weight:600;margin-bottom:14px;color:inherit}.kunye i{font-style:normal}.kunye .bayrak{font-size:21px;line-height:1}
+.kunye{display:flex;align-items:center;gap:8px;font-size:16px;line-height:22px;font-weight:600;margin-bottom:14px;color:inherit}.kunye i{font-style:normal}.kunye .bayrak{font-size:21px;line-height:1;flex:none}
 .dev{display:block;padding-top:.06em;font-family:var(--baslik);font-weight:800;letter-spacing:-.01em;line-height:.94;overflow-wrap:anywhere;text-wrap:balance;font-size:clamp(40px,min(var(--tavan,118px),(var(--en) - 2*var(--kenar0))/var(--harf,4)*.98),118px)}
 .tepe .hak{position:absolute;right:0;bottom:0;display:flex;align-items:flex-end;min-height:44px;padding:0 var(--kenar) 9px;font-size:13px;line-height:1.2;color:#fff;text-decoration:none}
 .tepe .kalan{display:block;margin-top:8px;font:800 27px/29px var(--baslik)}.plantepe{min-height:200px;--tavan:66px;--iki:66px}.tepe .damga{position:absolute;right:16px;top:26px;width:104px;color:#fff}
